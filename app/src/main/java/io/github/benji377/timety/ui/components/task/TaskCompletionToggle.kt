@@ -1,7 +1,5 @@
 package io.github.benji377.timety.ui.components.task
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -17,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.ui.components.focus.SessionEditorDialog
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
@@ -62,7 +61,7 @@ fun rememberTaskCompletionToggle(
     pendingTask?.let { task ->
         SessionEditorDialog(
             title = stringResource(R.string.taskFocusLogTitle),
-            icon = Icons.Outlined.Timer,
+            icon = AppIcons.Timer,
             modes = modes,
             // Sessions logged this way are attributed to the task, so there is no target to pick.
             fixedTargetLabel = task.title,

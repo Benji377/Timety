@@ -9,12 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Loop
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
@@ -82,34 +77,34 @@ fun PeriodReportDialog(
         text = {
             Column {
                 ReportRow(
-                    icon = Icons.Outlined.Event,
+                    icon = AppIcons.Event,
                     color = TaskColor,
                     label = stringResource(R.string.calendarReportTasksDue),
                     value = summary.tasksDue.toString(),
                 )
                 ReportRow(
-                    icon = Icons.Outlined.CheckCircle,
+                    icon = AppIcons.CheckCircle,
                     color = TaskColor,
                     label = stringResource(R.string.calendarReportTasksCompleted),
                     value = summary.tasksCompleted.toString(),
                     change = countChange(summary.tasksCompleted - previous.tasksCompleted),
                 )
                 ReportRow(
-                    icon = Icons.Outlined.Loop,
+                    icon = AppIcons.Sync,
                     color = HabitColor,
                     label = stringResource(R.string.calendarReportHabitCheckIns),
                     value = summary.habitCheckIns.toString(),
                     change = countChange(summary.habitCheckIns - previous.habitCheckIns),
                 )
                 ReportRow(
-                    icon = Icons.Outlined.Timer,
+                    icon = AppIcons.Timer,
                     color = SuccessColor,
                     label = stringResource(R.string.calendarReportFocusSessions),
                     value = summary.focusSessions.toString(),
                     change = countChange(summary.focusSessions - previous.focusSessions),
                 )
                 ReportRow(
-                    icon = Icons.Outlined.Schedule,
+                    icon = AppIcons.Schedule,
                     color = SuccessColor,
                     label = stringResource(R.string.calendarReportFocusTime),
                     value = AppDateFormatUtils.formatMinutesCompact(summary.focusMinutes),

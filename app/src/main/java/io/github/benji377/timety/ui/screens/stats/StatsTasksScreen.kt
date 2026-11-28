@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.HourglassBottom
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +46,7 @@ import io.github.benji377.timety.ui.components.stats.bucketAxisLabel
 import io.github.benji377.timety.ui.components.stats.comparisonText
 import io.github.benji377.timety.ui.components.stats.currentBucketIndex
 import io.github.benji377.timety.ui.components.stats.rememberStatsPeriodState
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -200,7 +197,7 @@ fun StatsTasksScreen(
                 StatCard(
                     title = stringResource(R.string.statsDoneByDue),
                     value = dueRate.percent?.let { "$it%" } ?: "-",
-                    icon = Icons.Filled.EventAvailable,
+                    icon = AppIcons.EventAvailableFilled,
                     color = SuccessColor,
                     modifier = Modifier
                         .weight(1f)
@@ -211,7 +208,7 @@ fun StatsTasksScreen(
                     value = medianDays?.let {
                         stringResource(R.string.statsDaysValue, String.format(LocalLocale.current.platformLocale, "%.1f", it))
                     } ?: "-",
-                    icon = Icons.Filled.HourglassBottom,
+                    icon = AppIcons.HourglassBottom,
                     color = TaskColor,
                     modifier = Modifier
                         .weight(1f)
@@ -280,7 +277,7 @@ private fun EstimationCalibrationCard(
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
-                    Icons.Filled.WarningAmber,
+                    AppIcons.Warning,
                     contentDescription = null,
                     tint = WarningAccent,
                     modifier = Modifier.size(18.dp),

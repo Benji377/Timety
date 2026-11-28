@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CenterFocusStrong
-import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
@@ -29,6 +26,7 @@ import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.forText
@@ -61,7 +59,7 @@ fun PhaseEditorDialog(
                         selected = selectedType == PhaseType.FOCUS,
                         onClick = { selectedType = PhaseType.FOCUS },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        icon = { Icon(Icons.Filled.CenterFocusStrong, contentDescription = null) },
+                        icon = { Icon(AppIcons.CenterFocusStrongFilled, contentDescription = null) },
                     ) {
                         Text(stringResource(R.string.focusLabelDefault))
                     }
@@ -69,7 +67,7 @@ fun PhaseEditorDialog(
                         selected = selectedType == PhaseType.REST,
                         onClick = { selectedType = PhaseType.REST },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        icon = { Icon(Icons.Filled.Coffee, contentDescription = null) },
+                        icon = { Icon(AppIcons.CoffeeFilled, contentDescription = null) },
                     ) {
                         Text(stringResource(R.string.focusLabelRest))
                     }

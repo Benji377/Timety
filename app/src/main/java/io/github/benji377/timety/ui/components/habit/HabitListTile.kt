@@ -17,11 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.EditCalendar
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +41,7 @@ import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.common.SwipeToDeleteBox
 import io.github.benji377.timety.ui.components.common.TagChips
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
@@ -238,14 +234,14 @@ private fun HabitTileContent(
         ) {
             if (isCompleted) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = AppIcons.Check,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
                     tint = MaterialTheme.colorScheme.onPrimary,
                 )
             } else if (isLocked) {
                 Icon(
-                    imageVector = Icons.Rounded.Lock,
+                    imageVector = AppIcons.LockFilled,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -322,7 +318,7 @@ private fun HabitTileContent(
 
         if (isReorderMode) {
             Icon(
-                imageVector = Icons.Filled.DragHandle,
+                imageVector = AppIcons.DragHandle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -330,7 +326,7 @@ private fun HabitTileContent(
             // Bordered container rather than a bare glyph floating with no weight of its own.
             NeoIconButton(
                 onClick = onMarkPastCompletion,
-                icon = Icons.Filled.EditCalendar,
+                icon = AppIcons.EditCalendarFilled,
                 contentDescription = stringResource(R.string.habitMarkPastCompletionTooltip),
             )
         }

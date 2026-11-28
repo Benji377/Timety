@@ -15,19 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.ArrowBackIosNew
-import androidx.compose.material.icons.filled.DashboardCustomize
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -83,6 +70,7 @@ import io.github.benji377.timety.ui.components.focus.ModeTimeline
 import io.github.benji377.timety.ui.components.focus.SessionEditorDialog
 import io.github.benji377.timety.ui.components.focus.TargetSelectorBottomSheet
 import io.github.benji377.timety.ui.components.focus.localizedFocusModeName
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
@@ -345,13 +333,13 @@ fun FocusScreen(
                 actions = {
                     NeoIconButton(
                         onClick = onNavigateToHistory,
-                        icon = Icons.Filled.History,
+                        icon = AppIcons.History,
                         contentDescription = stringResource(R.string.focusHistoryTitle),
                     )
                     Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                     NeoIconButton(
                         onClick = onNavigateToModes,
-                        icon = Icons.Filled.DashboardCustomize,
+                        icon = AppIcons.DashboardCustomizeFilled,
                         contentDescription = stringResource(R.string.focusModesTitle),
                     )
                     Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
@@ -374,7 +362,7 @@ fun FocusScreen(
             ) {
                 NeoIconButton(
                     onClick = { cycleMode(-1) },
-                    icon = Icons.Filled.ArrowBackIosNew,
+                    icon = AppIcons.ArrowBackIosNew,
                     contentDescription = stringResource(R.string.commonLabelPrevious),
                     enabled = !modeSelectionLocked,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -398,7 +386,7 @@ fun FocusScreen(
                 }
                 NeoIconButton(
                     onClick = { cycleMode(1) },
-                    icon = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                    icon = AppIcons.ArrowForwardIos,
                     contentDescription = stringResource(R.string.commonLabelNext),
                     enabled = !modeSelectionLocked,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -423,7 +411,7 @@ fun FocusScreen(
                         ),
                     ) {
                         Icon(
-                            Icons.Filled.TrackChanges,
+                            AppIcons.TrackChanges,
                             contentDescription = null,
                             tint = FocusColor,
                             modifier = Modifier.size(18.dp)
@@ -460,7 +448,7 @@ fun FocusScreen(
 
                 NeoIconButton(
                     onClick = { showTimeMachine = true },
-                    icon = Icons.Filled.MoreTime,
+                    icon = AppIcons.MoreTime,
                     contentDescription = stringResource(R.string.commonTooltipTimeMachine),
                     enabled = !isRunning && !isPaused,
                     contentColor = FocusColor,
@@ -471,7 +459,7 @@ fun FocusScreen(
 
                 NeoIconButton(
                     onClick = { showDistraction = true },
-                    icon = Icons.Filled.WarningAmber,
+                    icon = AppIcons.Warning,
                     contentDescription = stringResource(R.string.commonTooltipDistractions),
                     enabled = isRunning || isPaused,
                     // Grey while idle, so the warning icon doesn't read as an error before a session.
@@ -505,7 +493,7 @@ fun FocusScreen(
                 if (secondaryEnabled) {
                     NeoIconButton(
                         onClick = { requestReset() },
-                        icon = Icons.Filled.RestartAlt,
+                        icon = AppIcons.RestartAlt,
                         contentDescription = stringResource(R.string.focusActionReset),
                         modifier = Modifier.testTag(FocusScreenTags.RESET),
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -547,9 +535,9 @@ fun FocusScreen(
                 ) {
                     Icon(
                         when {
-                            isRunning -> Icons.Filled.Stop
-                            awaitingContinue -> Icons.Filled.FastForward
-                            else -> Icons.Filled.PlayArrow
+                            isRunning -> AppIcons.StopFilled
+                            awaitingContinue -> AppIcons.FastForwardFilled
+                            else -> AppIcons.PlayArrowFilled
                         },
                         contentDescription = stringResource(
                             when {
@@ -572,7 +560,7 @@ fun FocusScreen(
                             if (awaitingContinue || isPaused) requestStop()
                             else sendAction(FocusTimerService.ACTION_PAUSE)
                         },
-                        icon = if (awaitingContinue || isPaused) Icons.Filled.Stop else Icons.Filled.Pause,
+                        icon = if (awaitingContinue || isPaused) AppIcons.StopFilled else AppIcons.PauseFilled,
                         contentDescription = stringResource(
                             if (awaitingContinue || isPaused) R.string.focusActionStop else R.string.focusActionPause
                         ),

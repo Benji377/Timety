@@ -14,10 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddCircleOutline
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.tag.TagEntity
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.PickerPalette
@@ -126,7 +123,7 @@ fun TagPicker(
             if (isEditing) {
                 NeoIconButton(
                     onClick = { showSheet = true },
-                    icon = Icons.Filled.Add,
+                    icon = AppIcons.Add,
                     contentDescription = stringResource(R.string.tagPickerChoose),
                     size = 40.dp,
                 )
@@ -193,7 +190,7 @@ private fun TagSelectorSheet(
                     },
                     trailingContent = {
                         if (isSelected) {
-                            Icon(Icons.Filled.Check, contentDescription = null, tint = SuccessColor)
+                            Icon(AppIcons.Check, contentDescription = null, tint = SuccessColor)
                         }
                     },
                     modifier = Modifier.clickable {
@@ -204,7 +201,7 @@ private fun TagSelectorSheet(
             }
         }
         ListItem(
-            leadingContent = { Icon(Icons.Filled.AddCircleOutline, contentDescription = null) },
+            leadingContent = { Icon(AppIcons.AddCircle, contentDescription = null) },
             content = { Text(stringResource(R.string.focusTagsLabelAdd)) },
             modifier = Modifier.clickable { showCreateDialog = true },
         )

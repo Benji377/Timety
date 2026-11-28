@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,6 +45,7 @@ import io.github.benji377.timety.ui.components.stats.StatTile
 import io.github.benji377.timety.ui.components.stats.StatTileRow
 import io.github.benji377.timety.ui.components.stats.StatsEmptyState
 import io.github.benji377.timety.ui.components.stats.StatsNavRow
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.GoalColor
@@ -124,19 +121,19 @@ fun StatsGoalsScreen(
                         StatTile(
                             stringResource(R.string.statsGoalsActive),
                             "${active.size}",
-                            Icons.Filled.Flag,
+                            AppIcons.FlagFilled,
                             MaterialTheme.colorScheme.primary,
                         ),
                         StatTile(
                             stringResource(R.string.statsGoalsBehind),
                             "$behindCount",
-                            Icons.Filled.WarningAmber,
+                            AppIcons.Warning,
                             ErrorColor,
                         ),
                         StatTile(
                             stringResource(R.string.statsGoalsCompleted),
                             "${completed.size}",
-                            Icons.Filled.CheckCircle,
+                            AppIcons.CheckCircleFilled,
                             SuccessColor,
                         ),
                     ),

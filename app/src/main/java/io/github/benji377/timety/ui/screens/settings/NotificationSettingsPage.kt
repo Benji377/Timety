@@ -5,11 +5,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlarmOn
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.NightlightRound
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.WarningAccent
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -61,7 +57,7 @@ internal fun NotificationSettings(
         NavSettingsItem(
             title = stringResource(R.string.settingsLabelExactAlarms),
             subtitle = stringResource(R.string.settingsLabelExactAlarmsSubtitle),
-            icon = Icons.Filled.AlarmOn,
+            icon = AppIcons.AlarmOn,
             iconTint = WarningAccent,
             trailing = SettingsTrailing.EXTERNAL,
             onClick = { context.startActivity(ExactAlarmAccess.settingsIntent(context)) }
@@ -70,7 +66,7 @@ internal fun NotificationSettings(
     NavSettingsItem(
         title = stringResource(R.string.settingsLabelBackgroundActivity),
         subtitle = stringResource(R.string.settingsLabelBackgroundActivitySubtitle),
-        icon = Icons.Filled.BatteryAlert,
+        icon = AppIcons.BatteryAlertFilled,
         iconTint = WarningAccent,
         trailing = SettingsTrailing.EXTERNAL,
         onClick = {
@@ -80,7 +76,7 @@ internal fun NotificationSettings(
     NavSettingsItem(
         title = dailyMotivationTitle,
         subtitle = AppDateFormatUtils.formatTimeOfDay(dailyMotivationTime, use24HourFormat),
-        icon = Icons.Filled.Schedule,
+        icon = AppIcons.Schedule,
         iconTint = WarningAccent,
         trailing = SettingsTrailing.EDIT,
         onClick = {
@@ -94,7 +90,7 @@ internal fun NotificationSettings(
     NavSettingsItem(
         title = eodCheckupTitle,
         subtitle = AppDateFormatUtils.formatTimeOfDay(endOfDayCheckupTime, use24HourFormat),
-        icon = Icons.Filled.NightlightRound,
+        icon = AppIcons.NightlightFilled,
         iconTint = HabitColor,
         trailing = SettingsTrailing.EDIT,
         onClick = {

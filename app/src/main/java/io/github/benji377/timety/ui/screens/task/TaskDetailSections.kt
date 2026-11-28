@@ -19,18 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SubdirectoryArrowRight
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -77,6 +65,7 @@ import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
 import io.github.benji377.timety.ui.components.task.reminderPresetLabel
 import io.github.benji377.timety.ui.screens.LocationPickerScreen
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.InfoColor
@@ -200,7 +189,7 @@ internal fun PlaceDetailsSection(place: TaskPlace) {
         Column(modifier = Modifier.padding(horizontal = AppTheme.spaceLarge)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Outlined.LocationOn,
+                    AppIcons.LocationOn,
                     contentDescription = null,
                     tint = TaskColor,
                     modifier = Modifier.size(AppTheme.iconSizeMedium)
@@ -312,7 +301,7 @@ internal fun DueDateTimeFields(
         PickerField(
             value = dateText,
             label = dateLabel,
-            icon = Icons.Filled.Event,
+            icon = AppIcons.EventFilled,
             isEditing = isEditing,
             onPick = onPickDate,
             onClear = onClearDate?.takeIf { due != null },
@@ -324,7 +313,7 @@ internal fun DueDateTimeFields(
         PickerField(
             value = text,
             label = stringResource(R.string.taskDetailsLabelDueTime),
-            icon = Icons.Filled.Schedule,
+            icon = AppIcons.Schedule,
             isEditing = isEditing,
             onPick = onPickTime,
             onClear = onClearTime.takeIf { due?.hasTime == true },
@@ -394,10 +383,10 @@ private fun PickerField(
                 {
                     if (onClear != null) {
                         IconButton(onClick = onClear) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.commonClear))
+                            Icon(AppIcons.Close, contentDescription = stringResource(R.string.commonClear))
                         }
                     } else {
-                        Icon(Icons.Filled.Edit, null)
+                        Icon(AppIcons.EditFilled, null)
                     }
                 }
             },
@@ -488,12 +477,12 @@ internal fun LocationField(
             enabled = isEditing,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.taskDetailsLabelLocation)) },
-            leadingIcon = { Icon(Icons.Outlined.Map, null) },
+            leadingIcon = { Icon(AppIcons.Map, null) },
             // A bare IconButton: inside the field's own border, a second one would nest.
             trailingIcon = {
                 if (isEditing) {
                     IconButton(onClick = { showPicker = true }) {
-                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.locationPickerTitle))
+                        Icon(AppIcons.Search, contentDescription = stringResource(R.string.locationPickerTitle))
                     }
                 }
             }
@@ -505,7 +494,7 @@ internal fun LocationField(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = AppTheme.spaceSmall)
             ) {
-                Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = WarningColor, modifier = Modifier.size(16.dp))
+                Icon(AppIcons.CloudOff, contentDescription = null, tint = WarningColor, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                 Text(stringResource(R.string.taskDetailsLocationOffline), fontSize = AppTheme.fsBodySmall, color = WarningColor.forText())
             }
@@ -555,7 +544,7 @@ internal fun SubtaskRow(
     ) {
         if (showDragHandle) {
             Icon(
-                imageVector = Icons.Filled.DragHandle,
+                imageVector = AppIcons.DragHandle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -582,7 +571,7 @@ internal fun SubtaskRow(
         if (isEditing) {
             NeoIconButton(
                 onClick = onRemove,
-                icon = Icons.Filled.Close,
+                icon = AppIcons.Close,
                 contentDescription = stringResource(R.string.commonLabelRemove),
                 contentColor = ErrorColor,
                 size = AppTheme.iconSizeXLarge,
@@ -609,7 +598,7 @@ internal fun NewSubtaskField(onAdd: (String) -> Unit) {
             .padding(top = AppTheme.spaceSmall)
     ) {
         Icon(
-            Icons.Filled.SubdirectoryArrowRight,
+            AppIcons.SubdirectoryArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -624,7 +613,7 @@ internal fun NewSubtaskField(onAdd: (String) -> Unit) {
             // A bare IconButton, like the location search: it sits inside the field's border.
             trailingIcon = {
                 IconButton(onClick = { submit() }) {
-                    Icon(Icons.Filled.AddCircle, contentDescription = stringResource(R.string.commonLabelAdd), tint = InfoColor)
+                    Icon(AppIcons.AddCircleFilled, contentDescription = stringResource(R.string.commonLabelAdd), tint = InfoColor)
                 }
             }
         )

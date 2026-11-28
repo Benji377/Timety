@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +45,7 @@ import io.github.benji377.timety.ui.components.task.SubtaskProgressRow
 import io.github.benji377.timety.ui.components.task.recurrenceCadenceLabel
 import io.github.benji377.timety.ui.components.task.recurringStatusColor
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -206,7 +203,7 @@ private fun RecurringTaskCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.Repeat,
+                imageVector = AppIcons.Repeat,
                 contentDescription = null,
                 tint = TaskColor,
             )
@@ -264,14 +261,14 @@ private fun RecurringTaskCard(
             if (status != RecurringStatus.SCHEDULED) {
                 NeoIconButton(
                     onClick = onSkip,
-                    icon = Icons.AutoMirrored.Filled.Redo,
+                    icon = AppIcons.StepOver,
                     contentDescription = stringResource(R.string.recurringTaskSkipDescription),
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                 NeoIconButton(
                     onClick = onComplete,
-                    icon = Icons.Filled.Check,
+                    icon = AppIcons.Check,
                     contentDescription = stringResource(R.string.recurringTaskCompleteNow),
                     contentColor = SuccessColor,
                 )

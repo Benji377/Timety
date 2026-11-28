@@ -1,13 +1,6 @@
 package io.github.benji377.timety.ui.screens.settings
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.WavingHand
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -21,6 +14,7 @@ import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.repository.ThemeMode
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -78,7 +72,7 @@ internal fun GeneralSettings(
     SettingsHeader(stringResource(R.string.settingsSectionAppearance))
     DropdownSettingsItem(
         headlineText = stringResource(R.string.settingsLabelTheme),
-        leadingIcon = { Icon(Icons.Outlined.DarkMode, null) },
+        leadingIcon = { Icon(AppIcons.DarkMode, null) },
         currentLabel = currentThemeLabel,
         options = themeOptions,
         onSelect = { settingsViewModel.setThemePref(ThemeMode.fromStorage(it)) }
@@ -86,7 +80,7 @@ internal fun GeneralSettings(
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelShowGreeting),
         subtitle = stringResource(R.string.settingsLabelShowGreetingSubtitle),
-        icon = Icons.Outlined.WavingHand,
+        icon = AppIcons.WavingHand,
         checked = showHomeGreeting,
         onCheckedChange = { settingsViewModel.setShowHomeGreeting(it) }
     )
@@ -96,7 +90,7 @@ internal fun GeneralSettings(
     SettingsHeader(stringResource(R.string.settingsSectionLocaleFormat))
     DropdownSettingsItem(
         headlineText = stringResource(R.string.settingsLabelLanguage),
-        leadingIcon = { Icon(Icons.Filled.Language, null, tint = TaskColor) },
+        leadingIcon = { Icon(AppIcons.Language, null, tint = TaskColor) },
         currentLabel = currentLanguageLabel,
         options = languageOptions,
         onSelect = { settingsViewModel.setAppLocaleCode(it) },
@@ -104,14 +98,14 @@ internal fun GeneralSettings(
     )
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelTimeFormat),
-        icon = Icons.Filled.AccessTime,
+        icon = AppIcons.Schedule,
         iconTint = FocusColor,
         checked = use24HourFormat,
         onCheckedChange = { settingsViewModel.setUse24HourFormat(it) }
     )
     DropdownSettingsItem(
         headlineText = stringResource(R.string.settingsLabelDateFormat),
-        leadingIcon = { Icon(Icons.Filled.CalendarToday, null, tint = HabitColor) },
+        leadingIcon = { Icon(AppIcons.CalendarTodayFilled, null, tint = HabitColor) },
         currentLabel = currentDateFormatLabel,
         options = dateFormatOptions,
         onSelect = { settingsViewModel.setDateFormat(it) }
@@ -122,7 +116,7 @@ internal fun GeneralSettings(
     NavSettingsItem(
         title = stringResource(R.string.globalLabelTags),
         subtitle = quantityString(R.plurals.settingsTagsCount, tagCount, 0, tagCount),
-        icon = Icons.AutoMirrored.Outlined.Label,
+        icon = AppIcons.Label,
         iconTint = TaskColor,
         onClick = onNavigateToTags
     )
@@ -152,7 +146,7 @@ private fun LanguageFlag(localeCode: String) {
         )
     } else {
         Icon(
-            Icons.Filled.Language,
+            AppIcons.Language,
             contentDescription = null,
             modifier = Modifier.size(24.dp)
         )

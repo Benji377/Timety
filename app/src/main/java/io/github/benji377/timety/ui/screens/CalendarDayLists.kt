@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -46,6 +43,7 @@ import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.focus.EditSessionDialog
 import io.github.benji377.timety.ui.components.focus.localizedFocusModeName
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
@@ -246,7 +244,7 @@ private fun DayTaskRow(
 @Composable
 private fun RecurringMarkerIcon() {
     Icon(
-        imageVector = Icons.Filled.Repeat,
+        imageVector = AppIcons.Repeat,
         contentDescription = null,
         tint = TaskColor,
         modifier = Modifier.size(AppTheme.iconSizeSmall),
@@ -322,7 +320,7 @@ internal fun FocusSessionsAccordion(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Circle,
+                            imageVector = AppIcons.CircleFilled,
                             contentDescription = null,
                             // Solid fallback instead of an alpha-faded tint -
                             // untagged sessions get the same neutral solid used for muted text

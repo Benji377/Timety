@@ -1,113 +1,80 @@
 package io.github.benji377.timety.util.habit
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.AutoStories
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.LocalCafe
-import androidx.compose.material.icons.filled.LocalDining
-import androidx.compose.material.icons.filled.LunchDining
-import androidx.compose.material.icons.filled.Mood
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PendingActions
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.SentimentSatisfied
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.SportsBasketball
-import androidx.compose.material.icons.filled.SportsGymnastics
-import androidx.compose.material.icons.filled.SportsSoccer
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.WaterDrop
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import io.github.benji377.timety.util.habit.HabitIcons.defaultIcon
-import androidx.compose.material.icons.outlined.Brush as BrushOutlined
+import androidx.compose.ui.res.vectorResource
+import io.github.benji377.timety.R
 
-/** Curated icon set users can pick from when customizing a habit's appearance. */
+/**
+ * Curated icon set users can pick from when customizing a habit's appearance. Habits store an
+ * index into [availableIcons], so entries are only ever appended, never reordered or removed.
+ */
 object HabitIcons {
     /** Icons offered in the habit icon picker, grouped by theme for display. */
-    val availableIcons: List<ImageVector> = listOf(
+    val availableIcons: List<Int> = listOf(
         // Health & Fitness
-        Icons.Filled.FitnessCenter,
-        Icons.Filled.SportsGymnastics,
-        Icons.AutoMirrored.Filled.DirectionsRun,
-        Icons.Filled.SportsSoccer,
-        Icons.Filled.SportsBasketball,
-        Icons.Filled.WaterDrop,
-        Icons.Filled.Favorite,
+        R.drawable.ic_fitness_center,
+        R.drawable.ic_sports_gymnastics,
+        R.drawable.ic_directions_run,
+        R.drawable.ic_sports_soccer,
+        R.drawable.ic_sports_basketball_filled,
+        R.drawable.ic_water_drop_filled,
+        R.drawable.ic_favorite_filled,
 
         // Mental & Wellness
-        Icons.Filled.SelfImprovement,
-        Icons.Filled.Spa,
-        Icons.Filled.Psychology,
-        Icons.Filled.SentimentSatisfied,
-        Icons.Filled.Mood,
-        Icons.Filled.FavoriteBorder,
+        R.drawable.ic_self_improvement,
+        R.drawable.ic_spa_filled,
+        R.drawable.ic_psychology_filled,
+        R.drawable.ic_sentiment_satisfied,
+        R.drawable.ic_mood,
+        R.drawable.ic_favorite,
 
         // Learning & Knowledge
-        Icons.Filled.School,
-        Icons.AutoMirrored.Filled.LibraryBooks,
-        Icons.Filled.AutoStories,
-        Icons.AutoMirrored.Filled.Notes,
-        Icons.Filled.Edit,
-        Icons.Filled.Lightbulb,
-        Icons.Filled.Code,
+        R.drawable.ic_school_filled,
+        R.drawable.ic_library_books_filled,
+        R.drawable.ic_auto_stories_filled,
+        R.drawable.ic_notes,
+        R.drawable.ic_edit_filled,
+        R.drawable.ic_lightbulb_filled,
+        R.drawable.ic_code,
 
         // Creativity & Hobbies
-        Icons.Filled.Palette,
-        Icons.Filled.MusicNote,
-        Icons.Filled.Brush,
-        Icons.Filled.PhotoCamera,
-        Icons.Filled.Videocam,
-        Icons.Outlined.BrushOutlined,
+        R.drawable.ic_palette_filled,
+        R.drawable.ic_music_note,
+        R.drawable.ic_brush_filled,
+        R.drawable.ic_photo_camera_filled,
+        R.drawable.ic_videocam_filled,
+        R.drawable.ic_brush,
 
         // Organization & Productivity
-        Icons.Filled.Checklist,
-        Icons.Filled.PendingActions,
-        Icons.Filled.CalendarToday,
-        Icons.Filled.Schedule,
-        Icons.Filled.CleaningServices,
+        R.drawable.ic_checklist,
+        R.drawable.ic_pending_actions,
+        R.drawable.ic_calendar_today_filled,
+        R.drawable.ic_schedule,
+        R.drawable.ic_cleaning_services_filled,
 
         // Social & Family
-        Icons.Filled.People,
-        Icons.Filled.Group,
-        Icons.Filled.Call,
-        Icons.AutoMirrored.Filled.Chat,
+        R.drawable.ic_group_filled,
+        R.drawable.ic_groups_filled,
+        R.drawable.ic_call_filled,
+        R.drawable.ic_chat_filled,
 
         // Food & Nutrition
-        Icons.Filled.Restaurant,
-        Icons.Filled.LocalDining,
-        Icons.Filled.LunchDining,
-        Icons.Filled.LocalCafe,
+        R.drawable.ic_restaurant,
+        R.drawable.ic_local_dining,
+        R.drawable.ic_lunch_dining_filled,
+        R.drawable.ic_local_cafe_filled,
     )
 
     /** Fallback icon for habits with no icon selected or an out-of-range stored index. */
-    val defaultIcon: ImageVector = Icons.Filled.Circle
+    @DrawableRes
+    val defaultIcon: Int = R.drawable.ic_circle_filled
 
     /** Looks up an icon by its stored [index], falling back to [defaultIcon] when invalid. */
+    @Composable
     fun iconAt(index: Int?): ImageVector {
-        if (index == null || index !in availableIcons.indices) return defaultIcon
-        return availableIcons[index]
+        val res = if (index == null || index !in availableIcons.indices) defaultIcon else availableIcons[index]
+        return ImageVector.vectorResource(res)
     }
 }

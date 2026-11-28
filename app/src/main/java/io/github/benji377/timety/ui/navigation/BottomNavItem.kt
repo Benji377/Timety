@@ -1,19 +1,8 @@
 package io.github.benji377.timety.ui.navigation
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Coffee
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Task
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Coffee
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Task
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -25,47 +14,47 @@ import io.github.benji377.timety.ui.theme.WarningColor
 sealed class BottomNavItem(
     val route: String,
     @param:StringRes val titleRes: Int,
-    val iconOutlined: ImageVector,
-    val iconFilled: ImageVector,
+    @param:DrawableRes val iconOutlinedRes: Int,
+    @param:DrawableRes val iconFilledRes: Int,
     val activeColor: Color
 ) {
     object Home : BottomNavItem(
         "home",
         R.string.navigationHome,
-        Icons.Outlined.Home,
-        Icons.Filled.Home,
+        R.drawable.ic_home,
+        R.drawable.ic_home_filled,
         WarningColor
     )
 
     object Focus : BottomNavItem(
         "focus",
         R.string.navigationFocus,
-        Icons.Outlined.Coffee,
-        Icons.Filled.Coffee,
+        R.drawable.ic_coffee,
+        R.drawable.ic_coffee_filled,
         FocusColor
     )
 
     object Tasks : BottomNavItem(
         "tasks",
         R.string.navigationTasks,
-        Icons.Outlined.Task,
-        Icons.Filled.Task,
+        R.drawable.ic_task,
+        R.drawable.ic_task_filled,
         TaskColor
     )
 
     object Habits : BottomNavItem(
         "habits",
         R.string.navigationHabits,
-        Icons.Outlined.Alarm,
-        Icons.Filled.Alarm,
+        R.drawable.ic_alarm,
+        R.drawable.ic_alarm_filled,
         HabitColor
     )
 
     object Profile : BottomNavItem(
         "profile",
         R.string.navigationProfile,
-        Icons.Outlined.Person,
-        Icons.Filled.Person,
+        R.drawable.ic_person,
+        R.drawable.ic_person_filled,
         UserColor
     )
 }

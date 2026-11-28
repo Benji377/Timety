@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +31,7 @@ import io.github.benji377.timety.data.model.focus.icon
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.ui.components.common.AccentBadge
 import io.github.benji377.timety.ui.components.common.TagChips
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
@@ -103,7 +102,7 @@ internal fun SessionRow(
             }
         }
         Icon(
-            Icons.Filled.Edit,
+            AppIcons.EditFilled,
             contentDescription = stringResource(R.string.focusSessionEditTitle),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(AppTheme.iconSizeSmall),

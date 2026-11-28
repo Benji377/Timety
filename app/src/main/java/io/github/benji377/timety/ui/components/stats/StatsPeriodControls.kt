@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +27,7 @@ import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.TagFilterRow
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
@@ -148,13 +146,13 @@ fun PeriodNavigator(
     ) {
         NeoIconButton(
             onClick = state::showPrevious,
-            icon = Icons.Filled.ChevronLeft,
+            icon = AppIcons.ChevronLeft,
             contentDescription = stringResource(R.string.commonLabelPrevious),
         )
         Text(periodTitle(state.period, state.start, today), fontWeight = FontWeight.Bold)
         NeoIconButton(
             onClick = { state.showNext(today) },
-            icon = Icons.Filled.ChevronRight,
+            icon = AppIcons.ChevronRight,
             contentDescription = stringResource(R.string.commonLabelNext),
             enabled = state.range.endInclusive.isBefore(today),
         )
