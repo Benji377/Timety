@@ -14,6 +14,9 @@
     <string name="commonLabelAdd">Добавить</string>
     <string name="commonLabelCancel">Отмена</string>
     <string name="commonLabelConfirm">Подтвердить</string>
+    <string name="commonLabelPin">Закрепить</string>
+    <string name="commonLabelUnpin">Открепить</string>
+    <string name="commonLabelPinned">Закреплённые</string>
     <string name="commonLabelDelete">Удалить</string>
     <string name="commonLabelEdit">Изменить</string>
     <string name="commonLabelNext">Далее</string>
@@ -57,6 +60,7 @@
     <string name="greetingNightMotivation">Уже поздно! Пора закругляться.</string>
     <string name="homeFocusToday">Фокус сегодня</string>
     <string name="homeDailyGoalDone">На сегодня всё сделано!</string>
+    <string name="homeSectionPinned">Закреплённые (%1$d)</string>
     <string name="homeSectionHabitsDue">Привычки на сегодня (%1$d)</string>
     <string name="homeSectionTasksDue">Задачи к сроку (%1$d)</string>
     <string name="homeSectionTasksUpcoming">Предстоящие задачи (%1$d)</string>
@@ -240,6 +244,7 @@
     <string name="habitDetailSectionInfo">О привычке</string>
     <string name="detailSectionAppearance">Оформление</string>
     <string name="detailLabelIcon">Значок</string>
+    <string name="detailIconNone">Без значка</string>
     <string name="habitDetailLabelName">Название привычки</string>
     <string name="habitDetailLabelNameHint">Например, прочитать 10 страниц, тренировка…</string>
     <string name="habitDetailLabelNameRequest">Введите название</string>
@@ -253,6 +258,15 @@
     <string name="habitDetailLabelColorPicker">Выберите цвет</string>
     <string name="habitDetailLabelStack">Цепочка привычек</string>
     <string name="habitDetailLabelStackHint">Например, утренний ритуал</string>
+    <string name="habitStackEdit">Изменить цепочку</string>
+    <string name="habitStackNew">Новая цепочка</string>
+    <string name="habitStackNone">Без цепочки</string>
+    <string name="habitStackName">Название цепочки</string>
+    <string name="habitStackNameEmpty">Введите название</string>
+    <string name="habitStackNameTaken">Цепочка с таким названием уже есть</string>
+    <string name="habitStackInOrder">Выполнять по порядку</string>
+    <string name="habitStackInOrderHint">Каждая привычка открывается, когда выполнена предыдущая</string>
+    <string name="habitStackUncheckLaterFirst">Сначала снимите отметки с последующих привычек в этой цепочке</string>
     <string name="habitDetailSnackbarSaveNoDay">Выберите хотя бы один день</string>
     <string name="habitListFilterNoMatch">Нет привычек, подходящих под запрос</string>
     <string name="habitListReorderToggleTooltip">Изменить порядок привычек</string>
@@ -514,6 +528,8 @@
     <string name="settingsLabelAutoDndSubtitle">Автоматически отключает уведомления во время сессий фокуса</string>
     <string name="settingsLabelBackgroundActivity">Работа в фоне</string>
     <string name="settingsLabelBackgroundActivitySubtitle">Если напоминания приходят с опозданием, разрешите Timety работать в фоне</string>
+    <string name="settingsLabelGuides">Руководства и помощь</string>
+    <string name="settingsLabelGuidesSubtitle">Узнайте, как работает каждая функция</string>
     <string name="settingsLabelDailyMotivation">Время утренней мотивации</string>
     <string name="settingsLabelDateFormat">Формат даты</string>
     <string name="settingsLabelDateFormatSystem">Как в системе</string>
@@ -562,6 +578,22 @@
     <string name="settingsLabelTimeFormat">24-часовой формат</string>
     <string name="settingsLabelUpcomingTask">Окно предстоящих задач</string>
     <string name="settingsLabelUpcomingTaskSubtitle">На %1$d дн. вперёд</string>
+    <string name="settingsLabelAutoSkip">Автопропуск повторов</string>
+    <string name="settingsLabelAutoSkipSubtitle">Пропускает следующий повтор, если до него меньше этого срока: %1$s</string>
+    <string name="settingsAutoSkipOff">Выкл.</string>
+    <string name="settingsAutoSkipHint">Если вы выполнили повторяющуюся задачу с опозданием и следующий повтор ближе этого срока, он тоже пропускается. Не больше четверти времени между двумя повторами. Установите 0, чтобы отключить.</string>
+    <plurals name="settingsAutoSkipHours">
+        <item quantity="one">%d час</item>
+        <item quantity="few">%d часа</item>
+        <item quantity="many">%d часов</item>
+        <item quantity="other">%d часа</item>
+    </plurals>
+    <plurals name="settingsAutoSkipDays">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
     <string name="settingsLabelVersion">Версия %1$s</string>
     <string name="settingsGroupDnd">Не беспокоить</string>
     <string name="settingsGroupLinkedItems">Привязанные задачи и привычки</string>
@@ -569,6 +601,7 @@
     <string name="settingsPageAboutSummary">Версия, поддержка и исходный код</string>
     <string name="settingsPageAdvancedSummary">Параметры для опытных, например API поиска мест</string>
     <string name="settingsPageDataBackupSummary">Экспорт и восстановление резервных копий</string>
+    <string name="settingsPageFormsSummary">Выберите, какие поля показывать в редакторах задач и привычек</string>
     <string name="settingsPageFocusSummary">Дневная цель, лимиты таймера и «Не беспокоить»</string>
     <string name="settingsPageGeneralSummary">Тема, приветствие, язык, форматы и теги</string>
     <string name="settingsPageNotificationsSummary">Время напоминаний и работа в фоне</string>
@@ -578,6 +611,27 @@
     <string name="settingsSectionAppearance">Оформление</string>
     <string name="settingsSectionDataBackup">Данные и резервные копии</string>
     <string name="settingsSectionFocus">Фокус</string>
+    <string name="settingsSectionForms">Формы</string>
+    <string name="settingsFormsHint">Отключённые поля скрыты при создании и изменении, кроме записей, где они уже заполнены. Названия, заголовки и правила повтора показываются всегда.</string>
+    <string name="settingsFormsDueDate">Дата и время срока</string>
+    <string name="settingsFormsReminders">Напоминания</string>
+    <string name="settingsFormsRemindersNeedDue">Включите дату срока, чтобы использовать напоминания</string>
+    <string name="settingsFormsTagsInfo">Ваши собственные метки, общие для задач, привычек и фокуса. Время фокуса учитывается по ним в статистике</string>
+    <string name="settingsFormsDescriptionInfo">Подробности о задаче. Первая строка показывается в напоминаниях</string>
+    <string name="settingsFormsPriorityInfo">Приоритет сортирует списки задач. Объём показывает, насколько велика задача</string>
+    <string name="settingsFormsDueInfo">Когда срок задачи. Без времени срок длится весь день</string>
+    <string name="settingsFormsTaskRemindersInfo">Уведомления до срока задачи</string>
+    <string name="settingsFormsLocationInfo">Где выполняется задача. Найдите место или введите своё</string>
+    <string name="settingsFormsChecklistInfo">Подзадачи, которые нужно отметить. У повторяющихся задач каждый повтор начинается с чистого чек-листа</string>
+    <string name="settingsFormsWindowInfo">Только для повторяющихся задач: как рано каждый повтор появляется в списках вместо значения по умолчанию в Настройки › Задачи</string>
+    <string name="settingsFormsNotesInfo">Зачем вы формируете привычку или что-то ещё, что стоит помнить</string>
+    <string name="settingsFormsStackInfo">Объединяйте привычки в распорядок. Кнопка изменения у цепочки в списке привычек задаёт, открываются ли они по порядку</string>
+    <string name="settingsFormsIconInfo">Символ рядом с привычкой</string>
+    <string name="settingsFormsColorInfo">Цвет привычки в списках. Если выключено, новые привычки фиолетовые</string>
+    <string name="settingsFormsTimesPerDayInfo">Отмечайте несколько раз в день. День засчитывается, когда выполнены все отметки. Не для гибких привычек</string>
+    <string name="settingsFormsHabitRemindersInfo">Уведомления в заданное время; пропускаются в дни, когда привычка выполнена или не запланирована</string>
+    <string name="settingsFormsIcon">Значок</string>
+    <string name="settingsFormsTimesPerDay">Раз в день</string>
     <string name="settingsSectionGeneral">Общие</string>
     <string name="settingsSectionLocaleFormat">Язык и форматы</string>
     <string name="settingsSectionNotifications">Уведомления</string>
@@ -807,6 +861,22 @@
     <string name="recurringTaskDeleteTitle">Удалить повторяющуюся задачу?</string>
     <string name="recurringTaskDeleteContent">История выполнений тоже будет удалена. Это действие нельзя отменить.</string>
     <string name="recurringTaskCompletedSnackbar">Выполнено! Далее: %1$s</string>
+    <string name="recurringTaskSkippedSnackbar">Пропущено. Далее: %1$s</string>
+    <string name="recurringTaskSkip">Пропустить</string>
+    <string name="recurringTaskSkipDescription">Пропустить этот раз</string>
+    <string name="recurringTaskHistorySkipped">Пропущено</string>
+    <plurals name="recurringTaskHistoryCompletedCount">
+        <item quantity="one">Выполнено: %d</item>
+        <item quantity="few">Выполнено: %d</item>
+        <item quantity="many">Выполнено: %d</item>
+        <item quantity="other">Выполнено: %d</item>
+    </plurals>
+    <plurals name="recurringTaskHistorySkippedCount">
+        <item quantity="one">Пропущено: %d</item>
+        <item quantity="few">Пропущено: %d</item>
+        <item quantity="many">Пропущено: %d</item>
+        <item quantity="other">Пропущено: %d</item>
+    </plurals>
     <plurals name="recurrenceEveryDays">
         <item quantity="one">Каждый %d день</item>
         <item quantity="few">Каждые %d дня</item>
