@@ -6,11 +6,11 @@
     <a href="https://github.com/Benji377/Timety/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/Benji377/Timety/ci.yml?label=Lint&logo=kotlin&style=for-the-badge&labelColor=555555" alt="lint">
     </a>
-    <a href="https://timety.benji377.dev">
-      <img src="https://img.shields.io/badge/Website-Visit-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=555555" alt="website">
+    <a href="https://sonarcloud.io/summary/new_code?id=Benji377_Timety">
+      <img src="https://img.shields.io/sonar/quality_gate/Benji377_Timety?server=https%3A%2F%2Fsonarcloud.io&label=Quality%20Gate&logo=sonarqubecloud&logoColor=white&style=for-the-badge&labelColor=555555" alt="quality gate">
     </a>
     <a href="https://timety.benji377.dev/docs">
-      <img src="https://img.shields.io/badge/Guides-Read_the_docs-16A34A?style=for-the-badge&logo=readthedocs&logoColor=white&labelColor=555555" alt="guides">
+      <img src="https://img.shields.io/badge/Guides-Read_the_docs-2563EB?style=for-the-badge&logo=readthedocs&logoColor=white&labelColor=555555" alt="guides">
     </a>
     <br>
     <a href="https://tally.so/r/ODbEoA">
