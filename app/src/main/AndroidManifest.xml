@@ -29,7 +29,8 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Timety">
+        android:theme="@style/Theme.Timety"
+        android:usesCleartextTraffic="false">
         <!-- Portrait on phones by design; Android 16+ still lets large screens rotate. -->
         <activity
             android:name=".MainActivity"

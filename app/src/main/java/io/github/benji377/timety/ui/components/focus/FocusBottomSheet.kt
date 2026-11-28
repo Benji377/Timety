@@ -521,7 +521,7 @@ private fun HabitRow(
         supportingContent = {
             Text(
                 statusText,
-                color = if (isLocked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         trailingContent = {
