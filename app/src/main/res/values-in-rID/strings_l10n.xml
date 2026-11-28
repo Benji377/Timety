@@ -14,6 +14,9 @@
     <string name="commonLabelAdd">Tambah</string>
     <string name="commonLabelCancel">Batal</string>
     <string name="commonLabelConfirm">Konfirmasi</string>
+    <string name="commonLabelPin">Sematkan</string>
+    <string name="commonLabelUnpin">Lepas sematan</string>
+    <string name="commonLabelPinned">Disematkan</string>
     <string name="commonLabelDelete">Hapus</string>
     <string name="commonLabelEdit">Edit</string>
     <string name="commonLabelNext">Berikutnya</string>
@@ -57,6 +60,7 @@
     <string name="greetingNightMotivation">Sudah larut! Sebaiknya segera diselesaikan.</string>
     <string name="homeFocusToday">Fokus Hari Ini</string>
     <string name="homeDailyGoalDone">Semua tugas hari ini sudah beres!</string>
+    <string name="homeSectionPinned">Disematkan (%1$d)</string>
     <string name="homeSectionHabitsDue">Kebiasaan hari ini (%1$d)</string>
     <string name="homeSectionTasksDue">Tugas hari ini (%1$d)</string>
     <string name="homeSectionTasksUpcoming">Tugas berikutnya (%1$d)</string>
@@ -219,6 +223,7 @@
     <string name="habitDetailSectionInfo">Info Kebiasaan</string>
     <string name="detailSectionAppearance">Tampilan</string>
     <string name="detailLabelIcon">Ikon</string>
+    <string name="detailIconNone">Tanpa ikon</string>
     <string name="habitDetailLabelName">Nama Kebiasaan</string>
     <string name="habitDetailLabelNameHint">mis., Baca 10 halaman, Olahraga…</string>
     <string name="habitDetailLabelNameRequest">Masukkan nama</string>
@@ -232,6 +237,15 @@
     <string name="habitDetailLabelColorPicker">Pilih Warna</string>
     <string name="habitDetailLabelStack">Rangkaian Kebiasaan</string>
     <string name="habitDetailLabelStackHint">mis., Rutinitas Pagi</string>
+    <string name="habitStackEdit">Edit rangkaian</string>
+    <string name="habitStackNew">Rangkaian baru</string>
+    <string name="habitStackNone">Tanpa rangkaian</string>
+    <string name="habitStackName">Nama rangkaian</string>
+    <string name="habitStackNameEmpty">Masukkan nama</string>
+    <string name="habitStackNameTaken">Rangkaian lain sudah memakai nama ini</string>
+    <string name="habitStackInOrder">Selesaikan berurutan</string>
+    <string name="habitStackInOrderHint">Setiap kebiasaan terbuka setelah kebiasaan sebelumnya selesai</string>
+    <string name="habitStackUncheckLaterFirst">Batalkan dulu centang kebiasaan berikutnya dalam rangkaian ini</string>
     <string name="habitDetailSnackbarSaveNoDay">Pilih minimal satu hari</string>
     <string name="habitListFilterNoMatch">Tidak ada kebiasaan yang cocok dengan pencarianmu</string>
     <string name="habitListReorderToggleTooltip">Atur ulang urutan kebiasaan</string>
@@ -469,6 +483,8 @@
     <string name="settingsLabelAutoDndSubtitle">Membisukan notifikasi secara otomatis selama sesi fokus</string>
     <string name="settingsLabelBackgroundActivity">Aktivitas latar belakang</string>
     <string name="settingsLabelBackgroundActivitySubtitle">Jika pengingat datang terlambat, izinkan Timety berjalan di latar belakang</string>
+    <string name="settingsLabelGuides">Panduan &amp; Bantuan</string>
+    <string name="settingsLabelGuidesSubtitle">Pelajari cara kerja setiap fitur</string>
     <string name="settingsLabelDailyMotivation">Waktu Motivasi Harian</string>
     <string name="settingsLabelDateFormat">Format Tanggal</string>
     <string name="settingsLabelDateFormatSystem">Bawaan Sistem</string>
@@ -517,6 +533,16 @@
     <string name="settingsLabelTimeFormat">Gunakan Format 24 Jam</string>
     <string name="settingsLabelUpcomingTask">Rentang Tugas Mendatang</string>
     <string name="settingsLabelUpcomingTaskSubtitle">%1$d hari ke depan</string>
+    <string name="settingsLabelAutoSkip">Lewati Otomatis Tugas Berulang</string>
+    <string name="settingsLabelAutoSkipSubtitle">Melewati putaran berikutnya jika kurang dari %1$s lagi</string>
+    <string name="settingsAutoSkipOff">Mati</string>
+    <string name="settingsAutoSkipHint">Saat kamu menyelesaikan tugas berulang terlambat dan putaran berikutnya lebih dekat dari nilai ini, putaran itu juga dilewati. Tidak pernah lebih dari seperempat waktu antara dua putaran. Atur ke 0 untuk mematikannya.</string>
+    <plurals name="settingsAutoSkipHours">
+        <item quantity="other">%d jam</item>
+    </plurals>
+    <plurals name="settingsAutoSkipDays">
+        <item quantity="other">%d hari</item>
+    </plurals>
     <string name="settingsLabelVersion">Versi %1$s</string>
     <string name="settingsGroupDnd">Jangan Ganggu</string>
     <string name="settingsGroupLinkedItems">Tugas &amp; Kebiasaan Terkait</string>
@@ -524,6 +550,7 @@
     <string name="settingsPageAboutSummary">Versi, dukungan, dan kode sumber</string>
     <string name="settingsPageAdvancedSummary">Opsi ahli seperti API pencarian lokasi</string>
     <string name="settingsPageDataBackupSummary">Ekspor dan pulihkan cadangan</string>
+    <string name="settingsPageFormsSummary">Pilih input yang ditampilkan di editor tugas dan kebiasaan</string>
     <string name="settingsPageFocusSummary">Target harian, batas timer, dan Jangan Ganggu</string>
     <string name="settingsPageGeneralSummary">Tema, sapaan, bahasa, format, dan tag</string>
     <string name="settingsPageNotificationsSummary">Waktu pengingat dan aktivitas latar belakang</string>
@@ -533,6 +560,27 @@
     <string name="settingsSectionAppearance">Tampilan</string>
     <string name="settingsSectionDataBackup">Data &amp; Cadangan</string>
     <string name="settingsSectionFocus">Fokus</string>
+    <string name="settingsSectionForms">Formulir</string>
+    <string name="settingsFormsHint">Input yang dimatikan disembunyikan saat kamu membuat atau mengedit item, kecuali pada item yang sudah punya nilainya. Nama, judul, dan aturan pengulangan selalu ditampilkan.</string>
+    <string name="settingsFormsDueDate">Tanggal dan waktu tenggat</string>
+    <string name="settingsFormsReminders">Pengingat</string>
+    <string name="settingsFormsRemindersNeedDue">Aktifkan tanggal tenggat untuk memakai pengingat</string>
+    <string name="settingsFormsTagsInfo">Label milikmu sendiri, dipakai bersama oleh tugas, kebiasaan, dan fokus. Waktu fokus dihitung untuknya di Statistik</string>
+    <string name="settingsFormsDescriptionInfo">Detail tentang tugas. Baris pertama tampil di pengingatnya</string>
+    <string name="settingsFormsPriorityInfo">Prioritas mengurutkan daftar tugasmu. Usaha menandai seberapa besar sebuah tugas</string>
+    <string name="settingsFormsDueInfo">Kapan tugas jatuh tempo. Tanpa waktu, tenggatnya sepanjang hari</string>
+    <string name="settingsFormsTaskRemindersInfo">Notifikasi sebelum tenggat tugas</string>
+    <string name="settingsFormsLocationInfo">Tempat tugas dilakukan. Cari tempat atau ketik sendiri</string>
+    <string name="settingsFormsChecklistInfo">Subtugas untuk dicentang. Tugas berulang memulai setiap putaran dengan daftar periksa baru</string>
+    <string name="settingsFormsWindowInfo">Khusus tugas berulang: seberapa awal setiap putaran muncul di daftarmu, menggantikan bawaan di Pengaturan › Tugas</string>
+    <string name="settingsFormsNotesInfo">Alasan kamu membangun kebiasaan ini, atau hal lain yang perlu diingat</string>
+    <string name="settingsFormsStackInfo">Kelompokkan kebiasaan menjadi rutinitas. Tombol edit pada rangkaian di daftar Kebiasaan mengatur apakah kebiasaan terbuka berurutan</string>
+    <string name="settingsFormsIconInfo">Simbol yang tampil di samping kebiasaan</string>
+    <string name="settingsFormsColorInfo">Mewarnai kebiasaan di daftarmu. Jika dimatikan, kebiasaan baru berwarna ungu</string>
+    <string name="settingsFormsTimesPerDayInfo">Check-in beberapa kali sehari. Hari dihitung setelah semuanya selesai. Tidak untuk kebiasaan fleksibel</string>
+    <string name="settingsFormsHabitRemindersInfo">Notifikasi pada waktu tertentu, dilewati pada hari kebiasaan sudah selesai atau tidak dijadwalkan</string>
+    <string name="settingsFormsIcon">Ikon</string>
+    <string name="settingsFormsTimesPerDay">Kali per hari</string>
     <string name="settingsSectionGeneral">Umum</string>
     <string name="settingsSectionLocaleFormat">Bahasa &amp; Format</string>
     <string name="settingsSectionNotifications">Notifikasi</string>
@@ -729,6 +777,16 @@
     <string name="recurringTaskDeleteTitle">Hapus tugas berulang?</string>
     <string name="recurringTaskDeleteContent">Ini juga menghapus riwayat penyelesaiannya. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="recurringTaskCompletedSnackbar">Selesai! Berikutnya: %1$s</string>
+    <string name="recurringTaskSkippedSnackbar">Dilewati. Berikutnya: %1$s</string>
+    <string name="recurringTaskSkip">Lewati</string>
+    <string name="recurringTaskSkipDescription">Lewati kali ini</string>
+    <string name="recurringTaskHistorySkipped">Dilewati</string>
+    <plurals name="recurringTaskHistoryCompletedCount">
+        <item quantity="other">%d selesai</item>
+    </plurals>
+    <plurals name="recurringTaskHistorySkippedCount">
+        <item quantity="other">%d dilewati</item>
+    </plurals>
     <plurals name="recurrenceEveryDays">
         <item quantity="other">Setiap %d hari</item>
     </plurals>

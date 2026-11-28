@@ -14,6 +14,9 @@
     <string name="commonLabelAdd">Hinzufügen</string>
     <string name="commonLabelCancel">Abbrechen</string>
     <string name="commonLabelConfirm">Bestätigen</string>
+    <string name="commonLabelPin">Anheften</string>
+    <string name="commonLabelUnpin">Lösen</string>
+    <string name="commonLabelPinned">Angeheftet</string>
     <string name="commonLabelDelete">Löschen</string>
     <string name="commonLabelEdit">Bearbeiten</string>
     <string name="commonLabelNext">Weiter</string>
@@ -57,6 +60,7 @@
     <string name="greetingNightMotivation">Es wird spät! Überleg dir, bald Feierabend zu machen.</string>
     <string name="homeFocusToday">Fokus heute</string>
     <string name="homeDailyGoalDone">Du bist für heute komplett fertig!</string>
+    <string name="homeSectionPinned">Angeheftet (%1$d)</string>
     <string name="homeSectionHabitsDue">Heutige Gewohnheiten (%1$d)</string>
     <string name="homeSectionTasksDue">Fällige Aufgaben (%1$d)</string>
     <string name="homeSectionTasksUpcoming">Anstehende Aufgaben (%1$d)</string>
@@ -226,6 +230,7 @@
     <string name="habitDetailSectionInfo">Gewohnheitsinfo</string>
     <string name="detailSectionAppearance">Erscheinungsbild</string>
     <string name="detailLabelIcon">Icon</string>
+    <string name="detailIconNone">Kein Icon</string>
     <string name="habitDetailLabelName">Name der Gewohnheit</string>
     <string name="habitDetailLabelNameHint">z.B. 10 Seiten lesen, Workout…</string>
     <string name="habitDetailLabelNameRequest">Bitte gib einen Namen ein</string>
@@ -239,6 +244,15 @@
     <string name="habitDetailLabelColorPicker">Wähle eine Farbe</string>
     <string name="habitDetailLabelStack">Gewohnheits-Stapel</string>
     <string name="habitDetailLabelStackHint">z.B. Morgenroutine</string>
+    <string name="habitStackEdit">Stapel bearbeiten</string>
+    <string name="habitStackNew">Neuer Stapel</string>
+    <string name="habitStackNone">Kein Stapel</string>
+    <string name="habitStackName">Name des Stapels</string>
+    <string name="habitStackNameEmpty">Gib einen Namen ein</string>
+    <string name="habitStackNameTaken">Ein anderer Stapel hat bereits diesen Namen</string>
+    <string name="habitStackInOrder">Der Reihe nach erledigen</string>
+    <string name="habitStackInOrderHint">Jede Gewohnheit wird freigeschaltet, sobald die vorherige erledigt ist</string>
+    <string name="habitStackUncheckLaterFirst">Entferne zuerst die Haken bei den späteren Gewohnheiten in diesem Stapel</string>
     <string name="habitDetailSnackbarSaveNoDay">Bitte wähle mindestens einen Tag</string>
     <string name="habitListFilterNoMatch">Keine Gewohnheiten entsprechen deiner Suche</string>
     <string name="habitListReorderToggleTooltip">Gewohnheiten neu anordnen</string>
@@ -484,6 +498,8 @@
     <string name="settingsLabelAutoDndSubtitle">Schaltet Benachrichtigungen während Fokus-Sitzungen stumm</string>
     <string name="settingsLabelBackgroundActivity">Hintergrundaktivität</string>
     <string name="settingsLabelBackgroundActivitySubtitle">Wenn Erinnerungen verspätet ankommen, erlaube Timety, im Hintergrund zu laufen</string>
+    <string name="settingsLabelGuides">Anleitungen &amp; Hilfe</string>
+    <string name="settingsLabelGuidesSubtitle">Erfahre, wie jede Funktion funktioniert</string>
     <string name="settingsLabelDailyMotivation">Zeit für tägliche Motivation</string>
     <string name="settingsLabelDateFormat">Datumsformat</string>
     <string name="settingsLabelDateFormatSystem">Systemstandard</string>
@@ -532,6 +548,18 @@
     <string name="settingsLabelTimeFormat">24-Stunden-Format verwenden</string>
     <string name="settingsLabelUpcomingTask">Fenster für anstehende Aufgaben</string>
     <string name="settingsLabelUpcomingTaskSubtitle">%1$d Tage im Voraus</string>
+    <string name="settingsLabelAutoSkip">Auto-Überspringen wiederkehrender Aufgaben</string>
+    <string name="settingsLabelAutoSkipSubtitle">Überspringt die nächste Runde, wenn sie weniger als %1$s entfernt ist</string>
+    <string name="settingsAutoSkipOff">Aus</string>
+    <string name="settingsAutoSkipHint">Wenn du eine wiederkehrende Aufgabe verspätet erledigst und die nächste Runde näher als dieser Wert liegt, wird diese Runde ebenfalls übersprungen. Nie mehr als ein Viertel der Zeit zwischen zwei Runden. Setze den Wert auf 0, um dies auszuschalten.</string>
+    <plurals name="settingsAutoSkipHours">
+        <item quantity="one">%d Stunde</item>
+        <item quantity="other">%d Stunden</item>
+    </plurals>
+    <plurals name="settingsAutoSkipDays">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
     <string name="settingsLabelVersion">Version %1$s</string>
     <string name="settingsGroupDnd">Bitte nicht stören</string>
     <string name="settingsGroupLinkedItems">Verknüpfte Aufgaben &amp; Gewohnheiten</string>
@@ -539,6 +567,7 @@
     <string name="settingsPageAboutSummary">Version, Support und Quellcode</string>
     <string name="settingsPageAdvancedSummary">Expertenoptionen wie die Ortssuche-API</string>
     <string name="settingsPageDataBackupSummary">Backups exportieren und wiederherstellen</string>
+    <string name="settingsPageFormsSummary">Wähle, welche Eingaben die Aufgaben- und Gewohnheits-Editoren zeigen</string>
     <string name="settingsPageFocusSummary">Tagesziel, Timer-Limits und Bitte nicht stören</string>
     <string name="settingsPageGeneralSummary">Design, Begrüßung, Sprache, Formate und Tags</string>
     <string name="settingsPageNotificationsSummary">Erinnerungszeiten und Hintergrundaktivität</string>
@@ -548,6 +577,27 @@
     <string name="settingsSectionAppearance">Erscheinungsbild</string>
     <string name="settingsSectionDataBackup">Daten &amp; Backup</string>
     <string name="settingsSectionFocus">Fokus</string>
+    <string name="settingsSectionForms">Formulare</string>
+    <string name="settingsFormsHint">Ausgeschaltete Eingaben werden beim Erstellen oder Bearbeiten ausgeblendet, außer bei Einträgen, die dafür schon einen Wert haben. Namen, Titel und Wiederholungsregeln werden immer angezeigt.</string>
+    <string name="settingsFormsDueDate">Fälligkeitsdatum und -zeit</string>
+    <string name="settingsFormsReminders">Erinnerungen</string>
+    <string name="settingsFormsRemindersNeedDue">Schalte das Fälligkeitsdatum ein, um Erinnerungen zu nutzen</string>
+    <string name="settingsFormsTagsInfo">Deine eigenen Labels, gemeinsam für Aufgaben, Gewohnheiten und Fokus. Fokuszeit zählt in den Statistiken für sie</string>
+    <string name="settingsFormsDescriptionInfo">Details zur Aufgabe. Die erste Zeile erscheint in ihren Erinnerungen</string>
+    <string name="settingsFormsPriorityInfo">Die Priorität sortiert deine Aufgabenlisten. Der Aufwand zeigt, wie groß eine Aufgabe ist</string>
+    <string name="settingsFormsDueInfo">Wann die Aufgabe fällig ist. Ohne Uhrzeit ist sie den ganzen Tag fällig</string>
+    <string name="settingsFormsTaskRemindersInfo">Benachrichtigungen vor der Fälligkeit der Aufgabe</string>
+    <string name="settingsFormsLocationInfo">Wo die Aufgabe stattfindet. Suche einen Ort oder gib deinen eigenen ein</string>
+    <string name="settingsFormsChecklistInfo">Teilaufgaben zum Abhaken. Wiederkehrende Aufgaben starten jede Runde mit einer frischen Checkliste</string>
+    <string name="settingsFormsWindowInfo">Nur wiederkehrende Aufgaben: wie früh jede Runde in deinen Listen erscheint, statt des Standards unter Einstellungen › Aufgaben</string>
+    <string name="settingsFormsNotesInfo">Warum du die Gewohnheit aufbaust, oder alles andere, was du dir merken willst</string>
+    <string name="settingsFormsStackInfo">Fasse Gewohnheiten zu einer Routine zusammen. Der Bearbeiten-Knopf eines Stapels in der Gewohnheitsliste legt fest, ob sie der Reihe nach freigeschaltet werden</string>
+    <string name="settingsFormsIconInfo">Ein Symbol neben der Gewohnheit</string>
+    <string name="settingsFormsColorInfo">Färbt die Gewohnheit in deinen Listen. Ausgeschaltet sind neue Gewohnheiten lila</string>
+    <string name="settingsFormsTimesPerDayInfo">Mehrmals am Tag eintragen. Der Tag zählt, sobald alle erledigt sind. Nicht für flexible Gewohnheiten</string>
+    <string name="settingsFormsHabitRemindersInfo">Benachrichtigungen zu festen Zeiten, ausgelassen an Tagen, an denen die Gewohnheit erledigt oder nicht fällig ist</string>
+    <string name="settingsFormsIcon">Icon</string>
+    <string name="settingsFormsTimesPerDay">Mal pro Tag</string>
     <string name="settingsSectionGeneral">Allgemein</string>
     <string name="settingsSectionLocaleFormat">Lokalisierung &amp; Formatierung</string>
     <string name="settingsSectionNotifications">Benachrichtigungen</string>
@@ -755,6 +805,18 @@
     <string name="recurringTaskDeleteTitle">Wiederkehrende Aufgabe löschen?</string>
     <string name="recurringTaskDeleteContent">Dies löscht auch den Erledigungsverlauf. Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="recurringTaskCompletedSnackbar">Erledigt! Nächste: %1$s</string>
+    <string name="recurringTaskSkippedSnackbar">Übersprungen. Nächste: %1$s</string>
+    <string name="recurringTaskSkip">Überspringen</string>
+    <string name="recurringTaskSkipDescription">Dieses Mal überspringen</string>
+    <string name="recurringTaskHistorySkipped">Übersprungen</string>
+    <plurals name="recurringTaskHistoryCompletedCount">
+        <item quantity="one">%d erledigt</item>
+        <item quantity="other">%d erledigt</item>
+    </plurals>
+    <plurals name="recurringTaskHistorySkippedCount">
+        <item quantity="one">%d übersprungen</item>
+        <item quantity="other">%d übersprungen</item>
+    </plurals>
     <plurals name="recurrenceEveryDays">
         <item quantity="one">Jeden Tag</item>
         <item quantity="other">Alle %d Tage</item>

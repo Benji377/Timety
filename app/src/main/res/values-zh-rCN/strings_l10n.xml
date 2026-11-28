@@ -14,6 +14,9 @@
     <string name="commonLabelAdd">添加</string>
     <string name="commonLabelCancel">取消</string>
     <string name="commonLabelConfirm">确认</string>
+    <string name="commonLabelPin">置顶</string>
+    <string name="commonLabelUnpin">取消置顶</string>
+    <string name="commonLabelPinned">已置顶</string>
     <string name="commonLabelDelete">删除</string>
     <string name="commonLabelEdit">编辑</string>
     <string name="commonLabelNext">下一个</string>
@@ -57,6 +60,7 @@
     <string name="greetingNightMotivation">夜色已深，且请收束笔墨，早些歇息罢。</string>
     <string name="homeFocusToday">今日专注</string>
     <string name="homeDailyGoalDone">今日诸事已毕，可以安心歇下了！</string>
+    <string name="homeSectionPinned">已置顶 (%1$d)</string>
     <string name="homeSectionHabitsDue">今日习惯 (%1$d)</string>
     <string name="homeSectionTasksDue">待办任务 (%1$d)</string>
     <string name="homeSectionTasksUpcoming">即将到来的任务 (%1$d)</string>
@@ -219,6 +223,7 @@
     <string name="habitDetailSectionInfo">习惯信息</string>
     <string name="detailSectionAppearance">外观</string>
     <string name="detailLabelIcon">图标</string>
+    <string name="detailIconNone">无图标</string>
     <string name="habitDetailLabelName">习惯名称</string>
     <string name="habitDetailLabelNameHint">例如：阅读 10 页，锻炼几分钟…</string>
     <string name="habitDetailLabelNameRequest">请输入名称</string>
@@ -232,6 +237,15 @@
     <string name="habitDetailLabelColorPicker">选择颜色</string>
     <string name="habitDetailLabelStack">习惯堆叠</string>
     <string name="habitDetailLabelStackHint">例如，晨间例程</string>
+    <string name="habitStackEdit">编辑堆叠</string>
+    <string name="habitStackNew">新建堆叠</string>
+    <string name="habitStackNone">无堆叠</string>
+    <string name="habitStackName">堆叠名称</string>
+    <string name="habitStackNameEmpty">请输入名称</string>
+    <string name="habitStackNameTaken">已有其他堆叠使用此名称</string>
+    <string name="habitStackInOrder">按顺序完成</string>
+    <string name="habitStackInOrderHint">前一项习惯完成后，下一项才会解锁</string>
+    <string name="habitStackUncheckLaterFirst">请先取消此堆叠中后面习惯的打卡</string>
     <string name="habitDetailSnackbarSaveNoDay">请至少选择一天</string>
     <string name="habitListFilterNoMatch">没有符合您搜索的习惯</string>
     <string name="habitListReorderToggleTooltip">调整顺序</string>
@@ -469,6 +483,8 @@
     <string name="settingsLabelAutoDndSubtitle">专注期间自动静音通知</string>
     <string name="settingsLabelBackgroundActivity">后台活动</string>
     <string name="settingsLabelBackgroundActivitySubtitle">如果提醒延迟送达，请允许 Timety 在后台运行</string>
+    <string name="settingsLabelGuides">指南与帮助</string>
+    <string name="settingsLabelGuidesSubtitle">了解每项功能的用法</string>
     <string name="settingsLabelDailyMotivation">每日励志时间</string>
     <string name="settingsLabelDateFormat">日期格式</string>
     <string name="settingsLabelDateFormatSystem">跟随系统</string>
@@ -517,6 +533,16 @@
     <string name="settingsLabelTimeFormat">使用 24 小时制</string>
     <string name="settingsLabelUpcomingTask">即将到来的任务范围</string>
     <string name="settingsLabelUpcomingTaskSubtitle">提前 %1$d 天显示</string>
+    <string name="settingsLabelAutoSkip">定期任务自动跳过</string>
+    <string name="settingsLabelAutoSkipSubtitle">如果下一轮距现在不足 %1$s，则跳过</string>
+    <string name="settingsAutoSkipOff">关闭</string>
+    <string name="settingsAutoSkipHint">当你延迟完成定期任务，且下一轮距现在比此值更近时，那一轮也会被跳过。最多为两轮间隔的四分之一。设为 0 即可关闭。</string>
+    <plurals name="settingsAutoSkipHours">
+        <item quantity="other">%d 小时</item>
+    </plurals>
+    <plurals name="settingsAutoSkipDays">
+        <item quantity="other">%d 天</item>
+    </plurals>
     <string name="settingsLabelVersion">版本 %1$s</string>
     <string name="settingsGroupDnd">勿扰模式</string>
     <string name="settingsGroupLinkedItems">关联的任务与习惯</string>
@@ -524,6 +550,7 @@
     <string name="settingsPageAboutSummary">版本、支持与源代码</string>
     <string name="settingsPageAdvancedSummary">专家选项，例如位置搜索 API</string>
     <string name="settingsPageDataBackupSummary">导出与恢复备份</string>
+    <string name="settingsPageFormsSummary">选择任务和习惯编辑器显示哪些输入项</string>
     <string name="settingsPageFocusSummary">每日目标、计时限制与勿扰模式</string>
     <string name="settingsPageGeneralSummary">主题、问候语、语言、格式与标签</string>
     <string name="settingsPageNotificationsSummary">提醒时间与后台活动</string>
@@ -533,6 +560,27 @@
     <string name="settingsSectionAppearance">外观</string>
     <string name="settingsSectionDataBackup">数据 &amp; 与备份</string>
     <string name="settingsSectionFocus">专注</string>
+    <string name="settingsSectionForms">表单</string>
+    <string name="settingsFormsHint">关闭的输入项在创建或编辑时会隐藏，已填写该项的条目除外。名称、标题和重复规则始终显示。</string>
+    <string name="settingsFormsDueDate">截止日期和时间</string>
+    <string name="settingsFormsReminders">提醒</string>
+    <string name="settingsFormsRemindersNeedDue">开启截止日期后才能使用提醒</string>
+    <string name="settingsFormsTagsInfo">你自己的标签，任务、习惯和专注共用。专注时长会在统计中计入这些标签</string>
+    <string name="settingsFormsDescriptionInfo">任务的详细信息。第一行会显示在提醒中</string>
+    <string name="settingsFormsPriorityInfo">优先级用于排序任务列表。工作量表示任务的大小</string>
+    <string name="settingsFormsDueInfo">任务的截止时间。不设时间则为全天截止</string>
+    <string name="settingsFormsTaskRemindersInfo">任务截止前的通知</string>
+    <string name="settingsFormsLocationInfo">任务发生的地点。搜索地点或自行输入</string>
+    <string name="settingsFormsChecklistInfo">可勾选的子任务。定期任务每一轮都从全新的清单开始</string>
+    <string name="settingsFormsWindowInfo">仅限定期任务：每一轮提前多久出现在列表中，替代“设置 › 任务”中的默认值</string>
+    <string name="settingsFormsNotesInfo">你养成这个习惯的原因，或其他想记住的事</string>
+    <string name="settingsFormsStackInfo">将习惯组合成一套日常流程。在习惯列表中，堆叠上的编辑按钮可设置是否按顺序解锁</string>
+    <string name="settingsFormsIconInfo">显示在习惯旁边的符号</string>
+    <string name="settingsFormsColorInfo">为列表中的习惯着色。关闭后，新习惯为紫色</string>
+    <string name="settingsFormsTimesPerDayInfo">每天打卡多次。全部完成后当天才算完成。不适用于弹性习惯</string>
+    <string name="settingsFormsHabitRemindersInfo">在设定时间发送通知；习惯已完成或当天无需执行时不发送</string>
+    <string name="settingsFormsIcon">图标</string>
+    <string name="settingsFormsTimesPerDay">每天次数</string>
     <string name="settingsSectionGeneral">通用</string>
     <string name="settingsSectionLocaleFormat">本地 &amp; 化与格式</string>
     <string name="settingsSectionNotifications">通知</string>
@@ -729,6 +777,16 @@
     <string name="recurringTaskDeleteTitle">删除定期任务？</string>
     <string name="recurringTaskDeleteContent">此操作将同时删除完成历史记录，且不可撤销。</string>
     <string name="recurringTaskCompletedSnackbar">已完成！下次：%1$s</string>
+    <string name="recurringTaskSkippedSnackbar">已跳过。下次：%1$s</string>
+    <string name="recurringTaskSkip">跳过</string>
+    <string name="recurringTaskSkipDescription">跳过本次</string>
+    <string name="recurringTaskHistorySkipped">已跳过</string>
+    <plurals name="recurringTaskHistoryCompletedCount">
+        <item quantity="other">已完成 %d 次</item>
+    </plurals>
+    <plurals name="recurringTaskHistorySkippedCount">
+        <item quantity="other">已跳过 %d 次</item>
+    </plurals>
     <plurals name="recurrenceEveryDays">
         <item quantity="other">每 %d 天</item>
     </plurals>
