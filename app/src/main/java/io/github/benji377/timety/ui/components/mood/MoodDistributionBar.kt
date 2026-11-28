@@ -51,8 +51,8 @@ fun MoodDistributionBar(
             return@Column
         }
 
-        val labels = MoodsBestFirst.associateWith { stringResource(it.labelRes) }
-        val summary = MoodsBestFirst.joinToString { "${labels.getValue(it)} ${percentages.getValue(it)}%" }
+        val labels = MoodsWorstFirst.associateWith { stringResource(it.labelRes) }
+        val summary = MoodsWorstFirst.joinToString { "${labels.getValue(it)} ${percentages.getValue(it)}%" }
         Column(modifier = Modifier.clearAndSetSemantics { contentDescription = summary }) {
             Row(
                 modifier = Modifier
@@ -62,7 +62,7 @@ fun MoodDistributionBar(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 // Weights must be positive, so moods nobody picked get no segment.
-                MoodsBestFirst.filter { percentages.getValue(it) > 0 }.forEach { mood ->
+                MoodsWorstFirst.filter { percentages.getValue(it) > 0 }.forEach { mood ->
                     Box(
                         Modifier
                             .weight(percentages.getValue(mood).toFloat())
@@ -76,7 +76,7 @@ fun MoodDistributionBar(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                MoodsBestFirst.forEach { mood ->
+                MoodsWorstFirst.forEach { mood ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = mood.icon,

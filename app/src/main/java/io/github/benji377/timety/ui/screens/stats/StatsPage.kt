@@ -22,6 +22,7 @@ enum class StatsPage(private val routeSegment: String, @param:StringRes val titl
     TASKS("tasks", R.string.globalLabelTasks),
     HABITS("habits", R.string.globalLabelHabits),
     GOALS("goals", R.string.globalLabelGoals),
+    MOOD("mood", R.string.statsPageMood),
     PATTERNS("patterns", R.string.statsPagePatterns);
 
     /** Nav route of this page, nested under [AppRoute.STATISTICS]. */
@@ -55,6 +56,7 @@ fun StatsPageScreen(
                 StatsPage.HABITS -> StatsHabitsScreen(onOpenHabit)
                 StatsPage.GOALS -> StatsGoalsScreen(onOpenGoal)
                 StatsPage.PATTERNS -> StatsPatternsScreen()
+                StatsPage.MOOD -> StatsMoodScreen()
             }
         }
     }

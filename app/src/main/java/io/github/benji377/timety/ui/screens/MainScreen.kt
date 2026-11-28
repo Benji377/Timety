@@ -202,6 +202,7 @@ fun MainScreen(
         ) {
             composable(BottomNavItem.Home.route) {
                 HomeScreen(
+                    onOpenNameSetting = { navController.navigate(SettingsPage.GENERAL.route) },
                     onNavigateToFocus = {
                         navController.navigate(BottomNavItem.Focus.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -266,11 +267,6 @@ fun MainScreen(
                     )
                 }
             }
-            composable(BottomNavItem.Profile.route) {
-                ProfileScreen(
-                    onNavigateToSettings = { navController.navigate(AppRoute.SETTINGS.route) }
-                )
-            }
             composable(AppRoute.CALENDAR.route) {
                 CalendarScreen(
                     onNavigateToTask = { taskId -> navController.navigate(AppRoute.taskDetail(taskId)) },
@@ -303,11 +299,8 @@ fun MainScreen(
                     )
                 }
             }
-            composable(AppRoute.SETTINGS.route) {
-                SettingsScreen(
-                    onNavigateBack = dropUnlessResumed { navController.popBackStack() },
-                    onOpenPage = { page -> navController.navigate(page.route) }
-                )
+            composable(BottomNavItem.Settings.route) {
+                SettingsScreen(onOpenPage = { page -> navController.navigate(page.route) })
             }
             SettingsPage.entries.forEach { page ->
                 composable(page.route) {

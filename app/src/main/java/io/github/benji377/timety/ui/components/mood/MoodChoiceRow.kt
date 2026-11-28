@@ -35,7 +35,7 @@ fun MoodChoiceRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceSmall),
     ) {
-        MoodsBestFirst.forEach { mood ->
+        MoodsWorstFirst.forEach { mood ->
             val isSelected = mood == selected
             Column(
                 modifier = Modifier

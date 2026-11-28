@@ -40,9 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.NeoCard
-import io.github.benji377.timety.ui.components.mood.MoodsBestFirst
-import io.github.benji377.timety.ui.components.mood.color
-import io.github.benji377.timety.ui.components.mood.labelRes
+import io.github.benji377.timety.ui.components.mood.MoodPreview
 import io.github.benji377.timety.ui.components.stats.BreakdownBar
 import io.github.benji377.timety.ui.components.stats.LegendLabel
 import io.github.benji377.timety.ui.components.stats.SectionHeader
@@ -119,10 +117,10 @@ fun StatsPatternsScreen(
             zone,
         )
     }.takeIf { parts -> parts.values.sum() >= FocusPatterns.MIN_CHECK_INS }
-    val moodFocus = remember(ratings, minutesByDay, window) {
-        ratings?.let { FocusPatterns.focusByMood(it, minutesByDay, window) }
+    // UI preview: mood highlights from generated check-ins.
+    val moodWeekdays = remember(today) {
+        MoodPreview.weekdayAverages(MoodPreview.percents(MoodPreview.checkIns(today)))
     }
-    val ratedDays = ratings?.keys?.count { it in window } ?: 0
 
     val highlights = listOfNotNull(
         peak?.let { stringResource(R.string.statsPatternPeakLabel) to focusPeakValue(it, TextStyle.FULL) },
@@ -132,9 +130,16 @@ fun StatsPatternsScreen(
         distractionMinute?.let {
             stringResource(R.string.statsPatternDistractedLabel) to AppDateFormatUtils.formatMinutesCompact(it)
         },
+        moodWeekdays.firstOrNull()?.let { (day, percent) ->
+            "Happiest day" to "${day.getDisplayName(TextStyle.FULL, locale)} ($percent%)"
+        },
+        moodWeekdays.lastOrNull()?.let { (day, percent) ->
+            "Lowest mood" to "${day.getDisplayName(TextStyle.FULL, locale)} ($percent%)"
+        },
+        "Best time of day" to "Afternoon",
     )
 
-    if (highlights.isEmpty() && checkInParts == null && moodFocus == null) {
+    if (highlights.isEmpty() && checkInParts == null) {
         StatsEmptyState(stringResource(R.string.statsPatternsEmpty, FocusPatterns.WINDOW_WEEKS.toInt()))
         return
     }
@@ -189,28 +194,6 @@ fun StatsPatternsScreen(
         }
         if (checkInParts != null) {
             item(key = "habits") { HabitTiming(checkInParts) }
-        }
-        if (moodFocus != null) {
-            item(key = "mood") {
-                Column {
-                    SectionHeader(
-                        stringResource(R.string.statsPatternsByMood),
-                        stringResource(R.string.statsPatternsByMoodHint, ratedDays),
-                    )
-                    Spacer(Modifier.height(AppTheme.spaceLarge))
-                    val max = (moodFocus.values.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
-                    MoodsBestFirst.forEach { mood ->
-                        moodFocus[mood]?.let { minutes ->
-                            BreakdownBar(
-                                label = stringResource(mood.labelRes),
-                                color = mood.color,
-                                value = AppDateFormatUtils.formatMinutesCompact(minutes),
-                                fraction = minutes / max,
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

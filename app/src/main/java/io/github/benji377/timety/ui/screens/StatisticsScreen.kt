@@ -35,6 +35,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.theme.ErrorColor
+import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.ui.theme.SuccessColor
+import io.github.benji377.timety.ui.components.mood.MoodPreview
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.components.common.NeoTopBar
@@ -119,6 +125,9 @@ fun StatisticsScreen(
         (0L until DAYS_PER_WEEK).map { weekStart.plusDays(it) }.filterNot { it.isAfter(today) }
     }
     val week = weekStart..ReportPeriod.WEEK.endOf(weekStart)
+    // UI preview: generated mood check-ins.
+    val moodPercents = remember(today) { MoodPreview.percents(MoodPreview.checkIns(today)) }
+    val moodWeekAverage = weekDays.mapNotNull { moodPercents[it] }.takeIf { it.isNotEmpty() }?.average()?.toInt()
 
     val habitRate = remember(habits, week, today) { HabitRates.total(habits, week, today, zone) }
     val checkInsPerDay = remember(habits) {
@@ -254,6 +263,13 @@ fun StatisticsScreen(
                     )
                     HorizontalDivider()
                     OverviewRow(
+                        title = stringResource(StatsPage.MOOD.titleRes),
+                        summary = moodWeekAverage?.let { "$it% this week" },
+                        onClick = { onOpenPage(StatsPage.MOOD) },
+                        moodSparkline = weekDays.map { moodPercents[it] },
+                    )
+                    HorizontalDivider()
+                    OverviewRow(
                         title = stringResource(StatsPage.PATTERNS.titleRes),
                         summary = focusPeak?.let {
                             stringResource(R.string.statsRowPeak, focusPeakValue(it, TextStyle.SHORT))
@@ -293,6 +309,7 @@ private fun OverviewRow(
     summary: String? = null,
     sparkline: List<Int>? = null,
     sparklineColor: Color = Color.Unspecified,
+    moodSparkline: List<Int?>? = null,
 ) {
     StatsNavRow(onClick) {
         Column(modifier = Modifier.weight(1f)) {
@@ -310,7 +327,56 @@ private fun OverviewRow(
             Spacer(Modifier.width(AppTheme.spaceMedium))
             Sparkline(sparkline, sparklineColor)
         }
+        if (moodSparkline != null) {
+            Spacer(Modifier.width(AppTheme.spaceMedium))
+            MoodSparkline(moodSparkline)
+        }
         Spacer(Modifier.width(AppTheme.spaceSmall))
+    }
+}
+
+/**
+ * This week's day moods on a fixed 0-100 scale, coloured by height (red low, green high).
+ * Unrated days between two rated ones are bridged by a grey dotted line; a week without any
+ * check-in is a grey dotted line at 50, the OK baseline.
+ */
+@Composable
+private fun MoodSparkline(values: List<Int?>) {
+    val missingColor = MaterialTheme.colorScheme.outline
+    Canvas(modifier = Modifier.size(width = 56.dp, height = 24.dp)) {
+        val stroke = 2.dp.toPx()
+        val dotted = PathEffect.dashPathEffect(floatArrayOf(stroke, stroke * 1.5f))
+        val brush = Brush.verticalGradient(
+            listOf(SuccessColor, WarningColor, ErrorColor),
+            startY = stroke,
+            endY = size.height - stroke,
+        )
+        fun point(index: Int, percent: Int) = Offset(
+            index.toFloat() / (DAYS_PER_WEEK - 1) * size.width,
+            size.height - stroke - percent / 100f * (size.height - 2 * stroke),
+        )
+        val rated = values.withIndex().mapNotNull { (i, v) -> v?.let { i to point(i, it) } }
+        if (rated.isEmpty()) {
+            val y = point(0, 50).y
+            drawLine(
+                missingColor,
+                Offset(0f, y),
+                Offset(size.width, y),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+                pathEffect = dotted,
+            )
+            return@Canvas
+        }
+        rated.zipWithNext { (fromIndex, from), (toIndex, to) ->
+            if (toIndex - fromIndex == 1) {
+                drawLine(brush, from, to, strokeWidth = stroke, cap = StrokeCap.Round)
+            } else {
+                drawLine(missingColor, from, to, strokeWidth = stroke, cap = StrokeCap.Round, pathEffect = dotted)
+            }
+        }
+        // A single rated day still shows as a dot.
+        if (rated.size == 1) drawCircle(brush, radius = stroke, center = rated.single().second)
     }
 }
 

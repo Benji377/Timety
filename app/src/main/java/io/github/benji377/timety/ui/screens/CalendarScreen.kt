@@ -32,6 +32,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.components.mood.MoodDayRow
+import io.github.benji377.timety.ui.components.mood.MoodDaySheet
+import io.github.benji377.timety.ui.components.mood.MoodPreview
 import io.github.benji377.timety.data.model.focus.color
 import io.github.benji377.timety.ui.components.calendar.PeriodReportDialog
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
@@ -109,6 +112,12 @@ fun CalendarScreen(
             previous = summaryOf(comparedWith, period.comparisonCutoff(start, now)),
             onDismiss = { openReport = null }
         )
+    }
+
+    val previewMoods = remember { MoodPreview.checkIns(LocalDate.now()) }
+    var moodSheetDay by remember { mutableStateOf<LocalDate?>(null) }
+    moodSheetDay?.let { day ->
+        MoodDaySheet(day = day, initial = previewMoods[day].orEmpty(), onDismiss = { moodSheetDay = null })
     }
 
     Scaffold(
@@ -197,6 +206,14 @@ fun CalendarScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(8.dp)
                     ) {
+                        // UI preview: generated mood check-ins, today and past days only.
+                        if (!d.isAfter(LocalDate.now())) item {
+                            MoodDayRow(
+                                checkIns = previewMoods[d].orEmpty(),
+                                onClick = { moodSheetDay = d },
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
                         item {
                             HabitsAccordion(
                                 habits = dayItems.habits,

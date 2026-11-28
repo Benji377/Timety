@@ -468,6 +468,7 @@
     <string name="statsPatternsByWeekday">By weekday</string>
     <string name="statsPatternsByWeekdayHint">Average per day</string>
     <string name="statsPatternsHabitTiming">When you check in habits</string>
+    <string name="statsPageMood">Mood</string>
     <string name="statsPatternsByMood">Focus by mood</string>
     <string name="statsPatternsByMoodHint">Average on %1$d rated days</string>
     <string name="statsBarReadout">%1$s: %2$s</string>

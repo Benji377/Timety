@@ -36,5 +36,5 @@ val DayRating.color: Color
         DayRating.GREAT -> SuccessColor
     }
 
-/** Best mood first: the order of the picker's buttons and the distribution bar's segments. */
-val MoodsBestFirst: List<DayRating> = DayRating.entries.sortedByDescending { it.value }
+/** Worst mood first, read like a scale from low to high: the order of every mood row and bar. */
+val MoodsWorstFirst: List<DayRating> = DayRating.entries.sortedBy { it.value }

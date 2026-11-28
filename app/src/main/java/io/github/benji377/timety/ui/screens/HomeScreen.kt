@@ -2,6 +2,7 @@ package io.github.benji377.timety.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.components.mood.MoodCheckInCard
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.data.repository.AccordionKey
@@ -95,7 +100,8 @@ fun HomeScreen(
     onNavigateToHabitDetail: (String?) -> Unit,
     onNavigateToRecurringDetail: (String) -> Unit = {},
     onNavigateToCalendar: () -> Unit = {},
-    onNavigateToStatistics: () -> Unit = {}
+    onNavigateToStatistics: () -> Unit = {},
+    onOpenNameSetting: () -> Unit = {},
 ) {
     val tasks by taskViewModel.allTasks.collectAsState()
     val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
@@ -146,6 +152,7 @@ fun HomeScreen(
         .collectAsState()
 
     val userName = userProfile?.name ?: "User"
+    var showMoodCard by rememberSaveable { mutableStateOf(true) }
 
     val todayLocalDate = LocalDate.now()
     val habitCheckIn = rememberHabitCheckIn(habitViewModel)
@@ -268,6 +275,7 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clickable(onClickLabel = "Change your name", onClick = onOpenNameSetting)
                         .padding(24.dp)
                 ) {
                     Text(
@@ -300,8 +308,20 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
+            // UI preview: the mood check-in card, hardcoded visible until answered.
+            if (showMoodCard) {
+                if (!showGreeting && focusTargetToday == null) Spacer(modifier = Modifier.height(16.dp))
+                MoodCheckInCard(
+                    onPick = { showMoodCard = false },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppTheme.spaceXLarge)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             // With nothing above it, the divider would double the top bar's own border.
-            if (showGreeting || focusTargetToday != null) HorizontalDivider()
+            if (showGreeting || focusTargetToday != null || showMoodCard) HorizontalDivider()
 
             // Tasks and habits list.
             Box(

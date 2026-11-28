@@ -5,12 +5,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Task
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Task
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,11 +61,11 @@ sealed class BottomNavItem(
         HabitColor
     )
 
-    object Profile : BottomNavItem(
-        "profile",
-        R.string.navigationProfile,
-        Icons.Outlined.Person,
-        Icons.Filled.Person,
+    object Settings : BottomNavItem(
+        AppRoute.SETTINGS.route,
+        R.string.settingsTitle,
+        Icons.Outlined.Settings,
+        Icons.Filled.Settings,
         UserColor
     )
 }
@@ -76,7 +76,7 @@ val BottomNavItems = listOf(
     BottomNavItem.Focus,
     BottomNavItem.Tasks,
     BottomNavItem.Habits,
-    BottomNavItem.Profile
+    BottomNavItem.Settings
 )
 
 /** Routes of [BottomNavItems], for membership checks on every navigation. */

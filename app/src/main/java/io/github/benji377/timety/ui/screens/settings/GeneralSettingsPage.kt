@@ -8,6 +8,22 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.WavingHand
+import androidx.compose.material.icons.outlined.Mood
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.benji377.timety.ui.components.common.TextInputDialog
+import io.github.benji377.timety.ui.theme.UserColor
+import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
+import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
+import io.github.benji377.timety.ui.viewmodel.UserViewModel
+import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,7 +51,16 @@ internal fun GeneralSettings(
     onNavigateToTags: () -> Unit,
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
     tagViewModel: TagViewModel = activityScopedViewModel(),
+    userViewModel: UserViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val userProfile by userViewModel.userProfile.collectAsState()
+    var showNameDialog by remember { mutableStateOf(false) }
+    // UI preview: mood settings live only in this screen's state.
+    var moodEnabled by rememberSaveable { mutableStateOf(true) }
+    var moodFrequency by rememberSaveable { mutableStateOf("once") }
+    var firstCheckIn by rememberSaveable { mutableStateOf("09:00") }
+    var timeDialogSpec by remember { mutableStateOf<TimeDialogSpec?>(null) }
+    val use24Hour = LocalDateFormatSettings.current.use24HourFormat
     val tagCount = tagViewModel.allTags.collectAsState().value.size
     val themePref by settingsViewModel.themePref.collectAsState()
     val showHomeGreeting by settingsViewModel.showHomeGreeting.collectAsState()
@@ -74,6 +99,32 @@ internal fun GeneralSettings(
     )
     val currentDateFormatLabel = dateFormatOptions.firstOrNull { it.second == dateFormat }?.first
         ?: stringResource(R.string.settingsLabelDateFormatSystem)
+
+    TextInputDialog(
+        visible = showNameDialog,
+        title = stringResource(R.string.userEditNameTitle),
+        labelText = stringResource(R.string.userEditNameHint),
+        initialValue = userProfile?.name.orEmpty(),
+        onConfirm = {
+            userViewModel.updateName(it)
+            showNameDialog = false
+        },
+        onDismiss = { showNameDialog = false },
+    )
+    timeDialogSpec?.let { spec ->
+        TimePickerDialogRow(spec = spec, onDismiss = { timeDialogSpec = null })
+    }
+
+    NavSettingsItem(
+        title = "Name",
+        subtitle = userProfile?.name.orEmpty(),
+        icon = Icons.Outlined.Person,
+        iconTint = UserColor,
+        trailing = SettingsTrailing.EDIT,
+        onClick = { showNameDialog = true },
+    )
+
+    SettingsGroupDivider()
 
     SettingsHeader(stringResource(R.string.settingsSectionAppearance))
     DropdownSettingsItem(
@@ -116,6 +167,49 @@ internal fun GeneralSettings(
         options = dateFormatOptions,
         onSelect = { settingsViewModel.setDateFormat(it) }
     )
+
+    SettingsGroupDivider()
+
+    SettingsHeader("Mood")
+    SwitchSettingsItem(
+        title = "Mood check-ins",
+        subtitle = "Ask how you feel and show your mood in Stats and Calendar",
+        icon = Icons.Outlined.Mood,
+        iconTint = HabitColor,
+        checked = moodEnabled,
+        onCheckedChange = { moodEnabled = it },
+    )
+    if (moodEnabled) {
+        val frequencyOptions = listOf(
+            "Once, at the end of the day" to "once",
+            "Every 2 hours" to "2",
+            "Every 3 hours" to "3",
+            "Every 4 hours" to "4",
+        )
+        DropdownSettingsItem(
+            headlineText = "Ask how I feel",
+            leadingIcon = { Icon(Icons.Outlined.Schedule, null, tint = FocusColor) },
+            currentLabel = frequencyOptions.first { it.second == moodFrequency }.first,
+            options = frequencyOptions,
+            onSelect = { moodFrequency = it },
+        )
+        if (moodFrequency != "once") {
+            NavSettingsItem(
+                title = "First check-in",
+                subtitle = AppDateFormatUtils.formatTimeOfDay(firstCheckIn, use24Hour),
+                icon = Icons.Outlined.WbSunny,
+                iconTint = WarningColor,
+                trailing = SettingsTrailing.EDIT,
+                onClick = {
+                    timeDialogSpec = TimeDialogSpec(
+                        title = "First check-in",
+                        current = firstCheckIn,
+                        onSave = { firstCheckIn = it },
+                    )
+                },
+            )
+        }
+    }
 
     SettingsGroupDivider()
 
