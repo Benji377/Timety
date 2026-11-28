@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.forText
 
 /**
@@ -67,7 +65,7 @@ fun StyledExpansionTile(
                 )
             )
             Icon(
-                imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                imageVector = if (isExpanded) AppIcons.ExpandLess else AppIcons.ExpandMore,
                 contentDescription = null,
                 tint = titleColor
             )
@@ -114,7 +112,7 @@ fun StyledExpansionTile(
         ) {
             Box(modifier = Modifier.weight(1f)) { title() }
             Icon(
-                imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                imageVector = if (isExpanded) AppIcons.ExpandLess else AppIcons.ExpandMore,
                 contentDescription = null,
                 tint = iconColor
             )

@@ -23,12 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -75,6 +69,7 @@ import io.github.benji377.timety.ui.components.mood.MoodCalendar
 import io.github.benji377.timety.ui.components.mood.MoodDistributionBar
 import io.github.benji377.timety.ui.components.mood.MoodPickerSheet
 import io.github.benji377.timety.ui.components.mood.RateTodayCard
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.UserColor
 import io.github.benji377.timety.ui.theme.hairlineBorder
@@ -261,13 +256,13 @@ fun ProfileScreen(
                 actions = {
                     NeoIconButton(
                         onClick = { showShareWrapupDialog = true },
-                        icon = Icons.Filled.Share,
+                        icon = AppIcons.ShareFilled,
                         contentDescription = stringResource(R.string.userTooltipShareWrapUp),
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )
                     NeoIconButton(
                         onClick = onNavigateToSettings,
-                        icon = Icons.Filled.Settings,
+                        icon = AppIcons.SettingsFilled,
                         contentDescription = stringResource(R.string.settingsTitle),
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )
@@ -309,7 +304,7 @@ fun ProfileScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Filled.Person,
+                                imageVector = AppIcons.PersonFilled,
                                 contentDescription = null,
                                 modifier = Modifier.size(60.dp),
                                 tint = UserColor
@@ -336,7 +331,7 @@ fun ProfileScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CameraAlt,
+                            imageVector = AppIcons.PhotoCameraFilled,
                             contentDescription = stringResource(R.string.userTooltipEditAvatar),
                             tint = Color.White,
                             modifier = Modifier.size(AppTheme.iconSizeMedium)
@@ -362,7 +357,7 @@ fun ProfileScreen(
                             tempName = userName
                             showEditNameDialog = true
                         },
-                        icon = Icons.Filled.Edit,
+                        icon = AppIcons.EditFilled,
                         contentDescription = stringResource(R.string.userEditNameTitle),
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

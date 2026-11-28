@@ -11,14 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircleOutline
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,6 +51,7 @@ import io.github.benji377.timety.ui.components.common.NeoTabRow
 import io.github.benji377.timety.ui.components.common.TagDot
 import io.github.benji377.timety.ui.components.common.TagEditDialog
 import io.github.benji377.timety.ui.components.common.rememberFullHeightSheetState
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -194,7 +187,7 @@ fun TargetSelectorBottomSheet(
                 )
                 if (selected != null) {
                     ListItem(
-                        leadingContent = { Icon(Icons.Filled.Close, contentDescription = null) },
+                        leadingContent = { Icon(AppIcons.Close, contentDescription = null) },
                         content = { Text(stringResource(R.string.focusTargetEmpty)) },
                         modifier = Modifier.clickable { select(null) },
                     )
@@ -265,7 +258,7 @@ private fun TagTab(
         }
         HorizontalDivider()
         ListItem(
-            leadingContent = { Icon(Icons.Filled.AddCircleOutline, contentDescription = null) },
+            leadingContent = { Icon(AppIcons.AddCircle, contentDescription = null) },
             content = { Text(stringResource(R.string.focusTagsLabelAdd)) },
             modifier = Modifier.clickable { onCreateNewTag() },
         )
@@ -278,7 +271,7 @@ private fun FocusTargetSelection?.isTarget(type: FocusTargetType, id: String) =
 /** Trailing check mark for the selected row. */
 @Composable
 private fun SelectedMark(isSelected: Boolean) {
-    if (isSelected) Icon(Icons.Filled.Check, contentDescription = null, tint = SuccessColor)
+    if (isSelected) Icon(AppIcons.Check, contentDescription = null, tint = SuccessColor)
 }
 
 @Composable
@@ -362,7 +355,7 @@ private fun TaskTab(
             ListItem(
                 leadingContent = {
                     Icon(
-                        if (task.isCompleted) Icons.Filled.CheckCircle else Icons.Filled.TaskAlt,
+                        if (task.isCompleted) AppIcons.CheckCircleFilled else AppIcons.TaskAlt,
                         contentDescription = null,
                         tint = if (task.isCompleted) SuccessColor else TaskColor,
                     )
@@ -506,7 +499,7 @@ private fun HabitRow(
     ListItem(
         leadingContent = {
             Icon(
-                if (isLocked) Icons.Outlined.Lock else HabitIcons.iconAt(habit.iconCodePoint),
+                if (isLocked) AppIcons.Lock else HabitIcons.iconAt(habit.iconCodePoint),
                 contentDescription = null,
                 tint = if (isLocked) MaterialTheme.colorScheme.onSurfaceVariant else Color(habit.colorValue),
             )
@@ -527,7 +520,7 @@ private fun HabitRow(
         trailingContent = {
             when {
                 isLocked -> Icon(
-                    Icons.Filled.Lock,
+                    AppIcons.LockFilled,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )

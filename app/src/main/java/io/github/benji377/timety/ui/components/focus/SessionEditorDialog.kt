@@ -9,12 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EditCalendar
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -51,6 +45,7 @@ import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDurationPickerDialog
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
@@ -99,7 +94,7 @@ fun SessionEditorDialog(
         endTime: Instant,
         target: FocusTargetSelection?,
     ) -> Unit,
-    icon: ImageVector = Icons.Filled.History,
+    icon: ImageVector = AppIcons.History,
     initialModeId: String? = null,
     initialTarget: FocusTargetSelection? = null,
     initialStartTime: Instant? = null,
@@ -208,14 +203,14 @@ fun SessionEditorDialog(
                     TimeRow(
                         label = stringResource(R.string.dialogTimeMachineStartTime),
                         value = formatDateTime(startDateTime),
-                        icon = Icons.Filled.EditCalendar,
+                        icon = AppIcons.EditCalendarFilled,
                         onClick = { showStartPicker = true },
                     )
                     Spacer(modifier = Modifier.height(AppTheme.spaceSmall))
                     TimeRow(
                         label = stringResource(R.string.dialogTimeMachineDuration),
                         value = AppDateFormatUtils.formatMinutesCompact(durationMinutes),
-                        icon = Icons.Filled.Schedule,
+                        icon = AppIcons.Schedule,
                         onClick = { showDurationPicker = true },
                     )
 
@@ -318,7 +313,7 @@ fun EditSessionDialog(
 
     SessionEditorDialog(
         title = stringResource(R.string.focusSessionEditTitle),
-        icon = Icons.Filled.Edit,
+        icon = AppIcons.EditFilled,
         modes = modes,
         initialModeId = session.modeId,
         initialTarget = remember(session) {
@@ -368,7 +363,7 @@ private fun TargetRow(target: FocusTargetSelection?, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
             }
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+            Icon(AppIcons.ArrowDropDown, contentDescription = null)
         }
     }
 }

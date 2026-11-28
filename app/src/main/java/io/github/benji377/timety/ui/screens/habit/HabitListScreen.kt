@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +44,7 @@ import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitListTile
 import io.github.benji377.timety.ui.components.habit.StackSettingsDialog
 import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.InfoColor
@@ -125,13 +121,13 @@ fun HabitListScreen(
                 actions = {
                     NeoIconButton(
                         onClick = onNavigateToGoals,
-                        icon = Icons.Outlined.Flag,
+                        icon = AppIcons.Flag,
                         contentDescription = stringResource(R.string.goalsTitle),
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )
                     NeoIconButton(
                         onClick = onNavigateToQuickHabits,
-                        icon = Icons.Outlined.Alarm,
+                        icon = AppIcons.Alarm,
                         contentDescription = stringResource(R.string.quickHabitsTitle),
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )
@@ -176,7 +172,7 @@ fun HabitListScreen(
                         },
                         modifier = Modifier.weight(1f),
                         placeholder = { Text(stringResource(R.string.habitListSearchHint)) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
                         singleLine = true,
                         shape = AppTheme.brNeo
                     )
@@ -189,7 +185,7 @@ fun HabitListScreen(
                                 selectedTagIds = emptySet()
                             }
                         },
-                        icon = Icons.Filled.DragHandle,
+                        icon = AppIcons.DragHandle,
                         contentDescription = stringResource(R.string.habitListReorderToggleTooltip),
                         contentColor = if (reorderMode) HabitColor
                         else MaterialTheme.colorScheme.onSurfaceVariant,

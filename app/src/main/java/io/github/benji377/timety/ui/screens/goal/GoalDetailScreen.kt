@@ -11,17 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +49,7 @@ import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagPicker
 import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.GoalColor
@@ -229,7 +219,7 @@ fun GoalDetailScreen(
         ) {
             // The basics: name, tags, description.
             item {
-                FormSectionHeader(stringResource(R.string.goalDetailSectionInfo), Icons.Outlined.Info, GoalColor)
+                FormSectionHeader(stringResource(R.string.goalDetailSectionInfo), AppIcons.Info, GoalColor)
             }
             item {
                 NeoOutlinedTextField(
@@ -238,7 +228,7 @@ fun GoalDetailScreen(
                     enabled = isEditing,
                     label = { Text(stringResource(R.string.goalDetailLabelName) + " *") },
                     placeholder = { Text(stringResource(R.string.goalDetailLabelNameHint)) },
-                    leadingIcon = { Icon(Icons.Filled.Flag, null, tint = selectedColor) },
+                    leadingIcon = { Icon(AppIcons.FlagFilled, null, tint = selectedColor) },
                     textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = AppTheme.fwBold),
                     errorText = if (nameError) stringResource(R.string.goalDetailLabelNameRequest) else null,
                     modifier = Modifier
@@ -261,7 +251,7 @@ fun GoalDetailScreen(
                         enabled = isEditing,
                         label = { Text(stringResource(R.string.goalDetailLabelDescription)) },
                         placeholder = { Text(stringResource(R.string.goalDetailLabelDescriptionHint)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Notes, null) },
+                        leadingIcon = { Icon(AppIcons.Notes, null) },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth(),
@@ -270,7 +260,7 @@ fun GoalDetailScreen(
             }
 
             item {
-                FormSectionHeader(stringResource(R.string.goalDetailSectionTarget), Icons.Filled.TrackChanges, GoalColor)
+                FormSectionHeader(stringResource(R.string.goalDetailSectionTarget), AppIcons.TrackChanges, GoalColor)
             }
             // Target value and unit.
             item {
@@ -313,8 +303,8 @@ fun GoalDetailScreen(
                         readOnly = true,
                         enabled = false,
                         label = { Text(stringResource(R.string.goalDetailLabelDeadline)) },
-                        leadingIcon = { Icon(Icons.Filled.Event, null) },
-                        trailingIcon = { if (isEditing) Icon(Icons.Filled.Edit, null) },
+                        leadingIcon = { Icon(AppIcons.EventFilled, null) },
+                        trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = detailFieldColors(isEditing),
                     )
@@ -323,7 +313,7 @@ fun GoalDetailScreen(
 
 
             item {
-                FormSectionHeader(stringResource(R.string.detailSectionAppearance), Icons.Filled.Palette, GoalColor)
+                FormSectionHeader(stringResource(R.string.detailSectionAppearance), AppIcons.PaletteFilled, GoalColor)
             }
             item {
                 AppearanceFields(
@@ -339,7 +329,7 @@ fun GoalDetailScreen(
             // Progress log, newest first: view mode only, like a recurring task's history.
             if (existingGoalWithEntries != null && !isEditing) {
                 item {
-                    FormSectionHeader(stringResource(R.string.goalDetailEntriesTitle), Icons.Filled.History, GoalColor)
+                    FormSectionHeader(stringResource(R.string.goalDetailEntriesTitle), AppIcons.History, GoalColor)
                 }
                 val sortedEntries =
                     existingGoalWithEntries.entries.sortedByDescending { it.timestamp }
@@ -420,7 +410,7 @@ private fun EntryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.Add,
+            imageVector = AppIcons.Add,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(AppTheme.iconSizeSmall),
@@ -442,7 +432,7 @@ private fun EntryRow(
         )
         NeoIconButton(
             onClick = onDelete,
-            icon = Icons.Filled.DeleteOutline,
+            icon = AppIcons.Delete,
             contentDescription = stringResource(R.string.commonLabelRemove),
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )

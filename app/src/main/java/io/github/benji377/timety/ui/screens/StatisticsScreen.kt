@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,6 +42,7 @@ import io.github.benji377.timety.ui.components.stats.SynergyChart
 import io.github.benji377.timety.ui.screens.stats.StatsPage
 import io.github.benji377.timety.ui.screens.stats.focusPeakValue
 import io.github.benji377.timety.ui.screens.stats.isBehind
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -177,21 +174,21 @@ fun StatisticsScreen(
                             StatTile(
                                 stringResource(R.string.statsTileTasksDone),
                                 "$tasksToday",
-                                Icons.Filled.TaskAlt,
+                                AppIcons.TaskAlt,
                                 TaskColor,
                                 onClick = { onOpenPage(StatsPage.TASKS) },
                             ),
                             StatTile(
                                 stringResource(R.string.statsTileFocus),
                                 AppDateFormatUtils.formatMinutesCompact(focusToday),
-                                Icons.Filled.Timer,
+                                AppIcons.Timer,
                                 FocusColor,
                                 onClick = { onOpenPage(StatsPage.TIME) },
                             ),
                             StatTile(
                                 stringResource(R.string.statsTileFocusGoal),
                                 goalPercent?.let { "$it%" } ?: "-",
-                                Icons.Filled.TrackChanges,
+                                AppIcons.TrackChanges,
                                 FocusColor,
                                 onClick = { onOpenPage(StatsPage.TIME) },
                             ),

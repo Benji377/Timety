@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +35,7 @@ import io.github.benji377.timety.ui.components.common.NeoFilterChip
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.common.rememberFullHeightSheetState
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
@@ -104,8 +101,8 @@ fun ReminderField(
                     )
                 )
             },
-            leadingIcon = { Icon(Icons.Filled.Notifications, null) },
-            trailingIcon = { if (isEditing) Icon(Icons.Filled.Edit, null) },
+            leadingIcon = { Icon(AppIcons.NotificationsFilled, null) },
+            trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
             colors = detailFieldColors(isEditing),
         )
     }
@@ -192,7 +189,7 @@ fun ReminderField(
                             enabled = customEnabled,
                             modifier = Modifier.alpha(if (customEnabled) 1f else 0.4f),
                             leadingIcon = {
-                                Icon(Icons.Filled.Add, null, modifier = Modifier.size(16.dp))
+                                Icon(AppIcons.Add, null, modifier = Modifier.size(16.dp))
                             },
                         )
                     }

@@ -1,14 +1,12 @@
 package io.github.benji377.timety.ui.components.mood
 
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SentimentNeutral
-import androidx.compose.material.icons.filled.SentimentVeryDissatisfied
-import androidx.compose.material.icons.filled.SentimentVerySatisfied
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.user.DayRating
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.WarningColor
@@ -22,11 +20,12 @@ val DayRating.labelRes: Int
         DayRating.GREAT -> R.string.dayRatingGreat
     }
 
+/** The face shown for this mood. */
 val DayRating.icon: ImageVector
-    get() = when (this) {
-        DayRating.BAD -> Icons.Filled.SentimentVeryDissatisfied
-        DayRating.OK -> Icons.Filled.SentimentNeutral
-        DayRating.GREAT -> Icons.Filled.SentimentVerySatisfied
+    @Composable get() = when (this) {
+        DayRating.BAD -> AppIcons.SentimentVeryDissatisfied
+        DayRating.OK -> AppIcons.SentimentNeutral
+        DayRating.GREAT -> AppIcons.SentimentVerySatisfied
     }
 
 val DayRating.color: Color

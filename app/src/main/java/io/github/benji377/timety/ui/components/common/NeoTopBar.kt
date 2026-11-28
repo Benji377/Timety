@@ -3,11 +3,6 @@ package io.github.benji377.timety.ui.components.common
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -18,9 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 
@@ -80,7 +74,7 @@ fun NeoTopBar(
 fun BackNavigationIcon(onClick: () -> Unit) {
     NeoIconButton(
         onClick = onClick,
-        icon = Icons.AutoMirrored.Filled.ArrowBack,
+        icon = AppIcons.ArrowBack,
         contentDescription = stringResource(R.string.commonBack),
         modifier = Modifier.padding(start = AppTheme.spaceSmall, end = AppTheme.spaceLarge),
     )
@@ -105,7 +99,7 @@ fun DetailTopBarActions(
         if (isPinned != null) {
             NeoIconButton(
                 onClick = onTogglePin,
-                icon = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                icon = if (isPinned) AppIcons.PushPinFilled else AppIcons.PushPin,
                 contentDescription = stringResource(if (isPinned) R.string.commonLabelUnpin else R.string.commonLabelPin),
                 contentColor = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(end = AppTheme.spaceSmall),
@@ -113,21 +107,21 @@ fun DetailTopBarActions(
         }
         NeoIconButton(
             onClick = onDelete,
-            icon = Icons.Filled.DeleteOutline,
+            icon = AppIcons.Delete,
             contentDescription = stringResource(R.string.commonLabelDelete),
             contentColor = ErrorColor,
             modifier = Modifier.padding(end = AppTheme.spaceSmall),
         )
         NeoIconButton(
             onClick = onEdit,
-            icon = Icons.Filled.Edit,
+            icon = AppIcons.EditFilled,
             contentDescription = stringResource(R.string.commonLabelEdit),
             modifier = Modifier.padding(end = AppTheme.spaceSmall),
         )
     } else {
         NeoIconButton(
             onClick = onSave,
-            icon = Icons.Filled.Check,
+            icon = AppIcons.Check,
             contentDescription = stringResource(R.string.commonLabelSave),
             modifier = Modifier.padding(end = AppTheme.spaceSmall),
         )

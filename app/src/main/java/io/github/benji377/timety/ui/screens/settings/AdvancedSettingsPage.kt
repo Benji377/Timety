@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +26,7 @@ import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -134,7 +132,7 @@ internal fun AdvancedSettings(
         } else {
             locationApiEndpoint
         },
-        icon = Icons.Filled.Cloud,
+        icon = AppIcons.CloudFilled,
         iconTint = TaskColor,
         trailing = SettingsTrailing.EDIT,
         onClick = {
@@ -146,7 +144,7 @@ internal fun AdvancedSettings(
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelBlockScreenCapture),
         subtitle = stringResource(R.string.settingsLabelBlockScreenCaptureSubtitle),
-        icon = Icons.Filled.Security,
+        icon = AppIcons.Security,
         iconTint = TaskColor,
         checked = blockScreenCapture,
         onCheckedChange = { settingsViewModel.setBlockScreenCapture(it) }

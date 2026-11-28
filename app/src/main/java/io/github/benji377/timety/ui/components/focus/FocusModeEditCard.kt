@@ -16,13 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +47,7 @@ import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
@@ -223,7 +217,7 @@ private fun OverviewView(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Outlined.Lock,
+                    AppIcons.Lock,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(AppTheme.iconSizeSmall),
@@ -234,14 +228,14 @@ private fun OverviewView(
             Row {
                 NeoIconButton(
                     onClick = onEdit,
-                    icon = Icons.Filled.Edit,
+                    icon = AppIcons.EditFilled,
                     contentDescription = stringResource(R.string.focusModeLabelEdit),
                     contentColor = FocusColor,
                 )
                 Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                 NeoIconButton(
                     onClick = onDeleteRequested,
-                    icon = Icons.Filled.Delete,
+                    icon = AppIcons.DeleteFilled,
                     contentDescription = stringResource(R.string.commonLabelDelete),
                     contentColor = ErrorColor,
                 )
@@ -276,7 +270,7 @@ private fun EditorView(
         )
         NeoIconButton(
             onClick = onCancel,
-            icon = Icons.Filled.Close,
+            icon = AppIcons.Close,
             contentDescription = stringResource(R.string.commonLabelCancel),
         )
     }
@@ -336,7 +330,7 @@ private fun EditorView(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = WifiOffColor)
+            Icon(AppIcons.Add, contentDescription = null, tint = WifiOffColor)
         }
     }
 
@@ -347,7 +341,7 @@ private fun EditorView(
         Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
         NeoButton(onClick = onSave, colors = ButtonDefaults.elevatedButtonColors()) {
             Icon(
-                Icons.Filled.Save,
+                AppIcons.SaveFilled,
                 contentDescription = null,
                 modifier = Modifier.size(AppTheme.iconSizeSmall)
             )

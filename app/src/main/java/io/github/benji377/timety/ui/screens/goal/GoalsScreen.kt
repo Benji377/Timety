@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +61,7 @@ import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.components.common.TagFilterRow
 import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.GoalColor
 import io.github.benji377.timety.ui.theme.SuccessColor
@@ -321,7 +319,7 @@ private fun GoalCard(
                 // above: a flat neutral background keeps the goalColor icon readable.
                 NeoIconButton(
                     onClick = onLogProgress,
-                    icon = Icons.Filled.Add,
+                    icon = AppIcons.Add,
                     contentDescription = stringResource(R.string.goalsLabelLogProgress),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     contentColor = goalColor,
@@ -456,7 +454,7 @@ private fun GoalEntryDialog(
                         readOnly = true,
                         enabled = false,
                         label = { Text(stringResource(R.string.goalEntryDialogLabelDate)) },
-                        trailingIcon = { Icon(Icons.Filled.Edit, null) },
+                        trailingIcon = { Icon(AppIcons.EditFilled, null) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = detailFieldColors(isEditing = true),
                     )

@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +48,7 @@ import io.github.benji377.timety.ui.components.task.RecurringTaskListTile
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -241,13 +239,13 @@ fun HomeScreen(
                 actions = {
                     NeoIconButton(
                         onClick = onNavigateToStatistics,
-                        icon = Icons.Filled.BarChart,
+                        icon = AppIcons.BarChart,
                         contentDescription = stringResource(R.string.commonTooltipStats),
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )
                     NeoIconButton(
                         onClick = onNavigateToCalendar,
-                        icon = Icons.Filled.CalendarToday,
+                        icon = AppIcons.CalendarTodayFilled,
                         contentDescription = stringResource(R.string.commonTooltipCalendar),
                         modifier = Modifier.padding(end = AppTheme.spaceSmall),
                     )

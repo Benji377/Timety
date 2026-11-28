@@ -1,24 +1,16 @@
 package io.github.benji377.timety.data.model.focus
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessibilityNew
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.Wc
-import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.tag.TagEntity
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.GoalColor
@@ -74,12 +66,12 @@ fun FocusSessionEntity.displayName(tags: List<TagEntity>): String? =
 
 /** Icon shown next to a focus target of this type. */
 val FocusTargetType.icon: ImageVector
-    get() = when (this) {
-        FocusTargetType.TAG -> Icons.Outlined.LocalOffer
-        FocusTargetType.TASK -> Icons.Filled.TaskAlt
-        FocusTargetType.RECURRING_TASK -> Icons.Filled.Repeat
-        FocusTargetType.HABIT -> Icons.Filled.Alarm
-        FocusTargetType.GOAL -> Icons.Filled.Flag
+    @Composable get() = when (this) {
+        FocusTargetType.TAG -> AppIcons.Sell
+        FocusTargetType.TASK -> AppIcons.TaskAlt
+        FocusTargetType.RECURRING_TASK -> AppIcons.Repeat
+        FocusTargetType.HABIT -> AppIcons.Alarm
+        FocusTargetType.GOAL -> AppIcons.FlagFilled
     }
 
 /** Accent color of this target type; tags use their own color instead where one is known. */
@@ -94,30 +86,34 @@ val FocusTargetType.color: Color
 /** UI presentation (icon, color, localized label) for each [DistractionType]. */
 enum class DistractionUIType(
     val entityType: DistractionType,
-    val icon: ImageVector,
+    @param:DrawableRes val iconRes: Int,
     val color: Color,
     val labelRes: Int,
 ) {
     DISTRACTED(
         DistractionType.DISTRACTED,
-        Icons.Filled.WarningAmber,
+        R.drawable.ic_warning,
         ErrorColor,
         R.string.distractionDistracted
     ),
     HYDRATED(
         DistractionType.HYDRATED,
-        Icons.Filled.WaterDrop,
+        R.drawable.ic_water_drop_filled,
         TaskColor,
         R.string.distractionHydrated
     ),
     STRETCHED(
         DistractionType.STRETCHED,
-        Icons.Filled.AccessibilityNew,
+        R.drawable.ic_accessibility_new,
         WarningColor,
         R.string.distractionStretched
     ),
-    SNACK(DistractionType.SNACK, Icons.Filled.Restaurant, SuccessColor, R.string.distractionSnack),
-    RESTROOM(DistractionType.RESTROOM, Icons.Filled.Wc, Color.Gray, R.string.distractionRestroom);
+    SNACK(DistractionType.SNACK, R.drawable.ic_restaurant, SuccessColor, R.string.distractionSnack),
+    RESTROOM(DistractionType.RESTROOM, R.drawable.ic_wc, Color.Gray, R.string.distractionRestroom);
+
+    /** The icon drawn for this distraction. */
+    val icon: ImageVector
+        @Composable get() = ImageVector.vectorResource(iconRes)
 
     @Composable
     @ReadOnlyComposable

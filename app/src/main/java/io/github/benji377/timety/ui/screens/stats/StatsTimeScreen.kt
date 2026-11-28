@@ -3,10 +3,6 @@ package io.github.benji377.timety.ui.screens.stats
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
@@ -32,6 +28,7 @@ import io.github.benji377.timety.ui.components.stats.currentBucketIndex
 import io.github.benji377.timety.ui.components.stats.rememberStatsPeriodState
 import io.github.benji377.timety.ui.screens.focus.FocusHeatmap
 import io.github.benji377.timety.ui.screens.focus.TargetBreakdownSection
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.WarningColor
@@ -160,14 +157,14 @@ fun StatsTimeScreen(
                     StatTile(
                         stringResource(R.string.statsAvgSession),
                         averageSession?.let(AppDateFormatUtils::formatMinutesCompact) ?: "-",
-                        Icons.Filled.Timer,
+                        AppIcons.Timer,
                         FocusColor,
                     ),
                     if (goalDays.total > 0) {
                         StatTile(
                             stringResource(R.string.statsDaysGoalMet),
                             "${goalDays.met} / ${goalDays.total}",
-                            Icons.Filled.TrackChanges,
+                            AppIcons.TrackChanges,
                             WarningColor,
                         )
                     } else {
@@ -176,7 +173,7 @@ fun StatsTimeScreen(
                     StatTile(
                         stringResource(R.string.statsDistractions),
                         "$distractionCount",
-                        Icons.Filled.WarningAmber,
+                        AppIcons.Warning,
                         WarningColor,
                     ),
                 )

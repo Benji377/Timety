@@ -14,12 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -59,6 +53,7 @@ import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagFilterRow
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.InkLight
@@ -198,7 +193,7 @@ fun TaskListScreen(
                     ) {
                         NeoIconButton(
                             onClick = onNavigateToRecurring,
-                            icon = Icons.Filled.Repeat,
+                            icon = AppIcons.Repeat,
                             contentDescription = stringResource(R.string.recurringTasksTitle),
                         )
                     }
@@ -230,7 +225,7 @@ fun TaskListScreen(
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text(stringResource(R.string.taskListSearchHint)) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
                     singleLine = true,
                     shape = AppTheme.brNeo
                 )
@@ -241,7 +236,7 @@ fun TaskListScreen(
                 Box {
                     NeoIconButton(
                         onClick = { sortMenuExpanded = true },
-                        icon = Icons.AutoMirrored.Filled.Sort,
+                        icon = AppIcons.Sort,
                         contentDescription = stringResource(R.string.taskListTooltipSort),
                     )
                     DropdownMenu(
@@ -264,7 +259,7 @@ fun TaskListScreen(
                 // Order Toggle (Asc/Desc)
                 NeoIconButton(
                     onClick = { isAscending = !isAscending },
-                    icon = if (isAscending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                    icon = if (isAscending) AppIcons.ArrowUpward else AppIcons.ArrowDownward,
                     contentDescription = if (isAscending) stringResource(R.string.taskListSortAscending)
                     else stringResource(R.string.taskListSortDescending),
                 )

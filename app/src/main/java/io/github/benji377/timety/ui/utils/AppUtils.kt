@@ -2,17 +2,13 @@ package io.github.benji377.timety.ui.utils
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
@@ -52,10 +48,10 @@ object AppUtils {
     @Composable
     fun PriorityIcon(priority: Priority, tint: Color? = null) {
         val (icon, severityColor) = when (priority) {
-            Priority.LOW -> Icons.Filled.KeyboardArrowDown to TaskColor
-            Priority.MEDIUM -> Icons.Filled.DragHandle to WarningColor
-            Priority.HIGH -> Icons.Filled.KeyboardArrowUp to ErrorColor
-            Priority.VERY_HIGH -> Icons.Filled.KeyboardDoubleArrowUp to ErrorColor
+            Priority.LOW -> AppIcons.KeyboardArrowDown to TaskColor
+            Priority.MEDIUM -> AppIcons.DragHandle to WarningColor
+            Priority.HIGH -> AppIcons.KeyboardArrowUp to ErrorColor
+            Priority.VERY_HIGH -> AppIcons.KeyboardDoubleArrowUp to ErrorColor
         }
         Icon(imageVector = icon, contentDescription = null, tint = tint ?: severityColor)
     }

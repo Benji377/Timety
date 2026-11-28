@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +41,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.TaskPlace
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -117,7 +114,7 @@ fun LocationPickerScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.Default.Clear,
+                            AppIcons.Close,
                             contentDescription = stringResource(R.string.commonBack)
                         )
                     }
@@ -140,7 +137,7 @@ fun LocationPickerScreen(
                     .fillMaxWidth()
                     .padding(16.dp),
                 placeholder = { Text(stringResource(R.string.locationPickerHint)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = {
@@ -148,7 +145,7 @@ fun LocationPickerScreen(
                             performSearch("")
                         }) {
                             Icon(
-                                Icons.Default.Clear,
+                                AppIcons.Close,
                                 contentDescription = stringResource(R.string.commonClear)
                             )
                         }
@@ -189,7 +186,7 @@ fun LocationPickerScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            Icons.Default.Search,
+                            AppIcons.Search,
                             contentDescription = null,
                             modifier = Modifier.size(64.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -236,7 +233,7 @@ fun LocationPickerScreen(
                                 } else null,
                                 leadingContent = {
                                     Icon(
-                                        Icons.Default.LocationOn,
+                                        AppIcons.LocationOnFilled,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
