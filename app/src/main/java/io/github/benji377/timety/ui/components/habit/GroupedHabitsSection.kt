@@ -11,11 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +34,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.ui.components.common.DraggableReorderColumn
 import io.github.benji377.timety.ui.components.common.NeoListTile
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.forText
@@ -139,7 +135,7 @@ fun GroupedHabitsSection(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Layers,
+                            imageVector = AppIcons.LayersFilled,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -166,7 +162,7 @@ fun GroupedHabitsSection(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Edit,
+                                    imageVector = AppIcons.EditFilled,
                                     contentDescription = editStackLabel,
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -184,7 +180,7 @@ fun GroupedHabitsSection(
                         Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                         // Same expand arrow as the section headers, so a collapsed stack looks tappable.
                         Icon(
-                            imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            imageVector = if (isExpanded) AppIcons.ExpandLess else AppIcons.ExpandMore,
                             contentDescription = null,
                             modifier = Modifier.size(AppTheme.iconSizeSmall),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -16,12 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +51,7 @@ import io.github.benji377.timety.ui.components.common.NeoSlider
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -188,15 +183,15 @@ internal fun NavSettingsItem(
         leading = { Icon(icon, null, tint = iconTint) },
         trailing = when (trailing) {
             SettingsTrailing.CHEVRON -> {
-                { Icon(Icons.Filled.ChevronRight, null) }
+                { Icon(AppIcons.ChevronRight, null) }
             }
 
             SettingsTrailing.EDIT -> {
-                { Icon(Icons.Filled.Edit, null) }
+                { Icon(AppIcons.EditFilled, null) }
             }
 
             SettingsTrailing.EXTERNAL -> {
-                { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) }
+                { Icon(AppIcons.OpenInNew, null) }
             }
 
             SettingsTrailing.NONE -> null
@@ -279,7 +274,7 @@ internal fun DropdownSettingsItem(
                     )
                     Spacer(Modifier.width(8.dp))
                     Icon(
-                        if (expanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
+                        if (expanded) AppIcons.ArrowDropUp else AppIcons.ArrowDropDown,
                         contentDescription = null
                     )
                 }

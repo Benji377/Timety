@@ -14,6 +14,9 @@
     <string name="commonLabelAdd">Aggiungi</string>
     <string name="commonLabelCancel">Annulla</string>
     <string name="commonLabelConfirm">Conferma</string>
+    <string name="commonLabelPin">Fissa</string>
+    <string name="commonLabelUnpin">Non fissare più</string>
+    <string name="commonLabelPinned">Fissati</string>
     <string name="commonLabelDelete">Elimina</string>
     <string name="commonLabelEdit">Modifica</string>
     <string name="commonLabelNext">Successivo</string>
@@ -57,6 +60,7 @@
     <string name="greetingNightMotivation">Si fa tardi! Pensa a chiudere presto.</string>
     <string name="homeFocusToday">Focus di oggi</string>
     <string name="homeDailyGoalDone">Hai completato tutto per oggi!</string>
+    <string name="homeSectionPinned">Fissati (%1$d)</string>
     <string name="homeSectionHabitsDue">Abitudini di oggi (%1$d)</string>
     <string name="homeSectionTasksDue">Attività in scadenza (%1$d)</string>
     <string name="homeSectionTasksUpcoming">Prossime attività (%1$d)</string>
@@ -226,6 +230,7 @@
     <string name="habitDetailSectionInfo">Info abitudine</string>
     <string name="detailSectionAppearance">Aspetto</string>
     <string name="detailLabelIcon">Icona</string>
+    <string name="detailIconNone">Nessuna icona</string>
     <string name="habitDetailLabelName">Nome dell\'abitudine</string>
     <string name="habitDetailLabelNameHint">es., Leggere 10 pagine, Allenamento…</string>
     <string name="habitDetailLabelNameRequest">Inserisci un nome</string>
@@ -239,6 +244,15 @@
     <string name="habitDetailLabelColorPicker">Scegli un colore</string>
     <string name="habitDetailLabelStack">Sequenza di abitudini</string>
     <string name="habitDetailLabelStackHint">es. Routine mattutina</string>
+    <string name="habitStackEdit">Modifica sequenza</string>
+    <string name="habitStackNew">Nuova sequenza</string>
+    <string name="habitStackNone">Nessuna sequenza</string>
+    <string name="habitStackName">Nome della sequenza</string>
+    <string name="habitStackNameEmpty">Inserisci un nome</string>
+    <string name="habitStackNameTaken">Un\'altra sequenza ha già questo nome</string>
+    <string name="habitStackInOrder">Completa in ordine</string>
+    <string name="habitStackInOrderHint">Ogni abitudine si sblocca quando la precedente è completata</string>
+    <string name="habitStackUncheckLaterFirst">Prima togli la spunta alle abitudini successive di questa sequenza</string>
     <string name="habitDetailSnackbarSaveNoDay">Seleziona almeno un giorno</string>
     <string name="habitListFilterNoMatch">Nessuna abitudine corrisponde alla ricerca</string>
     <string name="habitListReorderToggleTooltip">Riordina abitudini</string>
@@ -484,6 +498,8 @@
     <string name="settingsLabelAutoDndSubtitle">Silenzia automaticamente le notifiche durante le sessioni di focus</string>
     <string name="settingsLabelBackgroundActivity">Attività in background</string>
     <string name="settingsLabelBackgroundActivitySubtitle">Se i promemoria arrivano in ritardo, consenti a Timety di funzionare in background</string>
+    <string name="settingsLabelGuides">Guide e aiuto</string>
+    <string name="settingsLabelGuidesSubtitle">Scopri come funziona ogni funzione</string>
     <string name="settingsLabelDailyMotivation">Orario per motivazione giornaliera</string>
     <string name="settingsLabelDateFormat">Formato data</string>
     <string name="settingsLabelDateFormatSystem">Predefinito di sistema</string>
@@ -532,6 +548,18 @@
     <string name="settingsLabelTimeFormat">Usa formato 24 ore</string>
     <string name="settingsLabelUpcomingTask">Finestra attività imminenti</string>
     <string name="settingsLabelUpcomingTaskSubtitle">%1$d giorni in anticipo</string>
+    <string name="settingsLabelAutoSkip">Salto automatico delle ricorrenti</string>
+    <string name="settingsLabelAutoSkipSubtitle">Salta la prossima ripetizione se manca meno di %1$s</string>
+    <string name="settingsAutoSkipOff">Disattivato</string>
+    <string name="settingsAutoSkipHint">Se completi in ritardo un\'attività ricorrente e la ripetizione successiva è più vicina di questo valore, viene saltata anche quella. Mai più di un quarto del tempo tra due ripetizioni. Imposta 0 per disattivarlo.</string>
+    <plurals name="settingsAutoSkipHours">
+        <item quantity="one">%d ora</item>
+        <item quantity="other">%d ore</item>
+    </plurals>
+    <plurals name="settingsAutoSkipDays">
+        <item quantity="one">%d giorno</item>
+        <item quantity="other">%d giorni</item>
+    </plurals>
     <string name="settingsLabelVersion">Versione %1$s</string>
     <string name="settingsGroupDnd">Non disturbare</string>
     <string name="settingsGroupLinkedItems">Attività e abitudini collegate</string>
@@ -539,6 +567,7 @@
     <string name="settingsPageAboutSummary">Versione, supporto e codice sorgente</string>
     <string name="settingsPageAdvancedSummary">Opzioni per esperti come l\'API di ricerca luoghi</string>
     <string name="settingsPageDataBackupSummary">Esporta e ripristina i backup</string>
+    <string name="settingsPageFormsSummary">Scegli quali campi mostrano gli editor di attività e abitudini</string>
     <string name="settingsPageFocusSummary">Obiettivo giornaliero, limiti del timer e Non disturbare</string>
     <string name="settingsPageGeneralSummary">Tema, saluto, lingua, formati ed etichette</string>
     <string name="settingsPageNotificationsSummary">Orari dei promemoria e attività in background</string>
@@ -548,6 +577,27 @@
     <string name="settingsSectionAppearance">Aspetto</string>
     <string name="settingsSectionDataBackup">Dati e Backup</string>
     <string name="settingsSectionFocus">Focus</string>
+    <string name="settingsSectionForms">Moduli</string>
+    <string name="settingsFormsHint">I campi disattivati sono nascosti quando crei o modifichi un elemento, tranne negli elementi che hanno già un valore. Nomi, titoli e regole di ripetizione sono sempre visibili.</string>
+    <string name="settingsFormsDueDate">Data e ora di scadenza</string>
+    <string name="settingsFormsReminders">Promemoria</string>
+    <string name="settingsFormsRemindersNeedDue">Attiva la data di scadenza per usare i promemoria</string>
+    <string name="settingsFormsTagsInfo">Le tue etichette, condivise da attività, abitudini e focus. Il tempo di focus conta per loro nelle Statistiche</string>
+    <string name="settingsFormsDescriptionInfo">Dettagli sull\'attività. La prima riga compare nei suoi promemoria</string>
+    <string name="settingsFormsPriorityInfo">La priorità ordina le liste delle attività. Lo sforzo indica quanto è grande un\'attività</string>
+    <string name="settingsFormsDueInfo">Quando scade l\'attività. Senza orario, vale per tutto il giorno</string>
+    <string name="settingsFormsTaskRemindersInfo">Notifiche prima della scadenza dell\'attività</string>
+    <string name="settingsFormsLocationInfo">Dove si svolge l\'attività. Cerca un luogo o scrivine uno tuo</string>
+    <string name="settingsFormsChecklistInfo">Sotto-attività da spuntare. Le attività ricorrenti iniziano ogni ripetizione con una lista di controllo nuova</string>
+    <string name="settingsFormsWindowInfo">Solo attività ricorrenti: con quanto anticipo ogni ripetizione compare nelle liste, invece del valore predefinito in Impostazioni › Attività</string>
+    <string name="settingsFormsNotesInfo">Perché stai costruendo l\'abitudine, o qualsiasi altra cosa da ricordare</string>
+    <string name="settingsFormsStackInfo">Raggruppa le abitudini in una routine. Il pulsante di modifica di una sequenza nell\'elenco Abitudini stabilisce se si sbloccano in ordine</string>
+    <string name="settingsFormsIconInfo">Un simbolo mostrato accanto all\'abitudine</string>
+    <string name="settingsFormsColorInfo">Colora l\'abitudine nelle liste. Se disattivato, le nuove abitudini sono viola</string>
+    <string name="settingsFormsTimesPerDayInfo">Completa più volte al giorno. Il giorno conta quando sono tutte fatte. Non per le abitudini flessibili</string>
+    <string name="settingsFormsHabitRemindersInfo">Notifiche a orari fissi, saltate nei giorni in cui l\'abitudine è completata o non prevista</string>
+    <string name="settingsFormsIcon">Icona</string>
+    <string name="settingsFormsTimesPerDay">Volte al giorno</string>
     <string name="settingsSectionGeneral">Generali</string>
     <string name="settingsSectionLocaleFormat">Localizzazione e Formattazione</string>
     <string name="settingsSectionNotifications">Notifiche</string>
@@ -755,6 +805,18 @@
     <string name="recurringTaskDeleteTitle">Eliminare l\'attività ricorrente?</string>
     <string name="recurringTaskDeleteContent">Questo elimina anche la sua cronologia di completamento. Questa azione non può essere annullata.</string>
     <string name="recurringTaskCompletedSnackbar">Completato! Successivo: %1$s</string>
+    <string name="recurringTaskSkippedSnackbar">Saltato. Successivo: %1$s</string>
+    <string name="recurringTaskSkip">Salta</string>
+    <string name="recurringTaskSkipDescription">Salta questa volta</string>
+    <string name="recurringTaskHistorySkipped">Saltato</string>
+    <plurals name="recurringTaskHistoryCompletedCount">
+        <item quantity="one">%d completata</item>
+        <item quantity="other">%d completate</item>
+    </plurals>
+    <plurals name="recurringTaskHistorySkippedCount">
+        <item quantity="one">%d saltata</item>
+        <item quantity="other">%d saltate</item>
+    </plurals>
     <plurals name="recurrenceEveryDays">
         <item quantity="one">Ogni giorno</item>
         <item quantity="other">Ogni %d giorni</item>

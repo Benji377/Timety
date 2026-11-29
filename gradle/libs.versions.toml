@@ -8,7 +8,6 @@ coreKtx = "1.19.1"
 lifecycleRuntimeKtx = "2.11.1"
 activityCompose = "1.13.0"
 composeBom = "2026.11.01"
-materialIconsExtended = "1.7.8"
 glance = "1.2.0"
 navigationCompose = "2.10.2"
 kotlinxSerialization = "1.13.0"
@@ -38,7 +37,6 @@ compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 compose-material3 = { group = "androidx.compose.material3", name = "material3" }
-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended", version.ref = "materialIconsExtended" }
 
 glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }

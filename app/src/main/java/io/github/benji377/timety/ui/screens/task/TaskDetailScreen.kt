@@ -8,14 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Title
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +47,7 @@ import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagPicker
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -261,7 +254,7 @@ fun TaskDetailScreen(
             item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionInfo),
-                    Icons.Outlined.Info,
+                    AppIcons.Info,
                     TaskColor,
                 )
             }
@@ -274,7 +267,7 @@ fun TaskDetailScreen(
                         .fillMaxWidth()
                         .focusRequester(rememberAutoFocus(isNewTask)),
                     label = { Text(stringResource(R.string.taskDetailsLabelTitle) + " *") },
-                    leadingIcon = { Icon(Icons.Filled.Title, null) },
+                    leadingIcon = { Icon(AppIcons.Title, null) },
                     textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 if (showsTags) TagPicker(
@@ -293,7 +286,7 @@ fun TaskDetailScreen(
                         enabled = isEditing,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.taskDetailsLabelDescription)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Notes, null) },
+                        leadingIcon = { Icon(AppIcons.Notes, null) },
                         minLines = 3,
                         maxLines = 6
                     )
@@ -304,7 +297,7 @@ fun TaskDetailScreen(
             if (showsPriority) item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionPriorityAndEffort),
-                    Icons.Filled.BarChart,
+                    AppIcons.BarChart,
                     TaskColor,
                 )
             }
@@ -324,7 +317,7 @@ fun TaskDetailScreen(
             if (showScheduling) item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionScheduling),
-                    Icons.Filled.CalendarToday,
+                    AppIcons.CalendarTodayFilled,
                     TaskColor,
                 )
             }
@@ -358,7 +351,7 @@ fun TaskDetailScreen(
             if ((isEditing || location.isNotBlank()) && showsLocation) item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionLocation),
-                    Icons.Outlined.LocationOn,
+                    AppIcons.LocationOn,
                     TaskColor,
                 )
             }
@@ -383,7 +376,7 @@ fun TaskDetailScreen(
             if ((isEditing || subtasks.isNotEmpty()) && showsChecklist) item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionChecklist),
-                    Icons.Filled.Checklist,
+                    AppIcons.Checklist,
                     TaskColor,
                 )
             }

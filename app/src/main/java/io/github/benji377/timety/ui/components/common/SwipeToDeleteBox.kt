@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -24,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import kotlinx.coroutines.launch
@@ -86,7 +85,7 @@ fun SwipeToDeleteBox(
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Delete,
+                        imageVector = AppIcons.DeleteFilled,
                         contentDescription = stringResource(R.string.commonLabelDelete),
                         tint = Color.White,
                         modifier = Modifier

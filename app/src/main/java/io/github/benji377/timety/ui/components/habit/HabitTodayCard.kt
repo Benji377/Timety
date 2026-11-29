@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -27,6 +24,7 @@ import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
@@ -71,7 +69,7 @@ fun HabitTodayCard(
                     )
                     NeoIconButton(
                         onClick = { remove(habit, completion, todays.size - 1) },
-                        icon = Icons.Filled.Close,
+                        icon = AppIcons.Close,
                         contentDescription = stringResource(R.string.commonLabelRemove),
                     )
                 }
@@ -88,7 +86,7 @@ fun HabitTodayCard(
                     enabled = todays.size < habit.timesPerDay,
                     colors = ButtonDefaults.buttonColors(containerColor = color),
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(AppIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(AppTheme.spaceSmall))
                     Text(stringResource(R.string.habitTodayCheckIn))
                 }

@@ -3,9 +3,6 @@ package io.github.benji377.timety.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Redo
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +27,7 @@ import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.NeoSlider
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -63,7 +61,7 @@ internal fun TasksSettings(
     NavSettingsItem(
         title = upcomingTaskTitle,
         subtitle = stringResource(R.string.settingsLabelUpcomingTaskSubtitle, upcomingTasksHorizon),
-        icon = Icons.Outlined.Schedule,
+        icon = AppIcons.Schedule,
         iconTint = TaskColor,
         onClick = {
             numberDialogSpec = NumberDialogSpec(
@@ -80,7 +78,7 @@ internal fun TasksSettings(
         } else {
             stringResource(R.string.settingsLabelAutoSkipSubtitle, autoSkipLabel(autoSkipHours))
         },
-        icon = Icons.AutoMirrored.Outlined.Redo,
+        icon = AppIcons.StepOver,
         iconTint = TaskColor,
         onClick = { showAutoSkipDialog = true },
     )

@@ -22,8 +22,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -159,7 +161,7 @@ fun MainScreen(
                             },
                             icon = {
                                 Icon(
-                                    imageVector = if (isSelected) item.iconFilled else item.iconOutlined,
+                                    imageVector = ImageVector.vectorResource(if (isSelected) item.iconFilledRes else item.iconOutlinedRes),
                                     contentDescription = stringResource(item.titleRes),
                                     // White, not item.activeColor: the icon now sits on a solid
                                     // item.activeColor indicator pill (see colors below), so it

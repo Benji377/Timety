@@ -21,10 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +48,7 @@ import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.rememberFullHeightSheetState
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -179,7 +176,7 @@ private fun UnifiedCalendarSheetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { displayedMonth = displayedMonth.minusMonths(1) }) {
-                Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(R.string.commonLabelPrevious))
+                Icon(AppIcons.ChevronLeft, contentDescription = stringResource(R.string.commonLabelPrevious))
             }
             Text(
                 text = AppDateFormatUtils.formatMonthYear(
@@ -189,7 +186,7 @@ private fun UnifiedCalendarSheetContent(
                 fontWeight = FontWeight.SemiBold,
             )
             IconButton(onClick = { displayedMonth = displayedMonth.plusMonths(1) }) {
-                Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(R.string.commonLabelNext))
+                Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.commonLabelNext))
             }
         }
 
@@ -485,7 +482,7 @@ private fun TimelineItem(
             }
             IconButton(onClick = onDelete) {
                 Icon(
-                    imageVector = Icons.Filled.DeleteOutline,
+                    imageVector = AppIcons.Delete,
                     contentDescription = stringResource(R.string.habitHistoryRemoveTooltip),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(AppTheme.iconSizeMedium),

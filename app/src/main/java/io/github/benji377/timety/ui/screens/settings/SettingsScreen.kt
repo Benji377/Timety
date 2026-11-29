@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 
@@ -22,7 +24,7 @@ fun SettingsScreen(
             NavSettingsItem(
                 title = stringResource(page.titleRes),
                 subtitle = stringResource(page.summaryRes),
-                icon = page.icon,
+                icon = ImageVector.vectorResource(page.iconRes),
                 iconTint = page.iconTint,
                 onClick = { onOpenPage(page) },
             )

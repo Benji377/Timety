@@ -17,13 +17,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +52,7 @@ import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.focus.EditSessionDialog
 import io.github.benji377.timety.ui.components.focus.localizedFocusModeName
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
@@ -209,7 +203,7 @@ fun FocusHistoryScreen(
                 actions = {
                     NeoIconButton(
                         onClick = { openSheet = HistorySheet.SORT },
-                        icon = Icons.AutoMirrored.Filled.Sort,
+                        icon = AppIcons.Sort,
                         contentDescription = stringResource(R.string.focusHistorySortTitle),
                     )
                     Spacer(Modifier.padding(end = AppTheme.spaceSmall))
@@ -363,12 +357,12 @@ private fun HistoryControls(
             onValueChange = onSearchChange,
             singleLine = true,
             placeholder = { Text(stringResource(R.string.focusHistorySearchHint)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
             trailingIcon = {
                 if (filter.search.isNotEmpty()) {
                     IconButton(onClick = { onSearchChange("") }) {
                         Icon(
-                            Icons.Filled.Close,
+                            AppIcons.Close,
                             contentDescription = stringResource(R.string.focusHistorySearchClear),
                         )
                     }
@@ -424,7 +418,7 @@ private fun HistoryChip(label: String, active: Boolean, onClick: () -> Unit) {
         label = label,
         selectedColor = FocusColor,
         leadingIcon = {
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(AppIcons.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
         },
     )
 }
@@ -644,7 +638,7 @@ private fun SingleDayHeader(
         ) {
             NeoIconButton(
                 onClick = { onDayChange(day.minusDays(1)) },
-                icon = Icons.Filled.ChevronLeft,
+                icon = AppIcons.ChevronLeft,
                 contentDescription = stringResource(R.string.commonLabelPrevious),
             )
             Text(
@@ -653,7 +647,7 @@ private fun SingleDayHeader(
             )
             NeoIconButton(
                 onClick = { onDayChange(day.plusDays(1)) },
-                icon = Icons.Filled.ChevronRight,
+                icon = AppIcons.ChevronRight,
                 contentDescription = stringResource(R.string.commonLabelNext),
                 enabled = day.isBefore(today),
             )

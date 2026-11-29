@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AddReaction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.ui.components.common.NeoCard
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 
 /** The selected calendar day's mood, or an invitation to rate it; opens the day's mood sheet. */
@@ -35,7 +33,7 @@ fun MoodDayRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = band?.icon ?: Icons.Outlined.AddReaction,
+                imageVector = band?.icon ?: AppIcons.AddReaction,
                 contentDescription = null,
                 tint = band?.color ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp),
@@ -52,7 +50,7 @@ fun MoodDayRow(
                 fontWeight = FontWeight.SemiBold,
             )
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                AppIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

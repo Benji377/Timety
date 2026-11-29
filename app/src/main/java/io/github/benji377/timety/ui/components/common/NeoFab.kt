@@ -1,7 +1,5 @@
 package io.github.benji377.timety.ui.components.common
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -14,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.hairlineBorder
 
@@ -25,7 +24,7 @@ import io.github.benji377.timety.ui.theme.hairlineBorder
 fun NeoFab(
     onClick: () -> Unit,
     containerColor: Color,
-    icon: ImageVector = Icons.Filled.Add,
+    icon: ImageVector = AppIcons.Add,
     contentDescription: String = stringResource(R.string.commonLabelAdd),
 ) {
     FloatingActionButton(
@@ -46,7 +45,7 @@ fun NeoExtendedFab(
     onClick: () -> Unit,
     text: String,
     containerColor: Color,
-    icon: ImageVector = Icons.Filled.Add,
+    icon: ImageVector = AppIcons.Add,
 ) {
     ExtendedFloatingActionButton(
         onClick = onClick,

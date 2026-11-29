@@ -5,14 +5,6 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DoNotDisturbOn
-import androidx.compose.material.icons.filled.FreeBreakfast
-import androidx.compose.material.icons.filled.LinearScale
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +20,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.DailyFocusTarget
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -103,7 +96,7 @@ internal fun FocusSettings(
             },
             stringResource(R.string.settingsLabelFocusGoalSubtitle)
         ).joinToString("\n"),
-        icon = Icons.Filled.TrackChanges,
+        icon = AppIcons.TrackChanges,
         iconTint = FocusColor,
         onClick = {
             durationDialogSpec = DurationDialogSpec(
@@ -129,7 +122,7 @@ internal fun FocusSettings(
     NavSettingsItem(
         title = focusStopwatchTitle,
         subtitle = stringResource(R.string.settingsLabelFocusStopwatchSubtitle),
-        icon = Icons.Outlined.Timer,
+        icon = AppIcons.Timer,
         iconTint = WarningAccent,
         onClick = {
             durationDialogSpec = DurationDialogSpec(
@@ -142,7 +135,7 @@ internal fun FocusSettings(
     NavSettingsItem(
         title = focusNodeTimeTitle,
         subtitle = stringResource(R.string.settingsLabelFocusNodeTimeSubtitle),
-        icon = Icons.Filled.LinearScale,
+        icon = AppIcons.LinearScale,
         iconTint = TaskColor,
         onClick = {
             durationDialogSpec = DurationDialogSpec(
@@ -155,7 +148,7 @@ internal fun FocusSettings(
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelKeepScreenOn),
         subtitle = stringResource(R.string.settingsLabelKeepScreenOnSubtitle),
-        icon = Icons.Outlined.Visibility,
+        icon = AppIcons.Visibility,
         iconTint = FocusColor,
         checked = keepScreenOnDuringFocus,
         onCheckedChange = { settingsViewModel.setKeepScreenOnDuringFocus(it) }
@@ -167,7 +160,7 @@ internal fun FocusSettings(
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelFocusAutocomplete),
         subtitle = stringResource(R.string.settingsLabelFocusAutocompleteSubtitle),
-        icon = Icons.Filled.TaskAlt,
+        icon = AppIcons.TaskAlt,
         iconTint = TaskColor,
         checked = autoCompleteFocus,
         onCheckedChange = { settingsViewModel.setAutoCompleteFocus(it) }
@@ -175,7 +168,7 @@ internal fun FocusSettings(
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelFocusAskOnTaskComplete),
         subtitle = stringResource(R.string.settingsLabelFocusAskOnTaskCompleteSubtitle),
-        icon = Icons.Outlined.Timer,
+        icon = AppIcons.Timer,
         iconTint = FocusColor,
         checked = askFocusOnTaskComplete,
         onCheckedChange = { settingsViewModel.setAskFocusOnTaskComplete(it) }
@@ -187,7 +180,7 @@ internal fun FocusSettings(
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelAutoDnd),
         subtitle = stringResource(R.string.settingsLabelAutoDndSubtitle),
-        icon = Icons.Filled.DoNotDisturbOn,
+        icon = AppIcons.DoNotDisturbOnFilled,
         iconTint = WarningAccent,
         checked = autoDndEnabled,
         onCheckedChange = { requestAutoDndEnabled(it) }
@@ -195,7 +188,7 @@ internal fun FocusSettings(
     SwitchSettingsItem(
         title = stringResource(R.string.settingsLabelAutoDndLiftBreaks),
         subtitle = stringResource(R.string.settingsLabelAutoDndLiftBreaksSubtitle),
-        icon = Icons.Filled.FreeBreakfast,
+        icon = AppIcons.EmojiFoodBeverageFilled,
         iconTint = WarningAccent,
         checked = autoDndLiftDuringBreaks,
         enabled = autoDndEnabled,

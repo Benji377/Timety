@@ -4,19 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.outlined.EmojiEmotions
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +20,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.form.TaskInput
 import io.github.benji377.timety.ui.components.common.NeoTabRow
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -48,38 +36,40 @@ private enum class FormTab(@param:StringRes val labelRes: Int, val color: Color)
 /** How an input's switch row reads. */
 private class InputRow(@param:StringRes val titleRes: Int, @param:StringRes val subtitleRes: Int, val icon: ImageVector)
 
+@Composable
 private fun TaskInput.row(): InputRow = when (this) {
-    TaskInput.TAGS -> InputRow(R.string.globalLabelTags, R.string.settingsFormsTagsInfo, Icons.AutoMirrored.Outlined.Label)
+    TaskInput.TAGS -> InputRow(R.string.globalLabelTags, R.string.settingsFormsTagsInfo, AppIcons.Label)
     TaskInput.DESCRIPTION -> InputRow(
-        R.string.taskDetailsLabelDescription, R.string.settingsFormsDescriptionInfo, Icons.AutoMirrored.Filled.Notes,
+        R.string.taskDetailsLabelDescription, R.string.settingsFormsDescriptionInfo, AppIcons.Notes,
     )
     TaskInput.PRIORITY_EFFORT -> InputRow(
-        R.string.taskDetailsSectionPriorityAndEffort, R.string.settingsFormsPriorityInfo, Icons.Filled.BarChart,
+        R.string.taskDetailsSectionPriorityAndEffort, R.string.settingsFormsPriorityInfo, AppIcons.BarChart,
     )
-    TaskInput.DUE -> InputRow(R.string.settingsFormsDueDate, R.string.settingsFormsDueInfo, Icons.Filled.CalendarToday)
+    TaskInput.DUE -> InputRow(R.string.settingsFormsDueDate, R.string.settingsFormsDueInfo, AppIcons.CalendarTodayFilled)
     TaskInput.REMINDERS -> InputRow(
-        R.string.settingsFormsReminders, R.string.settingsFormsTaskRemindersInfo, Icons.Outlined.Notifications,
+        R.string.settingsFormsReminders, R.string.settingsFormsTaskRemindersInfo, AppIcons.Notifications,
     )
     TaskInput.LOCATION -> InputRow(
-        R.string.taskDetailsSectionLocation, R.string.settingsFormsLocationInfo, Icons.Outlined.LocationOn,
+        R.string.taskDetailsSectionLocation, R.string.settingsFormsLocationInfo, AppIcons.LocationOn,
     )
     TaskInput.CHECKLIST -> InputRow(
-        R.string.taskDetailsSectionChecklist, R.string.settingsFormsChecklistInfo, Icons.Filled.Checklist,
+        R.string.taskDetailsSectionChecklist, R.string.settingsFormsChecklistInfo, AppIcons.Checklist,
     )
-    TaskInput.WINDOW -> InputRow(R.string.recurringTaskWindowLabel, R.string.settingsFormsWindowInfo, Icons.Filled.Visibility)
+    TaskInput.WINDOW -> InputRow(R.string.recurringTaskWindowLabel, R.string.settingsFormsWindowInfo, AppIcons.VisibilityFilled)
 }
 
+@Composable
 private fun HabitInput.row(): InputRow = when (this) {
-    HabitInput.TAGS -> InputRow(R.string.globalLabelTags, R.string.settingsFormsTagsInfo, Icons.AutoMirrored.Outlined.Label)
-    HabitInput.NOTES -> InputRow(R.string.habitDetailLabelNotes, R.string.settingsFormsNotesInfo, Icons.AutoMirrored.Filled.Notes)
-    HabitInput.STACK -> InputRow(R.string.habitDetailLabelStack, R.string.settingsFormsStackInfo, Icons.Filled.Layers)
-    HabitInput.ICON -> InputRow(R.string.settingsFormsIcon, R.string.settingsFormsIconInfo, Icons.Outlined.EmojiEmotions)
-    HabitInput.COLOR -> InputRow(R.string.habitDetailLabelColor, R.string.settingsFormsColorInfo, Icons.Outlined.Palette)
+    HabitInput.TAGS -> InputRow(R.string.globalLabelTags, R.string.settingsFormsTagsInfo, AppIcons.Label)
+    HabitInput.NOTES -> InputRow(R.string.habitDetailLabelNotes, R.string.settingsFormsNotesInfo, AppIcons.Notes)
+    HabitInput.STACK -> InputRow(R.string.habitDetailLabelStack, R.string.settingsFormsStackInfo, AppIcons.LayersFilled)
+    HabitInput.ICON -> InputRow(R.string.settingsFormsIcon, R.string.settingsFormsIconInfo, AppIcons.Mood)
+    HabitInput.COLOR -> InputRow(R.string.habitDetailLabelColor, R.string.settingsFormsColorInfo, AppIcons.Palette)
     HabitInput.TIMES_PER_DAY -> InputRow(
-        R.string.settingsFormsTimesPerDay, R.string.settingsFormsTimesPerDayInfo, Icons.Outlined.Repeat,
+        R.string.settingsFormsTimesPerDay, R.string.settingsFormsTimesPerDayInfo, AppIcons.Repeat,
     )
     HabitInput.REMINDERS -> InputRow(
-        R.string.settingsFormsReminders, R.string.settingsFormsHabitRemindersInfo, Icons.Outlined.Notifications,
+        R.string.settingsFormsReminders, R.string.settingsFormsHabitRemindersInfo, AppIcons.Notifications,
     )
 }
 

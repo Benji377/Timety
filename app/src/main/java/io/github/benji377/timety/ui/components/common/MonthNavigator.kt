@@ -3,9 +3,6 @@ package io.github.benji377.timety.ui.components.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import java.time.LocalDate
 
@@ -33,7 +31,7 @@ fun MonthNavigator(
     ) {
         NeoIconButton(
             onClick = onPrevious,
-            icon = Icons.Filled.ChevronLeft,
+            icon = AppIcons.ChevronLeft,
             contentDescription = stringResource(R.string.commonLabelPrevious),
         )
         Text(
@@ -43,7 +41,7 @@ fun MonthNavigator(
         )
         NeoIconButton(
             onClick = onNext,
-            icon = Icons.Filled.ChevronRight,
+            icon = AppIcons.ChevronRight,
             contentDescription = stringResource(R.string.commonLabelNext),
             enabled = nextEnabled,
         )

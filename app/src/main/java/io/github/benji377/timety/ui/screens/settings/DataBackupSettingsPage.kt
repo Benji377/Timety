@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -38,6 +34,7 @@ import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
@@ -92,7 +89,7 @@ internal fun DataBackupSettings(
     NavSettingsItem(
         title = stringResource(R.string.settingsLabelExportData),
         subtitle = stringResource(R.string.settingsLabelExportDataSubtitle),
-        icon = Icons.Outlined.UploadFile,
+        icon = AppIcons.UploadFile,
         iconTint = TaskColor,
         trailing = SettingsTrailing.NONE,
         onClick = { showExportOptions = true }
@@ -100,7 +97,7 @@ internal fun DataBackupSettings(
     NavSettingsItem(
         title = stringResource(R.string.settingsLabelImportData),
         subtitle = stringResource(R.string.settingsLabelImportDataSubtitle),
-        icon = Icons.Outlined.Download,
+        icon = AppIcons.Download,
         iconTint = FocusColor,
         trailing = SettingsTrailing.NONE,
         onClick = { importLauncher.launch(arrayOf("application/json")) }
@@ -129,7 +126,7 @@ internal fun DataBackupSettings(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         content = { Text(stringResource(R.string.backupActionSaveDevice)) },
                         supportingContent = { Text(stringResource(R.string.backupActionSaveDeviceSubtitle)) },
-                        leadingContent = { Icon(Icons.Outlined.Download, null, tint = TaskColor) },
+                        leadingContent = { Icon(AppIcons.Download, null, tint = TaskColor) },
                         modifier = Modifier.clickable {
                             showExportOptions = false
                             exportLauncher.launch(backupService.suggestedFileName())
@@ -139,7 +136,7 @@ internal fun DataBackupSettings(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         content = { Text(stringResource(R.string.backupActionShareCloud)) },
                         supportingContent = { Text(stringResource(R.string.backupActionShareCloudSubtitle)) },
-                        leadingContent = { Icon(Icons.Outlined.UploadFile, null, tint = FocusColor) },
+                        leadingContent = { Icon(AppIcons.UploadFile, null, tint = FocusColor) },
                         modifier = Modifier.clickable {
                             showExportOptions = false
                             scope.launch {
@@ -181,7 +178,7 @@ internal fun DataBackupSettings(
             onDismissRequest = { settingsViewModel.consumeRestoreOutcome() },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = ErrorColor)
+                    Icon(AppIcons.Error, contentDescription = null, tint = ErrorColor)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.backupImportFailedTitle))
                 }

@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.rememberFullHeightSheetState
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
@@ -88,7 +87,7 @@ fun MoodDaySheet(
                         Text(stringResource(checkIn.mood.labelRes), modifier = Modifier.weight(1f))
                         IconButton(onClick = { checkIns.remove(checkIn) }) {
                             Icon(
-                                Icons.Outlined.Delete,
+                                AppIcons.Delete,
                                 contentDescription = stringResource(R.string.commonLabelRemove),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

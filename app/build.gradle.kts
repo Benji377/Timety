@@ -18,9 +18,8 @@ android {
         applicationId = "io.github.benji377.timety"
         minSdk = 26
         targetSdk = 37
-        // Must stay above 233, the last Flutter-era versionCode on F-Droid.
-        versionCode = 249
-        versionName = "3.1.0"
+        versionCode = 250
+        versionName = "3.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -181,7 +180,6 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons.extended)
 
     // Glance
     implementation(libs.glance.appwidget)

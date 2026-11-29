@@ -13,21 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Title
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -99,6 +84,7 @@ import io.github.benji377.timety.ui.components.task.recurrenceUnitName
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
 import io.github.benji377.timety.ui.components.task.reminderPresetLabel
 import io.github.benji377.timety.ui.components.task.weekdayShortName
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.SuccessColor
@@ -382,7 +368,7 @@ fun RecurringTaskDetailScreen(
         ) {
             // The basics: title, tags, description.
             item {
-                FormSectionHeader(stringResource(R.string.taskDetailsSectionInfo), Icons.Outlined.Info, TaskColor)
+                FormSectionHeader(stringResource(R.string.taskDetailsSectionInfo), AppIcons.Info, TaskColor)
             }
             item {
                 NeoOutlinedTextField(
@@ -393,7 +379,7 @@ fun RecurringTaskDetailScreen(
                         .fillMaxWidth()
                         .focusRequester(rememberAutoFocus(isNew)),
                     label = { Text(stringResource(R.string.taskDetailsLabelTitle) + " *") },
-                    leadingIcon = { Icon(Icons.Filled.Title, null) },
+                    leadingIcon = { Icon(AppIcons.Title, null) },
                     textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 if (showsTags) TagPicker(
@@ -412,7 +398,7 @@ fun RecurringTaskDetailScreen(
                         enabled = isEditing,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.taskDetailsLabelDescription)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Notes, null) },
+                        leadingIcon = { Icon(AppIcons.Notes, null) },
                         minLines = 3,
                         maxLines = 6
                     )
@@ -423,7 +409,7 @@ fun RecurringTaskDetailScreen(
             if (showsPriority) item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionPriorityAndEffort),
-                    Icons.Filled.BarChart,
+                    AppIcons.BarChart,
                     TaskColor,
                 )
             }
@@ -441,7 +427,7 @@ fun RecurringTaskDetailScreen(
             item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionScheduling),
-                    Icons.Filled.CalendarToday,
+                    AppIcons.CalendarTodayFilled,
                     TaskColor,
                 )
             }
@@ -484,7 +470,7 @@ fun RecurringTaskDetailScreen(
                     singleLine = true,
                     label = { Text(stringResource(R.string.recurrenceEveryLabel) + " *") },
                     errorText = if (intervalError) stringResource(R.string.recurrenceEveryRequest) else null,
-                    leadingIcon = { Icon(Icons.Filled.Repeat, null) },
+                    leadingIcon = { Icon(AppIcons.Repeat, null) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.width(160.dp)
                 )
@@ -596,7 +582,7 @@ fun RecurringTaskDetailScreen(
 
             // When the task starts showing in lists.
             if (showsWindow) item {
-                FormSectionHeader(stringResource(R.string.recurringTaskWindowLabel), Icons.Filled.Visibility, TaskColor)
+                FormSectionHeader(stringResource(R.string.recurringTaskWindowLabel), AppIcons.VisibilityFilled, TaskColor)
             }
             if (showsWindow) item {
                 TaskWindowSection(
@@ -625,7 +611,7 @@ fun RecurringTaskDetailScreen(
             if ((isEditing || location.isNotBlank()) && showsLocation) item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionLocation),
-                    Icons.Outlined.LocationOn,
+                    AppIcons.LocationOn,
                     TaskColor,
                 )
             }
@@ -651,7 +637,7 @@ fun RecurringTaskDetailScreen(
             if ((isEditing || subtasks.isNotEmpty()) && showsChecklist) item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionChecklist),
-                    Icons.Filled.Checklist,
+                    AppIcons.Checklist,
                     TaskColor,
                 )
             }
@@ -719,7 +705,7 @@ fun RecurringTaskDetailScreen(
                                 contentColor = MaterialTheme.colorScheme.onSurface,
                             ),
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = null)
+                            Icon(AppIcons.StepOver, contentDescription = null)
                             Spacer(Modifier.width(AppTheme.spaceSmall))
                             Text(stringResource(R.string.recurringTaskSkip))
                         }
@@ -727,7 +713,7 @@ fun RecurringTaskDetailScreen(
                             onClick = { completeTask(existing.task) },
                             modifier = Modifier.weight(2f),
                         ) {
-                            Icon(Icons.Filled.Check, contentDescription = null)
+                            Icon(AppIcons.Check, contentDescription = null)
                             Spacer(Modifier.width(AppTheme.spaceSmall))
                             Text(stringResource(R.string.recurringTaskCompleteNow))
                         }
@@ -736,14 +722,14 @@ fun RecurringTaskDetailScreen(
                 item {
                     FormSectionHeader(
                         stringResource(R.string.recurringTaskHistoryTitle),
-                        Icons.Filled.History,
+                        AppIcons.History,
                         TaskColor,
                     ) {
                         NeoTextButton(onClick = {
                             pickerTarget = RecurringPickerTarget.PAST_OCCURRENCE
                         }) {
                             Icon(
-                                Icons.Filled.Add,
+                                AppIcons.Add,
                                 contentDescription = null,
                                 modifier = Modifier.size(AppTheme.iconSizeSmall)
                             )
@@ -985,7 +971,7 @@ private fun OccurrenceRow(
     ) {
         val skipped = occurrence.status == OccurrenceStatus.SKIPPED
         Icon(
-            imageVector = if (skipped) Icons.AutoMirrored.Filled.Redo else Icons.Filled.Check,
+            imageVector = if (skipped) AppIcons.StepOver else AppIcons.Check,
             contentDescription = if (skipped) stringResource(R.string.recurringTaskHistorySkipped) else null,
             tint = if (skipped) MaterialTheme.colorScheme.onSurfaceVariant else SuccessColor,
             modifier = Modifier.size(AppTheme.iconSizeSmall),
@@ -1009,7 +995,7 @@ private fun OccurrenceRow(
         )
         NeoIconButton(
             onClick = onDelete,
-            icon = Icons.Filled.DeleteOutline,
+            icon = AppIcons.Delete,
             contentDescription = stringResource(R.string.commonLabelRemove),
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )

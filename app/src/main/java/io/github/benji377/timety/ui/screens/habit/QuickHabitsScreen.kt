@@ -15,10 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +58,7 @@ import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -121,7 +118,7 @@ fun QuickHabitsScreen(
                         .padding(AppTheme.spaceLarge),
                     colors = ButtonDefaults.buttonColors(containerColor = HabitColor),
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Icon(AppIcons.Add, contentDescription = null)
                     Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                     Text(stringResource(R.string.quickHabitAddLabel))
                 }
@@ -231,13 +228,13 @@ private fun QuickHabitCard(
             Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
             NeoIconButton(
                 onClick = onEdit,
-                icon = Icons.Filled.Edit,
+                icon = AppIcons.EditFilled,
                 contentDescription = stringResource(R.string.quickHabitEditTitle),
             )
             Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
             NeoIconButton(
                 onClick = onDelete,
-                icon = Icons.Filled.Delete,
+                icon = AppIcons.DeleteFilled,
                 contentDescription = stringResource(R.string.commonLabelDelete),
                 contentColor = ErrorColor,
             )

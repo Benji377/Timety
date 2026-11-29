@@ -9,14 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Stars
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -75,6 +67,7 @@ import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitTodayCard
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -328,7 +321,7 @@ fun HabitDetailScreen(
         ) {
             // The basics: name, tags, notes, then the stack, which fewer people use.
             item {
-                FormSectionHeader(stringResource(R.string.habitDetailSectionInfo), Icons.Outlined.Info, HabitColor)
+                FormSectionHeader(stringResource(R.string.habitDetailSectionInfo), AppIcons.Info, HabitColor)
             }
             item {
                 NeoOutlinedTextField(
@@ -337,7 +330,7 @@ fun HabitDetailScreen(
                     enabled = isEditing,
                     label = { Text(stringResource(R.string.habitDetailLabelName) + " *") },
                     placeholder = { Text(stringResource(R.string.habitDetailLabelNameHint)) },
-                    leadingIcon = { Icon(Icons.Filled.Stars, null, tint = selectedColor) },
+                    leadingIcon = { Icon(AppIcons.StarsFilled, null, tint = selectedColor) },
                     textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = AppTheme.fwBold),
                     errorText = if (nameError) stringResource(R.string.habitDetailLabelNameRequest) else null,
                     modifier = Modifier
@@ -362,7 +355,7 @@ fun HabitDetailScreen(
                         enabled = isEditing,
                         label = { Text(stringResource(R.string.habitDetailLabelNotes)) },
                         placeholder = { Text(stringResource(R.string.habitDetailLabelNotesHint)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Notes, null) },
+                        leadingIcon = { Icon(AppIcons.Notes, null) },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth(),
@@ -388,7 +381,7 @@ fun HabitDetailScreen(
                             enabled = isEditing,
                             singleLine = true,
                             label = { Text(stringResource(R.string.habitDetailLabelStack)) },
-                            leadingIcon = { Icon(Icons.Filled.Layers, null) },
+                            leadingIcon = { Icon(AppIcons.LayersFilled, null) },
                             trailingIcon = if (isEditing) {
                                 { ExposedDropdownMenuDefaults.TrailingIcon(expanded = stackNameExpanded) }
                             } else null,
@@ -422,7 +415,7 @@ fun HabitDetailScreen(
                         Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                         NeoIconButton(
                             onClick = { showNewStackDialog = true },
-                            icon = Icons.Filled.Add,
+                            icon = AppIcons.Add,
                             contentDescription = stringResource(R.string.habitStackNew),
                         )
                     }
@@ -430,7 +423,7 @@ fun HabitDetailScreen(
             }
 
             if (showsAppearance) item {
-                FormSectionHeader(stringResource(R.string.detailSectionAppearance), Icons.Filled.Palette, HabitColor)
+                FormSectionHeader(stringResource(R.string.detailSectionAppearance), AppIcons.PaletteFilled, HabitColor)
             }
             if (showsAppearance) item {
                 AppearanceFields(
@@ -449,7 +442,7 @@ fun HabitDetailScreen(
             item {
                 FormSectionHeader(
                     stringResource(R.string.taskDetailsSectionScheduling),
-                    Icons.Filled.CalendarToday,
+                    AppIcons.CalendarTodayFilled,
                     HabitColor,
                 )
             }

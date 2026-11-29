@@ -11,12 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import io.github.benji377.timety.R
+import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -57,7 +52,7 @@ internal fun AboutSettings() {
     NavSettingsItem(
         title = stringResource(R.string.settingsLabelGuides),
         subtitle = stringResource(R.string.settingsLabelGuidesSubtitle),
-        icon = Icons.AutoMirrored.Outlined.MenuBook,
+        icon = AppIcons.MenuBook,
         iconTint = FocusColor,
         trailing = SettingsTrailing.EXTERNAL,
         onClick = { openUrl("https://timety.benji377.dev/docs") }
@@ -65,7 +60,7 @@ internal fun AboutSettings() {
     NavSettingsItem(
         title = stringResource(R.string.settingsLabelFeedback),
         subtitle = stringResource(R.string.settingsLabelFeedbackSubtitle),
-        icon = Icons.Outlined.BugReport,
+        icon = AppIcons.BugReport,
         iconTint = HabitColor,
         trailing = SettingsTrailing.EXTERNAL,
         onClick = { openUrl("https://tally.so/r/ODbEoA") }
@@ -118,13 +113,13 @@ internal fun AboutSettings() {
             InfoSettingsItem(
                 title = stringResource(R.string.settingsLabelBuiltBy),
                 subtitle = stringResource(R.string.settingsLabelMaintainer),
-                icon = Icons.Filled.Person,
+                icon = AppIcons.PersonFilled,
                 iconTint = WarningAccent,
             )
             NavSettingsItem(
                 title = stringResource(R.string.settingsLabelDonate),
                 subtitle = stringResource(R.string.settingsLabelDonateSubtitle),
-                icon = Icons.Filled.Favorite,
+                icon = AppIcons.FavoriteFilled,
                 iconTint = Color.Red,
                 trailing = SettingsTrailing.EXTERNAL,
                 onClick = { openUrl("https://github.com/sponsors/Benji377") }
@@ -132,7 +127,7 @@ internal fun AboutSettings() {
             NavSettingsItem(
                 title = stringResource(R.string.settingsLabelSourceCode),
                 subtitle = stringResource(R.string.settingsLabelSourceCodeSubtitle),
-                icon = Icons.Filled.Code,
+                icon = AppIcons.Code,
                 iconTint = Color.Blue,
                 trailing = SettingsTrailing.EXTERNAL,
                 onClick = { openUrl("https://github.com/Benji377/Timety") }
