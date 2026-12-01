@@ -6,7 +6,7 @@ import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.user.DayRating
-import io.github.benji377.timety.data.model.user.DayRatingEntity
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import java.time.Instant
 
 /**
@@ -20,8 +20,8 @@ class DayRatingReceiver : BroadcastReceiver() {
         val app = context.applicationContext as? TimetyApplication ?: return
 
         launchAsync {
-            app.container.dayRatingRepository.upsert(
-                DayRatingEntity(
+            app.container.moodCheckInRepository.replaceDay(
+                MoodCheckInEntity(
                     dayKey = dayKey,
                     rating = rating.value,
                     createdAt = Instant.now(),

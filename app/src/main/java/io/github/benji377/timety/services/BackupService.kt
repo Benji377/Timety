@@ -12,7 +12,7 @@ import io.github.benji377.timety.data.local.TimetyDatabase
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.repository.SettingsRepository
-import io.github.benji377.timety.services.backup.dayRatingFromBackup
+import io.github.benji377.timety.services.backup.moodCheckInsFromBackup
 import io.github.benji377.timety.services.backup.goalFromBackup
 import io.github.benji377.timety.services.backup.habitFromBackup
 import io.github.benji377.timety.services.backup.habitStackFromBackup
@@ -27,7 +27,6 @@ import io.github.benji377.timety.services.backup.sessionToBackupJson
 import io.github.benji377.timety.services.backup.tagsFromBackup
 import io.github.benji377.timety.services.backup.taskFromBackup
 import io.github.benji377.timety.services.backup.toBackupJson
-import io.github.benji377.timety.util.ProfileImageStore
 import io.github.benji377.timety.widget.HabitWidget
 import io.github.benji377.timety.widget.TaskWidget
 import org.json.JSONArray
@@ -66,7 +65,7 @@ class BackupService(
     private val goalDao get() = database.goalDao()
     private val focusDao get() = database.focusDao()
     private val userDao get() = database.userDao()
-    private val dayRatingDao get() = database.dayRatingDao()
+    private val moodCheckInDao get() = database.moodCheckInDao()
     private val tagDao get() = database.tagDao()
 
     fun suggestedFileName(): String = "Timety_Export_${System.currentTimeMillis()}.json"
@@ -194,7 +193,7 @@ class BackupService(
             put("goals", JSONArray(goalDao.getAllGoalsWithEntries().first().map {
                 it.toBackupJson().withTagIds(goalTags, it.goal.id)
             }))
-            put("dayRatings", JSONArray(dayRatingDao.getAll().first().map { it.toBackupJson() }))
+            put("moodCheckIns", JSONArray(moodCheckInDao.getAll().first().map { it.toBackupJson() }))
             put("focus", focusToJson())
         }
     }
@@ -226,15 +225,7 @@ class BackupService(
     // features added later) restore as empty.
 
     private fun restorePayload(json: JSONObject) {
-        val restoredProfile = profileFromBackup(json.optJSONObject("userProfile"))
-        // Backups hold only the avatar's file path. When that no longer resolves (a photo since
-        // replaced, or another device), this device's current avatar is kept instead of cleared.
-        userDao.insertUserProfile(
-            if (restoredProfile.profileImagePath != null) restoredProfile
-            else restoredProfile.copy(
-                profileImagePath = ProfileImageStore.validOrNull(userDao.getUserProfileSynchronous()?.profileImagePath)
-            )
-        )
+        userDao.insertUserProfile(profileFromBackup(json.optJSONObject("userProfile")))
 
         taskDao.clearAll()
         val taskJson = LinkedHashMap<String, JSONObject>()
@@ -269,8 +260,8 @@ class BackupService(
             entries.forEach(goalDao::insertEntry)
         }
 
-        dayRatingDao.clearAll()
-        json.objects("dayRatings").mapNotNull(::dayRatingFromBackup).forEach(dayRatingDao::upsert)
+        moodCheckInDao.clearAll()
+        moodCheckInsFromBackup(json).forEach(moodCheckInDao::insert)
 
         val sessionJson = restoreFocus(json.optJSONObject("focus") ?: JSONObject())
 
@@ -339,7 +330,7 @@ class BackupService(
         /** Top-level keys that identify a payload (including legacy ones) as a Timety backup. */
         private val KNOWN_DATA_KEYS = listOf(
             "tags", "tasks", "taskCategories", "recurringTasks", "habits", "quickHabits",
-            "goals", "dayRatings", "focus", "userProfile", "preferences",
+            "goals", "moodCheckIns", "dayRatings", "focus", "userProfile", "preferences",
         )
     }
 }

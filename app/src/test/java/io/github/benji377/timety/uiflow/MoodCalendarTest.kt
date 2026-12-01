@@ -41,8 +41,8 @@ class MoodCalendarTest {
     private fun str(resId: Int): String = context.getString(resId)
 
     private fun todaysRating(): DayRating? = runBlocking {
-        container.dayRatingRepository.get(AppDateUtils.dayKey(LocalDate.now()))
-    }?.let { DayRating.fromValue(it.rating) }
+        container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now()))
+    }.singleOrNull()?.let { DayRating.fromValue(it.rating) }
 
     private fun cardShown(shown: Boolean) = compose.waitUntil(timeoutMillis = 5_000) {
         compose.onAllNodesWithText(str(R.string.moodRateTodayTitle)).fetchSemanticsNodes().isNotEmpty() == shown

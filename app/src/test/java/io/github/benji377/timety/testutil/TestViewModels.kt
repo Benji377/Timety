@@ -88,7 +88,7 @@ class TestViewModels(
                     modelClass.isAssignableFrom(DayRatingViewModel::class.java) ->
                         DayRatingViewModel(
                             application,
-                            container.dayRatingRepository,
+                            container.moodCheckInRepository,
                             container.settingsRepository,
                         )
 

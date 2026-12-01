@@ -11,7 +11,7 @@ import androidx.test.rule.GrantPermissionRule
 import io.github.benji377.timety.R
 import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.user.DayRating
-import io.github.benji377.timety.data.model.user.DayRatingEntity
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -41,13 +41,13 @@ class EndOfDayNotificationTest {
     private val manager: NotificationManager =
         context.getSystemService(NotificationManager::class.java)
 
-    private val ratings get() = (context.applicationContext as TimetyApplication).container.dayRatingRepository
+    private val ratings get() = (context.applicationContext as TimetyApplication).container.moodCheckInRepository
     private val todayKey get() = AppDateUtils.dayKey(LocalDate.now())
 
     @Before
     fun clearNotificationAndTodaysRating() {
         manager.cancel(NotificationService.END_OF_DAY_CHECKUP_ID)
-        runBlocking { ratings.delete(todayKey) }
+        runBlocking { ratings.deleteDay(todayKey) }
     }
 
     private fun sendCheckup() {
@@ -79,7 +79,7 @@ class EndOfDayNotificationTest {
         // Fire the GREAT action's PendingIntent like a tap on the notification button would.
         actions.last().actionIntent.send()
 
-        val stored = awaitUntilNotNull { runBlocking { ratings.get(todayKey) } }
+        val stored = awaitUntilNotNull { runBlocking { ratings.getForDay(todayKey).singleOrNull() } }
         assertNotNull("tapping the action stored no rating", stored)
         assertEquals(DayRating.GREAT, DayRating.fromValue(stored!!.rating))
         assertNull("notification should be dismissed after rating", awaitCheckupGone())
@@ -88,7 +88,9 @@ class EndOfDayNotificationTest {
     @Test
     fun eveningCheckup_whenTodayIsRated_hasNoRatingActions() {
         runBlocking {
-            ratings.upsert(DayRatingEntity(todayKey, DayRating.OK.value, Instant.now()))
+            ratings.replaceDay(
+                MoodCheckInEntity(dayKey = todayKey, rating = DayRating.OK.value, createdAt = Instant.now())
+            )
         }
         sendCheckup()
 

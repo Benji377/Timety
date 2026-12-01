@@ -3,10 +3,10 @@ package io.github.benji377.timety.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import io.github.benji377.timety.data.local.dao.DayRatingDao
 import io.github.benji377.timety.data.local.dao.FocusDao
 import io.github.benji377.timety.data.local.dao.GoalDao
 import io.github.benji377.timety.data.local.dao.HabitDao
+import io.github.benji377.timety.data.local.dao.MoodCheckInDao
 import io.github.benji377.timety.data.local.dao.QuickHabitDao
 import io.github.benji377.timety.data.local.dao.RecurringTaskDao
 import io.github.benji377.timety.data.local.dao.TagDao
@@ -33,7 +33,7 @@ import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
-import io.github.benji377.timety.data.model.user.DayRatingEntity
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 
 @Database(
@@ -54,7 +54,7 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
         GoalEntity::class,
         GoalEntryEntity::class,
         UserProfileEntity::class,
-        DayRatingEntity::class,
+        MoodCheckInEntity::class,
         TagEntity::class,
         TaskTagEntity::class,
         RecurringTaskTagEntity::class,
@@ -62,7 +62,7 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
         GoalTagEntity::class,
         SessionTagEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 /** Room database for Timety, exposing DAOs for tasks, habits, focus sessions, and the user profile. */
@@ -75,6 +75,6 @@ abstract class TimetyDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
     abstract fun focusDao(): FocusDao
     abstract fun userDao(): UserDao
-    abstract fun dayRatingDao(): DayRatingDao
+    abstract fun moodCheckInDao(): MoodCheckInDao
     abstract fun tagDao(): TagDao
 }

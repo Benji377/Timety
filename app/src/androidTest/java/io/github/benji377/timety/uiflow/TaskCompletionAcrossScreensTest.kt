@@ -64,7 +64,7 @@ class TaskCompletionAcrossScreensTest {
         runBlocking {
             container.taskRepository.clearAll()
             container.userRepository.insertUserProfile(
-                UserProfileEntity(name = "Tester", accountCreated = Instant.now()),
+                UserProfileEntity(name = "Tester"),
             )
             container.taskRepository.insertTask(task)
         }

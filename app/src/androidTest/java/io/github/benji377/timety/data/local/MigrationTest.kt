@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.UUID
 
 /** Replays the committed schema JSONs to prove each migration upgrades cleanly without wiping user data. */
 @RunWith(AndroidJUnit4::class)
@@ -456,6 +457,43 @@ class MigrationTest {
             assertEquals("Morning", cursor.getString(0))
             cursor.moveToNext()
             assertTrue("a blank stack name means no stack", cursor.isNull(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate8To9_turnsRatingsIntoCheckIns_andKeepsOnlyTheNameOfTheProfile() {
+        val dbName = "migration-test-8-9"
+
+        helper.createDatabase(dbName, 8).apply {
+            execSQL("INSERT INTO day_ratings (dayKey, rating, createdAt) VALUES ('2026-11-01', 1, 100)")
+            execSQL("INSERT INTO day_ratings (dayKey, rating, createdAt) VALUES ('2026-11-02', 3, 200)")
+            execSQL(
+                "INSERT INTO user_profile (id, name, profileImagePath, accountCreated) " +
+                    "VALUES (1, 'Benji', '/avatar.jpg', 42)"
+            )
+            close()
+        }
+
+        // Validation also proves `day_ratings` and the profile columns are gone.
+        val db = helper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
+
+        db.query("SELECT id, dayKey, rating, createdAt FROM mood_checkins ORDER BY dayKey").use { cursor ->
+            val ids = mutableSetOf<String>()
+            val rows = buildList {
+                while (cursor.moveToNext()) {
+                    ids += UUID.fromString(cursor.getString(0)).toString()
+                    add(Triple(cursor.getString(1), cursor.getInt(2), cursor.getLong(3)))
+                }
+            }
+            assertEquals(listOf(Triple("2026-11-01", 1, 100L), Triple("2026-11-02", 3, 200L)), rows)
+            assertEquals("every check-in gets its own id", 2, ids.size)
+        }
+        db.query("SELECT id, name FROM user_profile").use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+            assertEquals("Benji", cursor.getString(1))
         }
         db.close()
     }

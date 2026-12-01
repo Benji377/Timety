@@ -436,7 +436,7 @@ class ScreenshotTest {
         }
 
         container.userRepository.insertUserProfile(
-            UserProfileEntity(name = "Bobert", accountCreated = Instant.now())
+            UserProfileEntity(name = "Bobert")
         )
     }
 

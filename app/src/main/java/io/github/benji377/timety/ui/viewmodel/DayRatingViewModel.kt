@@ -5,8 +5,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.benji377.timety.data.model.user.DayRating
-import io.github.benji377.timety.data.model.user.DayRatingEntity
-import io.github.benji377.timety.data.repository.DayRatingRepository
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.data.repository.MoodCheckInRepository
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.services.NotificationService
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
@@ -21,15 +21,15 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** The day ratings behind the profile's mood calendar, and rating or clearing any past day. */
+/** Each day's mood from its check-ins, and rating or clearing any past day. */
 class DayRatingViewModel(
     private val application: Application,
-    private val dayRatingRepository: DayRatingRepository,
+    private val moodCheckInRepository: MoodCheckInRepository,
     settingsRepository: SettingsRepository,
 ) : AndroidViewModel(application) {
-    /** Null until the ratings have loaded, so screens don't mistake "not loaded" for "unrated". */
-    val ratingsByDay: StateFlow<Map<LocalDate, DayRating>?> = dayRatingRepository.allRatings
-        .map(MoodStats::byDay)
+    /** Each rated day's mood band. Null until the ratings have loaded, so screens don't mistake "not loaded" for "unrated". */
+    val ratingsByDay: StateFlow<Map<LocalDate, DayRating>?> = moodCheckInRepository.allCheckIns
+        .map { checkIns -> MoodStats.byDay(checkIns).mapValues { MoodStats.band(it.value) } }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -49,8 +49,8 @@ class DayRatingViewModel(
         )
 
     fun setRating(day: LocalDate, rating: DayRating) = viewModelScope.launch {
-        dayRatingRepository.upsert(
-            DayRatingEntity(
+        moodCheckInRepository.replaceDay(
+            MoodCheckInEntity(
                 dayKey = AppDateUtils.dayKey(day),
                 rating = rating.value,
                 createdAt = Instant.now(),
@@ -63,6 +63,6 @@ class DayRatingViewModel(
     }
 
     fun clearRating(day: LocalDate) = viewModelScope.launch {
-        dayRatingRepository.delete(AppDateUtils.dayKey(day))
+        moodCheckInRepository.deleteDay(AppDateUtils.dayKey(day))
     }
 }

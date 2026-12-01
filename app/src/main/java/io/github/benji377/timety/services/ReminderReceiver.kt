@@ -139,7 +139,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private suspend fun isTodayRated(context: Context): Boolean {
         val app = context.applicationContext as? TimetyApplication ?: return false
-        return app.container.dayRatingRepository.get(AppDateUtils.dayKey(LocalDate.now())) != null
+        return app.container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now())).isNotEmpty()
     }
 
     /** What is still open today, or null when the app container isn't available. */
