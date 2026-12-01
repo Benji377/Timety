@@ -18,11 +18,14 @@ class MoodCheckInRepository(
     }
 
     /**
-     * Stores [checkIn]. Asked once a day, rating a day again changes its answer; with periodic
-     * check-ins every answer counts.
+     * Stores [checkIn]. Asked once a day, rating a day again changes its answer; with set times
+     * every answer counts.
      */
     suspend fun log(checkIn: MoodCheckInEntity, frequency: MoodFrequency) = withContext(Dispatchers.IO) {
-        if (frequency.isPeriodic) moodCheckInDao.insert(checkIn) else moodCheckInDao.replaceOnly(checkIn)
+        when (frequency) {
+            MoodFrequency.END_OF_DAY -> moodCheckInDao.replaceOnly(checkIn)
+            MoodFrequency.SET_TIMES -> moodCheckInDao.insert(checkIn)
+        }
     }
 
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {

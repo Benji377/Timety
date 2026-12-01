@@ -68,9 +68,9 @@ class MoodCheckInTest {
     }
 
     @Test
-    fun periodicCheckIns_allCount() = runBlocking {
-        moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.EVERY_2_HOURS)
-        moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.EVERY_2_HOURS)
+    fun setTimes_everyAnswerCounts() = runBlocking {
+        moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.SET_TIMES)
+        moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.SET_TIMES)
         assertEquals(listOf(DayRating.BAD, DayRating.GREAT), ratings())
     }
 }

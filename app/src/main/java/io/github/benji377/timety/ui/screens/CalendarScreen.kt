@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.color
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.ui.components.calendar.PeriodReportDialog
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.MonthNavigator
@@ -125,7 +126,7 @@ fun CalendarScreen(
             day = day,
             percent = moodPercents?.get(day),
             checkIns = moodCheckIns?.get(AppDateUtils.dayKey(day)).orEmpty(),
-            isPeriodic = moodSchedule?.frequency?.isPeriodic == true,
+            everyAnswerCounts = moodSchedule?.frequency == MoodFrequency.SET_TIMES,
             onPick = { moodViewModel.log(day, it) },
             onRemove = { moodViewModel.remove(it) },
             onDismiss = { moodSheetDay = null },

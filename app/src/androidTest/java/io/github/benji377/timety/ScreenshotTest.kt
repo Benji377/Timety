@@ -103,6 +103,12 @@ class ScreenshotTest {
             composeTestRule.onNodeWithText(title).performClick()
             composeTestRule.waitForIdle()
             checkTappablesAreLabeled(title)
+            if (page == StatsPage.MOOD) {
+                // Last month, as the current one is nearly empty on its first days.
+                composeTestRule.onNodeWithContentDescription(str(R.string.commonLabelPrevious)).performClick()
+                composeTestRule.waitForIdle()
+                takeScreenshot("05_mood_screen")
+            }
             pressBack()
         }
         pressBack()
@@ -229,11 +235,13 @@ class ScreenshotTest {
         container.settingsRepository.saveShowHomeGreeting(true)
 
         // --- Moods ---
-        listOf(3, 2, 3, 1, 2, 3, 3, 2, 1, 3).forEachIndexed { daysAgo, rating ->
+        // Enough days to fill last month as well.
+        val ratings = listOf(3, 2, 3, 1, 2, 3, 3, 2, 1, 3)
+        repeat(62) { daysAgo ->
             container.moodCheckInRepository.log(
                 MoodCheckInEntity(
                     dayKey = AppDateUtils.dayKey(LocalDate.now().minusDays(daysAgo.toLong())),
-                    rating = rating,
+                    rating = ratings[daysAgo % ratings.size],
                     createdAt = at(-daysAgo.toLong(), 20),
                 ),
                 MoodFrequency.END_OF_DAY,

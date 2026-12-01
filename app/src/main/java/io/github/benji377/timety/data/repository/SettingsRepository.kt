@@ -72,7 +72,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         const val DEFAULT_UPCOMING_TASKS_HORIZON = 7
         const val DEFAULT_DAILY_MOTIVATION_TIME = "08:00"
         const val DEFAULT_END_OF_DAY_CHECKUP_TIME = "20:00"
-        const val DEFAULT_MOOD_FIRST_CHECK_IN = "09:00"
         const val DEFAULT_APP_LOCALE_CODE = "system"
         // Off until the user opts in, so nobody's schedule changes on update.
         const val DEFAULT_AUTO_SKIP_HOURS = 0
@@ -98,7 +97,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val AUTO_DND_LIFT_DURING_BREAKS = booleanPreferencesKey("autoDndLiftDuringBreaks")
         val MOOD_CHECK_INS = booleanPreferencesKey("moodCheckIns")
         val MOOD_FREQUENCY = stringPreferencesKey("moodFrequency")
-        val MOOD_FIRST_CHECK_IN = stringPreferencesKey("moodFirstCheckIn")
+        val MOOD_TIMES = stringPreferencesKey("moodTimes")
+        val MOOD_WEEKDAYS = stringPreferencesKey("moodWeekdays")
         val BLOCK_SCREEN_CAPTURE = booleanPreferencesKey("blockScreenCapture")
 
         // The switched-on inputs of each editor; missing means an update from before Settings >
@@ -132,7 +132,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val RESTORABLE_STRING_KEYS = listOf(
             THEME_PREF, DATE_FORMAT, DAILY_GOAL_WEEKDAYS, DAILY_MOTIVATION_TIME,
             END_OF_DAY_CHECKUP_TIME, LOCATION_API_ENDPOINT, APP_LOCALE_CODE, TASK_INPUTS_ON,
-            HABIT_INPUTS_ON, MOOD_FREQUENCY, MOOD_FIRST_CHECK_IN,
+            HABIT_INPUTS_ON, MOOD_FREQUENCY, MOOD_TIMES, MOOD_WEEKDAYS,
         )
     }
 
@@ -147,15 +147,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val moodCheckInsFlow: Flow<Boolean> = dataStore.data.map { it[MOOD_CHECK_INS] ?: true }
     val moodFrequencyFlow: Flow<MoodFrequency> =
         dataStore.data.map { MoodFrequency.fromStorage(it[MOOD_FREQUENCY]) }
-    val moodFirstCheckInFlow: Flow<String> =
-        dataStore.data.map { it[MOOD_FIRST_CHECK_IN] ?: DEFAULT_MOOD_FIRST_CHECK_IN }
 
     /** The mood settings and the evening checkup's time together, as one consistent read. */
     val moodScheduleFlow: Flow<MoodSchedule> = dataStore.data.map { prefs ->
         MoodSchedule(
             enabled = prefs[MOOD_CHECK_INS] ?: true,
             frequency = MoodFrequency.fromStorage(prefs[MOOD_FREQUENCY]),
-            firstCheckIn = localTime(prefs[MOOD_FIRST_CHECK_IN] ?: DEFAULT_MOOD_FIRST_CHECK_IN),
+            times = moodTimes(prefs).map { LocalTime.MIN.plusMinutes(it.toLong()) },
+            weekdays = weekdays(prefs[MOOD_WEEKDAYS]),
             checkup = localTime(prefs[END_OF_DAY_CHECKUP_TIME] ?: DEFAULT_END_OF_DAY_CHECKUP_TIME),
         )
     }
@@ -166,10 +165,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val dailyFocusTargetFlow: Flow<DailyFocusTarget> = dataStore.data.map { prefs ->
         DailyFocusTarget(
             minutes = prefs[DAILY_GOAL_MINS] ?: DailyFocusTarget.DEFAULT_MINUTES,
-            weekdays = HabitUtils.parseWeekdays(prefs[DAILY_GOAL_WEEKDAYS])
-                .filter { it in DailyFocusTarget.ALL_WEEKDAYS }
-                .toSet()
-                .ifEmpty { DailyFocusTarget.ALL_WEEKDAYS }
+            weekdays = weekdays(prefs[DAILY_GOAL_WEEKDAYS]),
         )
     }
     val maxStopwatchMinsFlow: Flow<Int> = dataStore.data.map { it[MAX_STOPWATCH_MINS] ?: DEFAULT_MAX_STOPWATCH_MINS }
@@ -277,9 +273,25 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[MOOD_FREQUENCY] = frequency.storageValue }
     }
 
-    suspend fun saveMoodFirstCheckIn(time: String) {
-        dataStore.edit { it[MOOD_FIRST_CHECK_IN] = time }
+    /** Adds a set time, as [minutes] from midnight. Ignored beyond [MoodSchedule.MAX_TIMES]. */
+    suspend fun addMoodTime(minutes: Int) {
+        dataStore.edit { prefs ->
+            val times = (moodTimes(prefs) + minutes).distinct()
+            if (times.size <= MoodSchedule.MAX_TIMES) {
+                HabitUtils.serializeReminderTimes(times)?.let { prefs[MOOD_TIMES] = it }
+            }
+        }
     }
+
+    /** Removes a set time. Removing the last one is ignored: asking once a day has its own option. */
+    suspend fun removeMoodTime(minutes: Int) {
+        dataStore.edit { prefs ->
+            HabitUtils.serializeReminderTimes(moodTimes(prefs) - minutes)?.let { prefs[MOOD_TIMES] = it }
+        }
+    }
+
+    /** Flips [day] in the mood weekdays. Deselecting the last day is ignored: the switch is the only "off". */
+    suspend fun toggleMoodWeekday(day: Int) = toggleWeekday(MOOD_WEEKDAYS, day)
 
     suspend fun saveMoodCheckIns(enabled: Boolean) {
         dataStore.edit { it[MOOD_CHECK_INS] = enabled }
@@ -289,18 +301,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[DAILY_GOAL_MINS] = mins }
     }
 
-    /**
-     * Flips [day] in the target weekdays as one read-modify-write, so quick successive taps can't
-     * overwrite each other. Deselecting the last day is ignored: zero minutes is the only "off".
-     */
-    suspend fun toggleDailyGoalWeekday(day: Int) {
+    /** Flips [day] in the target weekdays. Deselecting the last day is ignored: zero minutes is the only "off". */
+    suspend fun toggleDailyGoalWeekday(day: Int) = toggleWeekday(DAILY_GOAL_WEEKDAYS, day)
+
+    /** One read-modify-write, so quick successive taps can't overwrite each other. */
+    private suspend fun toggleWeekday(key: Preferences.Key<String>, day: Int) {
         dataStore.edit { prefs ->
-            val days = HabitUtils.parseWeekdays(prefs[DAILY_GOAL_WEEKDAYS])
-                .filter { it in DailyFocusTarget.ALL_WEEKDAYS }
-                .toSet()
-                .ifEmpty { DailyFocusTarget.ALL_WEEKDAYS }
+            val days = weekdays(prefs[key])
             val toggled = if (day in days) days - day else days + day
-            if (toggled.isNotEmpty()) prefs[DAILY_GOAL_WEEKDAYS] = HabitUtils.serializeWeekdays(toggled)
+            if (toggled.isNotEmpty()) prefs[key] = HabitUtils.serializeWeekdays(toggled)
         }
     }
 
@@ -410,4 +419,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val (hour, minute) = AppDateFormatUtils.parseHHmm(stored, defaultHour = 0, defaultMinute = 0)
         return LocalTime.of(hour, minute)
     }
+
+    /** Stored weekdays; every day when nothing usable is stored. */
+    private fun weekdays(stored: String?): Set<Int> = HabitUtils.parseWeekdays(stored)
+        .filter { it in DailyFocusTarget.ALL_WEEKDAYS }
+        .toSet()
+        .ifEmpty { DailyFocusTarget.ALL_WEEKDAYS }
+
+    private fun moodTimes(prefs: Preferences): List<Int> =
+        HabitUtils.parseReminderTimes(prefs[MOOD_TIMES], MoodSchedule.MAX_TIMES)
+            .ifEmpty { MoodSchedule.DEFAULT_TIMES }
 }

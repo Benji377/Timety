@@ -47,6 +47,7 @@ fun SettingsPageScreen(
             SettingsPage.GENERAL -> GeneralSettings(onNavigateToTags = onNavigateToTags)
             SettingsPage.FOCUS -> FocusSettings()
             SettingsPage.TASKS -> TasksSettings()
+            SettingsPage.MOOD -> MoodSettings()
             SettingsPage.FORMS -> FormsSettings()
             SettingsPage.NOTIFICATIONS -> NotificationSettings()
             SettingsPage.DATA_BACKUP -> DataBackupSettings()

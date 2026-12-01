@@ -56,8 +56,8 @@ object HabitUtils {
     /** The most check-ins a day can ask for; more frequent nudges are what quick habits are for. */
     const val MAX_TIMES_PER_DAY = 10
 
-    /** Parses a stored `"[480,1200]"` reminder list into sorted, distinct minutes from midnight. */
-    fun parseReminderTimes(raw: String?): List<Int> {
+    /** Parses a stored `"[480,1200]"` list into at most [max] sorted, distinct minutes from midnight. */
+    fun parseReminderTimes(raw: String?, max: Int = MAX_REMINDER_TIMES): List<Int> {
         if (raw.isNullOrBlank()) return emptyList()
         return raw.removePrefix("[").removeSuffix("]")
             .split(",")
@@ -65,7 +65,7 @@ object HabitUtils {
             .filter { it in 0 until MINUTES_PER_DAY }
             .distinct()
             .sorted()
-            .take(MAX_REMINDER_TIMES)
+            .take(max)
     }
 
     /** Serializes reminder times into the format read by [parseReminderTimes]; null when empty. */

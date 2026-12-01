@@ -10,5 +10,5 @@
   <li><b>Analisi dettagliate:</b> Controlla la tua giornata a colpo d'occhio ed esplora tempo, attività, abitudini, obiettivi e schemi per settimana, mese o anno.</li>
   <li><b>Notifiche intelligenti:</b> Promemoria locali per le attività, orari specifici per le abitudini e motivazione quotidiana dinamica.</li>
   <li><b>Calendario unificato:</b> Una vista calendario personalizzata a micro-punti per vedere a colpo d'occhio le tue attività, le sessioni di focus e le abitudini.</li>
-  <li><b>Calendario dell'umore:</b> Valuta ogni giornata dal check-in serale o dal tuo profilo e vedi a colpo d'occhio un mese di umori e la tua distribuzione complessiva.</li>
+  <li><b>Check-in dell'umore:</b> Registra come ti senti una volta la sera o agli orari che scegli e guarda le tue giornate a colori, la media del mese e il rapporto tra umore, concentrazione e attività.</li>
 </ul>

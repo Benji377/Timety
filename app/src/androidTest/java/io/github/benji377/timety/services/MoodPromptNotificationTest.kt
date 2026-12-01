@@ -47,8 +47,8 @@ class MoodPromptNotificationTest {
     @Before
     fun askAllDay() = runBlocking {
         clearToday()
-        settings.saveMoodFrequency(MoodFrequency.EVERY_2_HOURS)
-        settings.saveMoodFirstCheckIn("00:00")
+        settings.saveMoodFrequency(MoodFrequency.SET_TIMES)
+        settings.addMoodTime(0)
         settings.saveEndOfDayCheckupTime("23:59")
         cancelArmedPrompt()
     }
@@ -57,7 +57,7 @@ class MoodPromptNotificationTest {
     fun restore() = runBlocking {
         clearToday()
         settings.saveMoodFrequency(MoodFrequency.END_OF_DAY)
-        settings.saveMoodFirstCheckIn(SettingsRepository.DEFAULT_MOOD_FIRST_CHECK_IN)
+        settings.removeMoodTime(0)
         settings.saveEndOfDayCheckupTime(SettingsRepository.DEFAULT_END_OF_DAY_CHECKUP_TIME)
         cancelArmedPrompt()
     }
@@ -93,7 +93,7 @@ class MoodPromptNotificationTest {
         runBlocking {
             moods.log(
                 checkIn(DayRating.BAD, Instant.now().minusSeconds(2 * 60 * 60)),
-                MoodFrequency.EVERY_2_HOURS,
+                MoodFrequency.SET_TIMES,
             )
         }
         firePrompt()
@@ -113,7 +113,7 @@ class MoodPromptNotificationTest {
 
     @Test
     fun prompt_afterARecentCheckIn_staysQuiet_butArmsTheNext() {
-        runBlocking { moods.log(checkIn(DayRating.OK, Instant.now()), MoodFrequency.EVERY_2_HOURS) }
+        runBlocking { moods.log(checkIn(DayRating.OK, Instant.now()), MoodFrequency.SET_TIMES) }
         firePrompt()
 
         assertTrue("the next prompt should be armed", awaitTrue { armedPrompt() != null })

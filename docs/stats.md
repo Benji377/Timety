@@ -12,7 +12,7 @@ On Home, tap the chart button at the top right. The overview has three parts:
 
 - **Today**: tasks done, focus time, and how much of your [daily focus target](focus.md#daily-focus-target) you've reached. It shows "-" on days without a target.
 - **Focus and tasks**: a chart of the last 7 days, with focus time in green and completed tasks in blue. Tap or drag along it to see a day's numbers.
-- **This week**: one row each for **Time**, **Tasks**, **Habits**, **Goals** and **Patterns**, with a short summary. Tap a row to open its page.
+- **This week**: one row each for **Time**, **Tasks**, **Habits**, **Goals**, **Mood** and **Patterns**, with a short summary. Tap a row to open its page.
 
 ## Weeks, months and years
 
@@ -48,15 +48,29 @@ The share of expected check-ins you made in the period, and under **Your habits*
 
 How many goals are **Active**, **Behind** and **Completed**. Each active goal has a bar with a mark showing where a steady pace would put you today, and when you'll finish at your current pace. Completed goals show how early or late you finished. Tag pills filter this page too. See [Goals](goals.md).
 
+## Mood
+
+How you felt, from your [mood check-ins](getting-started.md#mood-check-ins). The page is hidden when they're turned off.
+
+<p align="center" class="screenshot">
+  <img src="images/stats-mood.png" width="300" alt="The Mood page: the average mood for November 2026 and a calendar with a colored circle and a percentage for each rated day">
+</p>
+
+- **Average mood**: the average of the month's rated days, next to the month before.
+- The calendar shows each rated day with its percentage and color. Tap a day to see its check-ins, add one or remove one.
+- **Focus by mood** and **Tasks by mood**: your average focus time and completed tasks on bad, okay and great days over the last 12 weeks. They appear once you've rated at least 14 days, and only compare moods you've had on at least 3 days.
+- **All-time mood**: how all your rated days split into bad, okay and great.
+
 ## Patterns
 
-Patterns look at the last few weeks to show your habits over time, once there's enough data:
+Patterns look at the last 12 weeks to show your habits over time, once there's enough data:
 
 - **Peak focus time**, **Busiest day for tasks**, and how many minutes into a session you're **Typically distracted after**.
+- **Happiest weekday** and **Lowest weekday**: the days with your best and worst average mood.
+- **Best time of day for your mood**: when you feel best. This needs several mood check-ins a day, so it doesn't appear if you're only asked in the evening.
 - **When you focus**: a grid of weekdays and times of day. A stronger color means more minutes.
 - **By weekday**: your average focus time per weekday.
 - **When you check in habits**: what time of day you usually do them.
-- **Focus by mood**: average focus time on days you rated as good, okay or bad on the [Profile](getting-started.md#your-profile) tab.
 
 <details>
 <summary>Can I get my raw data?</summary>

@@ -3,7 +3,7 @@
 The calendar shows your month at a glance: which days have tasks due, habits done and focus time. Tap a day to see what's on it, or open a weekly or monthly report.
 
 <p align="center" class="screenshot">
-  <img src="images/calendar-month.png" width="320" alt="The Calendar in November 2026, with colored dots under some days, a column of weekly summaries, and the Habits, Tasks and Focus Sessions lists for today">
+  <img src="images/calendar-month.png" width="320" alt="The Calendar in November 2026, with colored dots under some days, a column of weekly summaries, and the Mood row and the Habits, Tasks and Focus Sessions lists for the selected day">
 </p>
 
 ## Open the calendar
@@ -27,6 +27,10 @@ Tap a day to see its **Habits**, **Tasks** and **Focus Sessions** below the mont
 - Check off tasks and recurring tasks right from the list, or tap one to open it.
 - Check off habits for that day. This is the quickest way to fill in a habit you forgot yesterday. Future days can't be checked off, since a habit is done on the day itself.
 - Focus sessions show their mode, time and target.
+
+## Mood
+
+Above a day's lists, the **Mood** row shows how you felt that day: its percentage and how many check-ins it has. Tap it to rate the day, add a check-in or remove one. It's hidden when [mood check-ins](getting-started.md#mood-check-ins) are turned off.
 
 ## Weekly summaries
 

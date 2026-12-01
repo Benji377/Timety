@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 
 /** Result of the last backup restore, held until the settings UI has shown it. */
 sealed interface RestoreOutcome {
@@ -48,11 +49,7 @@ class SettingsViewModel(
     val askFocusOnTaskComplete = repository.askFocusOnTaskCompleteFlow.asState(true)
     val showHomeGreeting = repository.showHomeGreetingFlow.asState(true)
     val moodCheckIns = repository.moodCheckInsFlow.asState(true)
-    val moodFrequency = repository.moodFrequencyFlow.asState(MoodFrequency.END_OF_DAY)
-    val moodFirstCheckIn =
-        repository.moodFirstCheckInFlow.asState(SettingsRepository.DEFAULT_MOOD_FIRST_CHECK_IN)
-
-    /** Null until loaded, so no hint about it flashes up on a guess. */
+    /** Null until loaded, so no defaults flash up as if they were the user's. */
     val moodSchedule = repository.moodScheduleFlow.map<MoodSchedule, MoodSchedule?> { it }.asState(null)
     val dailyFocusTarget = repository.dailyFocusTargetFlow.asState(DailyFocusTarget())
     val maxStopwatchMins = repository.maxStopwatchMinsFlow.asState(SettingsRepository.DEFAULT_MAX_STOPWATCH_MINS)
@@ -142,8 +139,18 @@ class SettingsViewModel(
         rescheduleMoodPrompt()
     }
 
-    fun setMoodFirstCheckIn(time: String) = viewModelScope.launch {
-        repository.saveMoodFirstCheckIn(time)
+    fun addMoodTime(time: LocalTime) = viewModelScope.launch {
+        repository.addMoodTime(time.toSecondOfDay() / SECONDS_PER_MINUTE)
+        rescheduleMoodPrompt()
+    }
+
+    fun removeMoodTime(time: LocalTime) = viewModelScope.launch {
+        repository.removeMoodTime(time.toSecondOfDay() / SECONDS_PER_MINUTE)
+        rescheduleMoodPrompt()
+    }
+
+    fun toggleMoodWeekday(day: Int) = viewModelScope.launch {
+        repository.toggleMoodWeekday(day)
         rescheduleMoodPrompt()
     }
 
@@ -254,5 +261,9 @@ class SettingsViewModel(
                 }
             }
         }
+    }
+
+    private companion object {
+        const val SECONDS_PER_MINUTE = 60
     }
 }

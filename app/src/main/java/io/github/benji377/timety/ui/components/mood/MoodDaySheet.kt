@@ -39,7 +39,7 @@ import java.time.ZoneId
 
 /**
  * A day's mood: its average, each check-in with a remove button, and faces to rate it. Picking a
- * face also closes the sheet. With [isPeriodic] check-ins a face always adds one.
+ * face also closes the sheet. With [everyAnswerCounts] a face always adds one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +47,7 @@ fun MoodDaySheet(
     day: LocalDate,
     percent: Int?,
     checkIns: List<MoodCheckInEntity>,
-    isPeriodic: Boolean,
+    everyAnswerCounts: Boolean,
     onPick: (DayRating) -> Unit,
     onRemove: (MoodCheckInEntity) -> Unit,
     onDismiss: () -> Unit,
@@ -78,8 +78,8 @@ fun MoodDaySheet(
             } else {
                 Text(stringResource(R.string.moodDayNotRated), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // Rating again changes a day's only answer, unless every answer counts ([isPeriodic]).
-            val adds = checkIns.size > 1 || (isPeriodic && checkIns.isNotEmpty())
+            // Rating again changes a day's only answer, unless every answer counts ([everyAnswerCounts]).
+            val adds = checkIns.size > 1 || (everyAnswerCounts && checkIns.isNotEmpty())
             Text(
                 stringResource(if (adds) R.string.moodAddCheckIn else R.string.moodRateDay),
                 fontWeight = FontWeight.Bold,

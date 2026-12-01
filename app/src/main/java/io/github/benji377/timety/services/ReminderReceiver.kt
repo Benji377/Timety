@@ -182,7 +182,7 @@ class ReminderReceiver : BroadcastReceiver() {
     private suspend fun asksForMood(context: Context): Boolean {
         val app = context.applicationContext as? TimetyApplication ?: return true
         return app.container.settingsRepository.moodScheduleFlow.first()
-            .checkupAsks(Instant.now(), todaysCheckIns(app))
+            .checkupAsks(ZonedDateTime.now(), todaysCheckIns(app))
     }
 
     /** What is still open today, or null when the app container isn't available. */

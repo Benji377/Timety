@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.user.DayRating
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.ui.components.mood.MoodCalendar
 import io.github.benji377.timety.ui.components.mood.MoodDaySheet
 import io.github.benji377.timety.ui.components.mood.MoodDistributionBar
@@ -86,7 +87,7 @@ fun StatsMoodScreen(
             day = day,
             percent = percents[day],
             checkIns = checkInsByDay?.get(AppDateUtils.dayKey(day)).orEmpty(),
-            isPeriodic = moodSchedule?.frequency?.isPeriodic == true,
+            everyAnswerCounts = moodSchedule?.frequency == MoodFrequency.SET_TIMES,
             onPick = { moodViewModel.log(day, it) },
             onRemove = { moodViewModel.remove(it) },
             onDismiss = { sheetDay = null },

@@ -1,13 +1,9 @@
 package io.github.benji377.timety.data.model.user
 
-/** How often the app asks for a mood: every [intervalHours], or once in the evening when null. */
-enum class MoodFrequency(val storageValue: String, val intervalHours: Int?) {
-    END_OF_DAY("endOfDay", null),
-    EVERY_2_HOURS("2h", 2),
-    EVERY_3_HOURS("3h", 3),
-    EVERY_4_HOURS("4h", 4);
-
-    val isPeriodic: Boolean get() = intervalHours != null
+/** When the app asks for a mood: only in the evening checkup, or at set times before it as well. */
+enum class MoodFrequency(val storageValue: String) {
+    END_OF_DAY("endOfDay"),
+    SET_TIMES("setTimes");
 
     companion object {
         fun fromStorage(value: String?): MoodFrequency =
