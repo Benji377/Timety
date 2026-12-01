@@ -273,7 +273,7 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClickLabel = "Change your name", onClick = onOpenNameSetting)
+                        .clickable(onClickLabel = stringResource(R.string.userEditNameTitle), onClick = onOpenNameSetting)
                         .padding(24.dp)
                 ) {
                     Text(

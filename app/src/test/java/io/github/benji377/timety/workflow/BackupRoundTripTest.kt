@@ -431,6 +431,15 @@ class BackupRoundTripTest {
         assertFalse(full.getJSONObject("focus").getJSONArray("sessions").getJSONObject(0).has("tagId"))
     }
 
+    @Test
+    fun export_writesCheckInsInTheNewFormatOnly() = runBlocking {
+        seedOneOfEverything(source)
+        val full = JSONObject(exportFrom(source).readText())
+
+        assertEquals(2, full.getJSONArray("moodCheckIns").length())
+        assertFalse(full.has("dayRatings"))
+    }
+
     private fun legacyTag(id: String, name: String) =
         JSONObject().put("id", id).put("name", name).put("colorValue", 0xFFFF0000.toInt())
 

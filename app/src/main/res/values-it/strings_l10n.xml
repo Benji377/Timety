@@ -46,7 +46,6 @@
     <string name="navigationFocus">Focus</string>
     <string name="navigationHabits">Abitudini</string>
     <string name="navigationHome">Home</string>
-    <string name="navigationProfile">Profilo</string>
     <string name="navigationTasks">Attività</string>
     <string name="greetingAfternoon">Buon pomeriggio %1$s!</string>
     <string name="greetingAfternoonMotivation">Continua così! Ce la puoi fare</string>
@@ -608,12 +607,6 @@
     <string name="shortcutStartFocus">Inizia focus</string>
     <string name="userEditNameHint">Inserisci il tuo nome</string>
     <string name="userEditNameTitle">Modifica nome</string>
-    <string name="userErrorGenerateImage">Errore durante la generazione dell\'immagine di riepilogo.</string>
-    <string name="userProfileTitle">Profilo</string>
-    <string name="userShareSubject">Il mio riepilogo Timety</string>
-    <string name="userShareText">Domina il tuo tempo con Timety!</string>
-    <string name="userTooltipEditAvatar">Modifica avatar</string>
-    <string name="userTooltipShareWrapUp">Condividi riepilogo</string>
     <string name="backupActionSaveDevice">Salva sul dispositivo</string>
     <string name="backupActionSaveDeviceSubtitle">Scegli una cartella locale</string>
     <string name="backupActionShareCloud">Condividi / Carica in cloud</string>
@@ -672,13 +665,6 @@
     <string name="notificationQuote1">Conquista la tua giornata!</string>
     <string name="notificationQuote2">Piccoli passi portano a grandi risultati. Continua così!</string>
     <string name="notificationQuote3">Qual è il programma di oggi? Mettiamoci all\'opera.</string>
-    <string name="wrapUpFooter">Domina il tuo tempo con Timety</string>
-    <string name="wrapUpHeaderEyebrow">RIEPILOGO TIMETY</string>
-    <string name="wrapUpHeaderTitle">Statistiche di %1$s</string>
-    <string name="wrapUpStatFocusLabel">Minuti concentrati</string>
-    <string name="wrapUpStatHabitsLabel">Abitudini create</string>
-    <string name="wrapUpStatTasksLabel">Attività completate</string>
-    <string name="wrapUpUsingSince">Su Timety dal %1$s</string>
     <string name="tagFilterNoMatch">Nessun risultato per queste etichette</string>
     <string name="tagNameTaken">Esiste già un\'etichetta con questo nome</string>
     <string name="tagPickerChoose">Scegli le etichette</string>

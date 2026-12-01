@@ -46,7 +46,6 @@
     <string name="navigationFocus">Fokus</string>
     <string name="navigationHabits">Gewohnheiten</string>
     <string name="navigationHome">Home</string>
-    <string name="navigationProfile">Profil</string>
     <string name="navigationTasks">Aufgaben</string>
     <string name="greetingAfternoon">Guten Tag %1$s!</string>
     <string name="greetingAfternoonMotivation">Mach weiter so! Du schaffst das</string>
@@ -608,12 +607,6 @@
     <string name="shortcutStartFocus">Fokus starten</string>
     <string name="userEditNameHint">Gib deinen Namen ein</string>
     <string name="userEditNameTitle">Name bearbeiten</string>
-    <string name="userErrorGenerateImage">Fehler beim Generieren des Wrap-up-Bildes.</string>
-    <string name="userProfileTitle">Profil</string>
-    <string name="userShareSubject">Mein Timety Wrap-Up</string>
-    <string name="userShareText">Meistere deine Zeit mit Timety!</string>
-    <string name="userTooltipEditAvatar">Avatar bearbeiten</string>
-    <string name="userTooltipShareWrapUp">Wrap-up teilen</string>
     <string name="backupActionSaveDevice">Auf dem Gerät speichern</string>
     <string name="backupActionSaveDeviceSubtitle">Einen lokalen Ordner wählen</string>
     <string name="backupActionShareCloud">Teilen / In Cloud hochladen</string>
@@ -672,13 +665,6 @@
     <string name="notificationQuote1">Erobere deinen Tag!</string>
     <string name="notificationQuote2">Kleine Schritte führen zu großen Ergebnissen. Mach weiter so!</string>
     <string name="notificationQuote3">Was steht heute auf der Agenda? Lass es uns anpacken.</string>
-    <string name="wrapUpFooter">Meistere deine Zeit mit Timety</string>
-    <string name="wrapUpHeaderEyebrow">TIMETY WRAP-UP</string>
-    <string name="wrapUpHeaderTitle">Statistiken von %1$s</string>
-    <string name="wrapUpStatFocusLabel">Minuten fokussiert</string>
-    <string name="wrapUpStatHabitsLabel">Gewohnheiten aufgebaut</string>
-    <string name="wrapUpStatTasksLabel">Aufgaben erledigt</string>
-    <string name="wrapUpUsingSince">Nutzt Timety seit %1$s</string>
     <string name="tagFilterNoMatch">Nichts passt zu diesen Tags</string>
     <string name="tagNameTaken">Ein Tag mit diesem Namen existiert bereits</string>
     <string name="tagPickerChoose">Tags auswählen</string>

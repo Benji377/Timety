@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,14 +67,15 @@ class SettingsNavigationTest {
 
     @Test
     fun landingPage_listsAndOpensEveryPage() {
-        openSettingsFromProfile()
+        openSettingsTab()
 
         SettingsPage.entries.forEach { page ->
             compose.onNodeWithText(str(page.summaryRes)).assertIsDisplayed()
         }
 
         SettingsPage.entries.forEach { page ->
-            compose.onNodeWithText(str(page.titleRes)).performClick()
+            // By summary: the Focus and Tasks titles also label bottom tabs.
+            compose.onNodeWithText(str(page.summaryRes)).performClick()
             compose.waitForIdle()
             // The summary only exists on the landing page, so its absence proves we navigated.
             assertTrue(
@@ -90,7 +90,7 @@ class SettingsNavigationTest {
 
     @Test
     fun greetingSwitch_onGeneralPage_persists() {
-        openSettingsFromProfile()
+        openSettingsTab()
         compose.onNodeWithText(str(SettingsPage.GENERAL.titleRes)).performClick()
         compose.waitForIdle()
 
@@ -137,10 +137,8 @@ class SettingsNavigationTest {
         )
     }
 
-    private fun openSettingsFromProfile() {
-        compose.onNodeWithText(str(R.string.navigationProfile)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription(str(R.string.settingsTitle)).performClick()
+    private fun openSettingsTab() {
+        compose.onNodeWithText(str(R.string.settingsTitle)).performClick()
         compose.waitForIdle()
     }
 

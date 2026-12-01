@@ -153,18 +153,13 @@ class ScreenshotTest {
         takeScreenshot("10_habit_detail_screen")
         pressBack()
 
-        // 5. Profile tab
-        composeTestRule.onNodeWithText(str(R.string.navigationProfile)).performClick()
-        composeTestRule.waitForIdle()
-        takeScreenshot("05_profile_screen")
-
-        // Settings landing page (gear icon in the Profile app bar)
-        composeTestRule.onNodeWithContentDescription(str(R.string.settingsTitle)).performClick()
+        // 5. Settings tab
+        composeTestRule.onNodeWithText(str(R.string.settingsTitle)).performClick()
         composeTestRule.waitForIdle()
         takeScreenshot("11_settings_screen")
 
         // Focus settings, the busiest subpage
-        composeTestRule.onNodeWithText(str(SettingsPage.FOCUS.titleRes)).performClick()
+        composeTestRule.onNodeWithText(str(SettingsPage.FOCUS.summaryRes)).performClick()
         composeTestRule.waitForIdle()
         takeScreenshot("12_settings_focus_screen")
 

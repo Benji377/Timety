@@ -46,7 +46,6 @@
     <string name="navigationFocus">Focus</string>
     <string name="navigationHabits">Habits</string>
     <string name="navigationHome">Home</string>
-    <string name="navigationProfile">Profile</string>
     <string name="navigationTasks">Tasks</string>
     <string name="greetingAfternoon">Good afternoon %1$s!</string>
     <string name="greetingAfternoonMotivation">Keep up the great work! You\'ve got this</string>
@@ -607,14 +606,9 @@
     <string name="settingsTitle">Settings</string>
     <string name="shortcutNewTask">New Task</string>
     <string name="shortcutStartFocus">Start Focus</string>
+    <string name="settingsLabelName">Name</string>
     <string name="userEditNameHint">Enter your name</string>
     <string name="userEditNameTitle">Edit Name</string>
-    <string name="userErrorGenerateImage">Failed to generate wrap-up image.</string>
-    <string name="userProfileTitle">Profile</string>
-    <string name="userShareSubject">My Timety Wrap-Up</string>
-    <string name="userShareText">Master your time with Timety!</string>
-    <string name="userTooltipEditAvatar">Edit Avatar</string>
-    <string name="userTooltipShareWrapUp">Share Wrap-up</string>
     <string name="backupActionSaveDevice">Save to Device</string>
     <string name="backupActionSaveDeviceSubtitle">Choose a local folder</string>
     <string name="backupActionShareCloud">Share / Upload to Cloud</string>
@@ -673,13 +667,6 @@
     <string name="notificationQuote1">Conquer your day!</string>
     <string name="notificationQuote2">Small steps lead to big results. Keep going!</string>
     <string name="notificationQuote3">What\'s on the agenda today? Let\'s make it happen.</string>
-    <string name="wrapUpFooter">Master your time with Timety</string>
-    <string name="wrapUpHeaderEyebrow">TIMETY WRAP-UP</string>
-    <string name="wrapUpHeaderTitle">%1$s\'s Stats</string>
-    <string name="wrapUpStatFocusLabel">Minutes Focused</string>
-    <string name="wrapUpStatHabitsLabel">Habits Built</string>
-    <string name="wrapUpStatTasksLabel">Tasks Completed</string>
-    <string name="wrapUpUsingSince">Using Timety since %1$s</string>
     <string name="tagFilterNoMatch">Nothing matches these tags</string>
     <string name="tagNameTaken">A tag with this name already exists</string>
     <string name="tagPickerChoose">Choose tags</string>

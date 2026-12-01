@@ -19,6 +19,7 @@ import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,7 @@ import java.time.LocalDate
  * Rates today from the profile's prompt card, then removes the rating again from the calendar,
  * checking the stored rating and the card at each step.
  */
+@Ignore("The profile is gone; rewritten for the Mood page in Group 4 of #273")
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w412dp-h915dp-xxhdpi")
 class MoodCalendarTest {
@@ -53,7 +55,7 @@ class MoodCalendarTest {
         // A midnight checkup makes the prompt card show at any time of day.
         runBlocking { container.settingsRepository.saveEndOfDayCheckupTime("00:00") }
         compose.dismissExactAlarmPrompt()
-        compose.onNodeWithText(str(R.string.navigationProfile)).performClick()
+        compose.onNodeWithText(str(R.string.settingsTitle)).performClick()
         compose.waitForIdle()
     }
 

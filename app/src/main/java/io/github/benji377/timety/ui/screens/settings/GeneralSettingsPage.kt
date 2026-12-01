@@ -106,7 +106,7 @@ internal fun GeneralSettings(
     }
 
     NavSettingsItem(
-        title = "Name",
+        title = stringResource(R.string.settingsLabelName),
         subtitle = userProfile?.name.orEmpty(),
         icon = AppIcons.Person,
         iconTint = UserColor,

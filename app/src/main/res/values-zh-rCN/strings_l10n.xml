@@ -46,7 +46,6 @@
     <string name="navigationFocus">专注</string>
     <string name="navigationHabits">习惯</string>
     <string name="navigationHome">主页</string>
-    <string name="navigationProfile">个人信息</string>
     <string name="navigationTasks">任务</string>
     <string name="greetingAfternoon">午安 %1$s！</string>
     <string name="greetingAfternoonMotivation">为者常成！行者常至</string>
@@ -591,12 +590,6 @@
     <string name="shortcutStartFocus">开始专注</string>
     <string name="userEditNameHint">输入您的姓名</string>
     <string name="userEditNameTitle">编辑姓名</string>
-    <string name="userErrorGenerateImage">生成总结图片失败。</string>
-    <string name="userProfileTitle">个人资料</string>
-    <string name="userShareSubject">我的 Timety 周总结</string>
-    <string name="userShareText">用 Timety 掌控您的时间！</string>
-    <string name="userTooltipEditAvatar">编辑头像</string>
-    <string name="userTooltipShareWrapUp">分享总结</string>
     <string name="backupActionSaveDevice">保存到设备</string>
     <string name="backupActionSaveDeviceSubtitle">选择本地文件夹</string>
     <string name="backupActionShareCloud">分享 / 上传到云端</string>
@@ -654,13 +647,6 @@
     <string name="notificationQuote1">征服你的一天！</string>
     <string name="notificationQuote2">积跬步以至千里。继续前行！</string>
     <string name="notificationQuote3">今日有何安排？让我们行动起来。</string>
-    <string name="wrapUpFooter">用 Timety 掌控您的时间</string>
-    <string name="wrapUpHeaderEyebrow">TIMETY 周总结</string>
-    <string name="wrapUpHeaderTitle">%1$s 的数据统计</string>
-    <string name="wrapUpStatFocusLabel">专注分钟数</string>
-    <string name="wrapUpStatHabitsLabel">习惯完成数</string>
-    <string name="wrapUpStatTasksLabel">完成任务数</string>
-    <string name="wrapUpUsingSince">自 %1$s 起使用 Timety</string>
     <string name="tagFilterNoMatch">没有符合这些标签的内容</string>
     <string name="tagNameTaken">已存在同名标签</string>
     <string name="tagPickerChoose">选择标签</string>
