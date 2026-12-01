@@ -102,7 +102,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val STORED_INTERRUPTION_FILTER = intPreferencesKey("storedInterruptionFilter")
 
         // Not a user-facing setting: whether the per-weekday habit alarms of older versions were
-        // cancelled on this device. Not backed up; a restore just runs the cleanup once more.
+        // cancelled on this device. Not backed up, and a restore keeps it.
         val LEGACY_HABIT_ALARMS_CLEARED = booleanPreferencesKey("legacyHabitAlarmsCleared")
 
         private val RESTORABLE_BOOLEAN_KEYS = listOf(
@@ -335,26 +335,22 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[LEGACY_HABIT_ALARMS_CLEARED] = true }
     }
 
-    suspend fun exportAll(): Map<String, Any?> {
-        val prefs = dataStore.data.first()
-        // Device state, not user settings: a restored STORED_INTERRUPTION_FILTER would be stale
-        // and nothing would ever restore it.
-        val deviceStateKeys = setOf(STORED_INTERRUPTION_FILTER.name, LEGACY_HABIT_ALARMS_CLEARED.name)
-        return prefs.asMap()
-            .filterKeys { it.name !in deviceStateKeys }
+    /** The user settings. Device state (like the stored interruption filter) is not among them. */
+    suspend fun exportAll(): Map<String, Any> {
+        val restorable = restorableKeys()
+        return dataStore.data.first().asMap()
+            .filterKeys { it in restorable }
             .mapKeys { it.key.name }
     }
 
     /**
      * Replaces every user setting with [map]'s values. Unknown keys and values of the wrong type are
-     * dropped, so a hand-edited backup can't store a value the app later fails to read. The stored
-     * interruption filter is kept: it belongs to a focus session that may still be running.
+     * dropped, so a hand-edited backup can't store a value the app later fails to read. Device state
+     * is kept: it belongs to this phone, and the filter to a focus session that may still be running.
      */
     suspend fun restoreAll(map: Map<String, Any?>) {
         dataStore.edit { prefs ->
-            val storedFilter = prefs[STORED_INTERRUPTION_FILTER]
-            prefs.clear()
-            storedFilter?.let { prefs[STORED_INTERRUPTION_FILTER] = it }
+            restorableKeys().forEach { prefs.remove(it) }
             restorableBooleanKeys().forEach { key -> (map[key.name] as? Boolean)?.let { prefs[key] = it } }
             RESTORABLE_INT_KEYS.forEach { key -> (map[key.name] as? Int)?.let { prefs[key] = it } }
             RESTORABLE_STRING_KEYS.forEach { key -> (map[key.name] as? String)?.let { prefs[key] = it } }
@@ -363,4 +359,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     private fun restorableBooleanKeys(): List<Preferences.Key<Boolean>> =
         RESTORABLE_BOOLEAN_KEYS + AccordionKey.entries.map { booleanPreferencesKey(it.storageKey) }
+
+    private fun restorableKeys(): Set<Preferences.Key<*>> =
+        (restorableBooleanKeys() + RESTORABLE_INT_KEYS + RESTORABLE_STRING_KEYS).toSet()
 }

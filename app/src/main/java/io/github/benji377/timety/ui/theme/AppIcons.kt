@@ -16,9 +16,6 @@ import io.github.benji377.timety.R
  * ImageVector.vectorResource.
  */
 object AppIcons {
-    val AccessibilityNew: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_accessibility_new)
-
     val Add: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_add)
 
@@ -58,38 +55,20 @@ object AppIcons {
     val ArrowUpward: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_arrow_upward)
 
-    val AutoStoriesFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_auto_stories_filled)
-
     val BarChart: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_bar_chart)
 
     val BatteryAlertFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_battery_alert_filled)
 
-    val Brush: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_brush)
-
-    val BrushFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_brush_filled)
-
     val BugReport: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_bug_report)
-
-    val Build: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_build)
 
     val CalendarTodayFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_calendar_today_filled)
 
-    val CallFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_call_filled)
-
     val CenterFocusStrongFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_center_focus_strong_filled)
-
-    val ChatFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_chat_filled)
 
     val Check: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_check)
@@ -112,9 +91,6 @@ object AppIcons {
     val CircleFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_circle_filled)
 
-    val CleaningServicesFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_cleaning_services_filled)
-
     val Close: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_close)
 
@@ -126,9 +102,6 @@ object AppIcons {
 
     val Code: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_code)
-
-    val Coffee: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_coffee)
 
     val CoffeeFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_coffee_filled)
@@ -145,9 +118,6 @@ object AppIcons {
     val DeleteFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_delete_filled)
 
-    val DirectionsRun: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_directions_run)
-
     val DoNotDisturbOnFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_do_not_disturb_on_filled)
 
@@ -162,9 +132,6 @@ object AppIcons {
 
     val EditFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_edit_filled)
-
-    val EditNote: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_edit_note)
 
     val EmojiFoodBeverageFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_emoji_food_beverage_filled)
@@ -190,14 +157,8 @@ object AppIcons {
     val FastForwardFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_fast_forward_filled)
 
-    val Favorite: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_favorite)
-
     val FavoriteFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_favorite_filled)
-
-    val FitnessCenter: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_fitness_center)
 
     val Flag: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_flag)
@@ -205,20 +166,8 @@ object AppIcons {
     val FlagFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_flag_filled)
 
-    val GroupFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_group_filled)
-
-    val GroupsFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_groups_filled)
-
     val History: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_history)
-
-    val Home: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_home)
-
-    val HomeFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_home_filled)
 
     val HourglassBottom: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_hourglass_bottom)
@@ -247,20 +196,8 @@ object AppIcons {
     val LayersFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_layers_filled)
 
-    val LibraryBooksFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_library_books_filled)
-
-    val LightbulbFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_lightbulb_filled)
-
     val LinearScale: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_linear_scale)
-
-    val LocalCafeFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_local_cafe_filled)
-
-    val LocalDining: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_local_dining)
 
     val LocationOn: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_location_on)
@@ -274,9 +211,6 @@ object AppIcons {
     val LockFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_lock_filled)
 
-    val LunchDiningFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_lunch_dining_filled)
-
     val Map: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_map)
 
@@ -288,9 +222,6 @@ object AppIcons {
 
     val MoreTime: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_more_time)
-
-    val MusicNote: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_music_note)
 
     val NightlightFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_nightlight_filled)
@@ -316,9 +247,6 @@ object AppIcons {
     val PauseFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_pause_filled)
 
-    val PendingActions: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_pending_actions)
-
     val Person: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_person)
 
@@ -327,9 +255,6 @@ object AppIcons {
 
     val PlayArrowFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_play_arrow_filled)
-
-    val PsychologyFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_psychology_filled)
 
     val PushPin: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_push_pin)
@@ -343,17 +268,11 @@ object AppIcons {
     val RestartAlt: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_restart_alt)
 
-    val Restaurant: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_restaurant)
-
     val SaveFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_save_filled)
 
     val Schedule: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_schedule)
-
-    val SchoolFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_school_filled)
 
     val Search: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_search)
@@ -361,17 +280,11 @@ object AppIcons {
     val Security: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_security)
 
-    val SelfImprovement: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_self_improvement)
-
     val Sell: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_sell)
 
     val SentimentNeutral: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_sentiment_neutral)
-
-    val SentimentSatisfied: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_sentiment_satisfied)
 
     val SentimentVeryDissatisfied: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_sentiment_very_dissatisfied)
@@ -379,23 +292,8 @@ object AppIcons {
     val SentimentVerySatisfied: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_sentiment_very_satisfied)
 
-    val SettingsBackupRestore: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_settings_backup_restore)
-
     val Sort: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_sort)
-
-    val SpaFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_spa_filled)
-
-    val SportsBasketballFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_sports_basketball_filled)
-
-    val SportsGymnastics: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_sports_gymnastics)
-
-    val SportsSoccer: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_sports_soccer)
 
     val StarsFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_stars_filled)
@@ -412,14 +310,8 @@ object AppIcons {
     val Sync: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_sync)
 
-    val Task: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_task)
-
     val TaskAlt: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_task_alt)
-
-    val TaskFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_task_filled)
 
     val Timer: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_timer)
@@ -433,14 +325,8 @@ object AppIcons {
     val TrackChanges: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_track_changes)
 
-    val Tune: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_tune)
-
     val UploadFile: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_upload_file)
-
-    val VideocamFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_videocam_filled)
 
     val Visibility: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_visibility)
@@ -451,15 +337,9 @@ object AppIcons {
     val Warning: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_warning)
 
-    val WaterDropFilled: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_water_drop_filled)
-
     val WavingHand: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_waving_hand)
 
     val WbSunny: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_wb_sunny)
-
-    val Wc: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_wc)
 }

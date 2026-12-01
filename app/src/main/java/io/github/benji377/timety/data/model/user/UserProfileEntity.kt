@@ -9,4 +9,8 @@ data class UserProfileEntity(
     @PrimaryKey
     val id: Int = 1, // Singleton profile.
     val name: String,
-)
+) {
+    companion object {
+        const val DEFAULT_NAME = "Bobert"
+    }
+}

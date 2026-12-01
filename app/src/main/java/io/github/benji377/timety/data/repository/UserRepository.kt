@@ -16,7 +16,7 @@ class UserRepository(
     suspend fun initializeIfNeeded() = withContext(Dispatchers.IO) {
         val current = userDao.getUserProfileSynchronous()
         if (current == null) {
-            userDao.insertUserProfile(UserProfileEntity(name = "Bobert"))
+            userDao.insertUserProfile(UserProfileEntity(name = UserProfileEntity.DEFAULT_NAME))
         }
     }
 

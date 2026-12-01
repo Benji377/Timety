@@ -5,11 +5,8 @@ import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import org.json.JSONObject
 import java.time.Instant
-import java.util.UUID
 
 // Backup JSON for the user profile and mood check-ins.
-
-private const val DEFAULT_NAME = "Bobert"
 
 internal fun UserProfileEntity.toBackupJson(): JSONObject = JSONObject().apply {
     put("name", name)
@@ -17,7 +14,7 @@ internal fun UserProfileEntity.toBackupJson(): JSONObject = JSONObject().apply {
 
 /** A fresh default profile when the backup has none. */
 internal fun profileFromBackup(json: JSONObject?): UserProfileEntity =
-    UserProfileEntity(name = json?.stringOrNull("name") ?: DEFAULT_NAME)
+    UserProfileEntity(name = json?.stringOrNull("name") ?: UserProfileEntity.DEFAULT_NAME)
 
 internal fun MoodCheckInEntity.toBackupJson(): JSONObject = JSONObject().apply {
     put("id", id)
@@ -42,7 +39,7 @@ private fun moodCheckInFromBackup(json: JSONObject): MoodCheckInEntity? {
     val dayKey = json.stringOrNull("dayKey") ?: return null
     val rating = DayRating.fromValue(json.optInt("rating")) ?: return null
     return MoodCheckInEntity(
-        id = json.stringOrNull("id") ?: UUID.randomUUID().toString(),
+        id = json.stringOrNull("id") ?: newId(),
         dayKey = dayKey,
         rating = rating.value,
         createdAt = json.instantOrNull("createdAt") ?: Instant.now(),

@@ -170,7 +170,7 @@ class BackupService(
             put("buildNumber", PackageInfoCompat.getLongVersionCode(packageInfo).toString())
             put("exportedAt", Instant.now().toString())
             put("preferences", JSONObject().apply {
-                settingsRepository.exportAll().forEach { (key, value) -> if (value != null) put(key, value) }
+                settingsRepository.exportAll().forEach { (key, value) -> put(key, value) }
             })
             put("userProfile", userDao.getUserProfileSynchronous()?.toBackupJson() ?: JSONObject.NULL)
             put("tags", JSONArray(tagDao.getAllTags().first().map { it.toBackupJson() }))

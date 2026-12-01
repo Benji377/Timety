@@ -33,6 +33,7 @@ import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.UserProfileEntity
+import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.services.FocusTimerManager
 import io.github.benji377.timety.testutil.TestAppContainer
 import kotlinx.coroutines.Dispatchers
@@ -252,6 +253,7 @@ class BackupRoundTripTest {
     fun export_leavesOutDeviceState() = runBlocking {
         source.settingsRepository.saveStoredInterruptionFilter(2)
         source.settingsRepository.saveLegacyHabitAlarmsCleared()
+        source.settingsRepository.saveExactAlarmPromptDeclined(true)
         source.settingsRepository.saveShowHomeGreeting(false)
 
         val exported = source.settingsRepository.exportAll()
@@ -259,6 +261,24 @@ class BackupRoundTripTest {
         assertEquals(false, exported["showHomeGreeting"])
         assertTrue("storedInterruptionFilter" !in exported)
         assertTrue("legacyHabitAlarmsCleared" !in exported)
+        assertTrue("exactAlarmPromptDeclined" !in exported)
+    }
+
+    @Test
+    fun restore_replacesTheSettingsButKeepsDeviceState() = runBlocking {
+        val settings = source.settingsRepository
+        settings.saveStoredInterruptionFilter(2)
+        settings.saveExactAlarmPromptDeclined(true)
+        settings.saveShowHomeGreeting(false)
+        settings.saveAccordionExpanded(AccordionKey.TASKS_DONE, true)
+
+        settings.restoreAll(mapOf("maxNodeMins" to 90, "exactAlarmPromptDeclined" to false))
+
+        assertEquals("not in the backup, so back to its default", true, settings.showHomeGreetingFlow.first())
+        assertEquals(false, settings.accordionExpandedFlow(AccordionKey.TASKS_DONE).first())
+        assertEquals(90, settings.maxNodeMinsFlow.first())
+        assertEquals(2, settings.storedInterruptionFilterFlow.first())
+        assertTrue("\"Don't ask again\" belongs to this phone", settings.exactAlarmPromptDeclinedFlow.first())
     }
 
     @Test
