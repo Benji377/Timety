@@ -23,7 +23,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,14 +46,18 @@ import io.github.benji377.timety.ui.screens.stats.focusPeakValue
 import io.github.benji377.timety.ui.screens.stats.isBehind
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
+import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
+import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.GoalViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
+import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
@@ -62,6 +68,7 @@ import io.github.benji377.timety.util.stats.FocusPatterns
 import io.github.benji377.timety.util.stats.FocusPeriodStats
 import io.github.benji377.timety.util.stats.FocusSessionDayStats
 import io.github.benji377.timety.util.stats.GoalPace
+import io.github.benji377.timety.util.stats.MoodStats
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
 import io.github.benji377.timety.util.stats.TaskTiming
@@ -86,6 +93,7 @@ fun StatisticsScreen(
     settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
     habitViewModel: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
     goalViewModel: GoalViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    moodViewModel: MoodViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val tasks by taskViewModel.allTasks.collectAsState()
     val recurring by recurringViewModel.allRecurringTasks.collectAsState()
@@ -93,6 +101,8 @@ fun StatisticsScreen(
     val sessions by focusViewModel.allSessions.collectAsState()
     val habits by habitViewModel.habitsWithCompletions.collectAsState()
     val goals by goalViewModel.goalsWithEntries.collectAsState()
+    val showMood by moodViewModel.enabled.collectAsState()
+    val loadedMoods by moodViewModel.percentByDay.collectAsState()
     val zone = remember { ZoneId.systemDefault() }
     val today by rememberToday()
 
@@ -116,6 +126,7 @@ fun StatisticsScreen(
         (0L until DAYS_PER_WEEK).map { weekStart.plusDays(it) }.filterNot { it.isAfter(today) }
     }
     val week = weekStart..ReportPeriod.WEEK.endOf(weekStart)
+    val moodPercents = loadedMoods.orEmpty()
 
     val habitRate = remember(habits, week, today) { HabitRates.total(habits, week, today, zone) }
     val checkInsPerDay = remember(habits) {
@@ -250,6 +261,22 @@ fun StatisticsScreen(
                         onClick = { onOpenPage(StatsPage.GOALS) },
                     )
                     HorizontalDivider()
+                    if (showMood) {
+                        OverviewRow(
+                            title = stringResource(StatsPage.MOOD.titleRes),
+                            summary = moodSummary(
+                                average = MoodStats.average(weekDays.mapNotNull { moodPercents[it] }),
+                                previous = MoodStats.average(
+                                    moodPercents.filterKeys {
+                                        it in ReportPeriod.WEEK.comparisonRange(weekStart, today)
+                                    }.values
+                                ),
+                            ),
+                            onClick = { onOpenPage(StatsPage.MOOD) },
+                            moodSparkline = weekDays.map { moodPercents[it] },
+                        )
+                        HorizontalDivider()
+                    }
                     OverviewRow(
                         title = stringResource(StatsPage.PATTERNS.titleRes),
                         summary = focusPeak?.let {
@@ -284,12 +311,22 @@ private fun tasksSummary(done: Int, dueDatePercent: Int?): String {
 }
 
 @Composable
+@ReadOnlyComposable
+private fun moodSummary(average: Int?, previous: Int?): String = when {
+    average == null -> stringResource(R.string.statsRowMoodNone)
+    previous == null || previous == average -> stringResource(R.string.statsRowMood, average)
+    average > previous -> stringResource(R.string.statsRowMoodUp, average, previous)
+    else -> stringResource(R.string.statsRowMoodDown, average, previous)
+}
+
+@Composable
 private fun OverviewRow(
     title: String,
     onClick: () -> Unit,
     summary: String? = null,
     sparkline: List<Int>? = null,
     sparklineColor: Color = Color.Unspecified,
+    moodSparkline: List<Int?>? = null,
 ) {
     StatsNavRow(onClick) {
         Column(modifier = Modifier.weight(1f)) {
@@ -307,7 +344,56 @@ private fun OverviewRow(
             Spacer(Modifier.width(AppTheme.spaceMedium))
             Sparkline(sparkline, sparklineColor)
         }
+        if (moodSparkline != null) {
+            Spacer(Modifier.width(AppTheme.spaceMedium))
+            MoodSparkline(moodSparkline)
+        }
         Spacer(Modifier.width(AppTheme.spaceSmall))
+    }
+}
+
+/**
+ * This week's day moods on a fixed 0-100 scale, coloured by height (red low, green high).
+ * Unrated days between two rated ones are bridged by a grey dotted line; a week without any
+ * check-in is a grey dotted line at 50, the OK baseline.
+ */
+@Composable
+private fun MoodSparkline(values: List<Int?>) {
+    val missingColor = MaterialTheme.colorScheme.outline
+    Canvas(modifier = Modifier.size(width = 56.dp, height = 24.dp)) {
+        val stroke = 2.dp.toPx()
+        val dotted = PathEffect.dashPathEffect(floatArrayOf(stroke, stroke * 1.5f))
+        val brush = Brush.verticalGradient(
+            listOf(SuccessColor, WarningColor, ErrorColor),
+            startY = stroke,
+            endY = size.height - stroke,
+        )
+        fun point(index: Int, percent: Int) = Offset(
+            index.toFloat() / (DAYS_PER_WEEK - 1) * size.width,
+            size.height - stroke - percent / 100f * (size.height - 2 * stroke),
+        )
+        val rated = values.withIndex().mapNotNull { (i, v) -> v?.let { i to point(i, it) } }
+        if (rated.isEmpty()) {
+            val y = point(0, 50).y
+            drawLine(
+                missingColor,
+                Offset(0f, y),
+                Offset(size.width, y),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+                pathEffect = dotted,
+            )
+            return@Canvas
+        }
+        rated.zipWithNext { (fromIndex, from), (toIndex, to) ->
+            if (toIndex - fromIndex == 1) {
+                drawLine(brush, from, to, strokeWidth = stroke, cap = StrokeCap.Round)
+            } else {
+                drawLine(missingColor, from, to, strokeWidth = stroke, cap = StrokeCap.Round, pathEffect = dotted)
+            }
+        }
+        // A single rated day still shows as a dot.
+        if (rated.size == 1) drawCircle(brush, radius = stroke, center = rated.single().second)
     }
 }
 

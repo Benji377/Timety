@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,9 +16,12 @@ import io.github.benji377.timety.MainActivity
 import io.github.benji377.timety.R
 import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.focus.DailyFocusTarget
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.testutil.dismissExactAlarmPrompt
 import io.github.benji377.timety.ui.screens.settings.SettingsPage
+import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.reminder.MoodSchedule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -30,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.LocalTime
 
 /**
  * Walks the split settings screen: the landing page lists every [SettingsPage], each page opens
@@ -63,19 +66,21 @@ class SettingsNavigationTest {
         runBlocking {
             settings.saveShowHomeGreeting(true)
             settings.saveDailyGoalMins(DailyFocusTarget.DEFAULT_MINUTES)
+            resetMood()
         }
     }
 
     @Test
     fun landingPage_listsAndOpensEveryPage() {
-        openSettingsFromProfile()
+        openSettingsTab()
 
         SettingsPage.entries.forEach { page ->
             compose.onNodeWithText(str(page.summaryRes)).assertIsDisplayed()
         }
 
         SettingsPage.entries.forEach { page ->
-            compose.onNodeWithText(str(page.titleRes)).performClick()
+            // By summary: the Focus and Tasks titles also label bottom tabs.
+            compose.onNodeWithText(str(page.summaryRes)).performClick()
             compose.waitForIdle()
             // The summary only exists on the landing page, so its absence proves we navigated.
             assertTrue(
@@ -90,7 +95,7 @@ class SettingsNavigationTest {
 
     @Test
     fun greetingSwitch_onGeneralPage_persists() {
-        openSettingsFromProfile()
+        openSettingsTab()
         compose.onNodeWithText(str(SettingsPage.GENERAL.titleRes)).performClick()
         compose.waitForIdle()
 
@@ -116,6 +121,56 @@ class SettingsNavigationTest {
     }
 
     @Test
+    fun moodPage_editsTimesAndWeekdays_butKeepsTheLastOfEach() {
+        openSettingsTab()
+        compose.onNodeWithText(str(SettingsPage.MOOD.summaryRes)).performClick()
+        compose.waitForIdle()
+        awaitText(str(R.string.settingsMoodEndOfDay))
+        compose.onNodeWithText(str(R.string.settingsMoodEndOfDay)).performClick()
+        compose.onNodeWithText(str(R.string.settingsMoodSetTimes)).performClick()
+
+        val use24HourFormat = runBlocking { settings.use24HourFormatFlow.first() }
+        val labels = listOf(9, 13, 17).map { AppDateFormatUtils.formatTime(LocalTime.of(it, 0), use24HourFormat) }
+        awaitText(labels.last())
+        compose.onNodeWithText(labels[0]).performClick()
+        compose.onNodeWithText(labels[1]).performClick()
+        assertTrue(awaitTrue { mood().times == listOf(LocalTime.of(17, 0)) })
+
+        runBlocking {
+            settings.removeMoodTime(17 * 60)
+            (1..7).forEach { settings.toggleMoodWeekday(it) }
+        }
+        assertEquals("the last time stays", listOf(LocalTime.of(17, 0)), mood().times)
+        assertEquals("the last weekday stays", setOf(7), mood().weekdays)
+    }
+
+    @Test
+    fun moodTimes_areSortedDistinct_andLimited() = runBlocking {
+        (0 until MoodSchedule.MAX_TIMES + 2).forEach { settings.addMoodTime(it) }
+        settings.addMoodTime(9 * 60)
+        val times = mood().times
+        assertEquals(MoodSchedule.MAX_TIMES, times.size)
+        assertEquals(times.distinct().sorted(), times)
+    }
+
+    private fun mood(): MoodSchedule = runBlocking { settings.moodScheduleFlow.first() }
+
+    private fun awaitText(text: String) = compose.waitUntil(timeoutMillis = 5_000) {
+        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** The default set times on every weekday, asked once a day. */
+    private suspend fun resetMood() {
+        settings.saveMoodFrequency(MoodFrequency.END_OF_DAY)
+        MoodSchedule.DEFAULT_TIMES.forEach { settings.addMoodTime(it) }
+        val defaults = MoodSchedule.DEFAULT_TIMES
+        mood().times.map { it.hour * 60 + it.minute }.filter { it !in defaults }
+            .forEach { settings.removeMoodTime(it) }
+        defaults.forEach { settings.addMoodTime(it) }
+        ((1..7).toSet() - mood().weekdays).forEach { settings.toggleMoodWeekday(it) }
+    }
+
+    @Test
     fun focusGoalBadge_opensFocusSettingsPage_andBackReturnsToFocus() {
         compose.onNodeWithText(str(R.string.navigationFocus)).performClick()
         compose.waitForIdle()
@@ -137,10 +192,8 @@ class SettingsNavigationTest {
         )
     }
 
-    private fun openSettingsFromProfile() {
-        compose.onNodeWithText(str(R.string.navigationProfile)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription(str(R.string.settingsTitle)).performClick()
+    private fun openSettingsTab() {
+        compose.onNodeWithText(str(R.string.settingsTitle)).performClick()
         compose.waitForIdle()
     }
 

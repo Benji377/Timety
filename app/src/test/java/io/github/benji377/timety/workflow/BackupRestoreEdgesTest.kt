@@ -3,10 +3,13 @@ package io.github.benji377.timety.workflow
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.benji377.timety.data.model.user.DayRating
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.services.BackupService
 import io.github.benji377.timety.testutil.TestAppContainer
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,10 +19,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 import java.time.Instant
 
-/** Restore paths around the data step: what happens after it commits, and the avatar file. */
+/** Restore paths around the data step: what happens after it commits, and data from older backups. */
 @RunWith(AndroidJUnit4::class)
 class BackupRestoreEdgesTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -59,22 +61,38 @@ class BackupRestoreEdgesTest {
     }
 
     @Test
-    fun aStaleAvatarPath_keepsThisDevicesAvatar() = runBlocking(Dispatchers.IO) {
-        val avatar = File(context.filesDir, "profile/avatar_test.img").apply {
-            parentFile?.mkdirs()
-            writeBytes(byteArrayOf(1, 2, 3))
-        }
-        try {
-            container.database.userDao().insertUserProfile(
-                UserProfileEntity(name = "Me", profileImagePath = avatar.absolutePath, accountCreated = Instant.EPOCH)
-            )
-            val result = container.backupService.importFromJson(backup("/data/gone/avatar_old.img"))
-            assertTrue(result.isSuccess)
-            val profile = container.database.userDao().getUserProfileSynchronous()
-            assertEquals("Restored", profile?.name)
-            assertEquals(avatar.absolutePath, profile?.profileImagePath)
-        } finally {
-            avatar.delete()
-        }
+    fun anOldBackup_restoresTheNameAndIgnoresTheAvatar() = runBlocking {
+        container.backupService.importFromJson(backup("/data/gone/avatar_old.img")).getOrThrow()
+        assertEquals(UserProfileEntity(name = "Restored"), container.userRepository.userProfile.first())
+    }
+
+    @Test
+    fun oldDayRatings_becomeOneCheckInPerDay_andReplaceWhatWasThere() = runBlocking {
+        container.moodCheckInRepository.log(
+            MoodCheckInEntity(dayKey = "2026-09-09", rating = DayRating.OK.value, createdAt = Instant.EPOCH),
+            MoodFrequency.END_OF_DAY,
+        )
+        val json = backup(profileImagePath = null).put("dayRatings", JSONArray().apply {
+            put(dayRating("2026-08-11", 3))
+            put(dayRating("2026-08-12", 2))
+            put(dayRating("2026-08-12", 1)) // A repeated day: the last rating wins.
+            put(dayRating("2026-08-13", 9)) // Outside the scale.
+        })
+
+        container.backupService.importFromJson(json).getOrThrow()
+
+        val restored = container.moodCheckInRepository.allCheckIns.first()
+        assertEquals(
+            listOf("2026-08-11" to 3, "2026-08-12" to 1),
+            restored.map { it.dayKey to it.rating },
+        )
+        assertTrue(restored.all { it.createdAt == Instant.parse("2026-08-11T20:00:00Z") })
+        assertEquals("every check-in gets its own id", 2, restored.map { it.id }.toSet().size)
+    }
+
+    private fun dayRating(dayKey: String, rating: Int) = JSONObject().apply {
+        put("dayKey", dayKey)
+        put("rating", rating)
+        put("createdAt", "2026-08-11T20:00:00Z")
     }
 }

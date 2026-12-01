@@ -23,7 +23,6 @@
     <string name="commonLabelPrevious">Sebelumnya</string>
     <string name="commonLabelRemove">Cabut</string>
     <string name="commonLabelSave">Simpan</string>
-    <string name="commonLabelShare">Bagikan</string>
     <string name="commonLabelClose">Tutup</string>
     <string name="commonLabelUndo">Urungkan</string>
     <string name="commonLabelOpenSettings">Buka Pengaturan</string>
@@ -46,7 +45,6 @@
     <string name="navigationFocus">Fokus</string>
     <string name="navigationHabits">Kebiasaan</string>
     <string name="navigationHome">Beranda</string>
-    <string name="navigationProfile">Profil</string>
     <string name="navigationTasks">Tugas</string>
     <string name="greetingAfternoon">Selamat siang!, %1$s!</string>
     <string name="greetingAfternoonMotivation">Kerja bagus! Kamu pasti bisa</string>
@@ -591,12 +589,6 @@
     <string name="shortcutStartFocus">Mulai Fokus</string>
     <string name="userEditNameHint">Masukkan namamu</string>
     <string name="userEditNameTitle">Edit Nama</string>
-    <string name="userErrorGenerateImage">Gagal membuat gambar rangkuman.</string>
-    <string name="userProfileTitle">Profil</string>
-    <string name="userShareSubject">Rangkuman Timety-ku</string>
-    <string name="userShareText">Kuasai waktumu dengan Timety!</string>
-    <string name="userTooltipEditAvatar">Edit Avatar</string>
-    <string name="userTooltipShareWrapUp">Bagikan Rangkuman</string>
     <string name="backupActionSaveDevice">Simpan ke Perangkat</string>
     <string name="backupActionSaveDeviceSubtitle">Pilih folder lokal</string>
     <string name="backupActionShareCloud">Bagikan / Unggah ke Cloud</string>
@@ -616,12 +608,8 @@
     <string name="dayRatingBad">Buruk</string>
     <string name="dayRatingOk">Oke</string>
     <string name="dayRatingGreat">Hebat</string>
-    <string name="moodRateTodayTitle">Bagaimana harimu?</string>
-    <string name="moodRateTodayBody">Ketuk salah satu wajah untuk menambahkan hari ini ke kalender suasana hatimu.</string>
-    <string name="moodPickerTitle">Bagaimana %1$s?</string>
     <string name="moodDayNotRated">Belum dinilai</string>
     <string name="moodDistributionTitle">Suasana hati sepanjang waktu</string>
-    <string name="moodDistributionEmpty">Nilai satu hari untuk melihat ringkasan suasana hatimu.</string>
     <string name="notificationChannelFocusDesc">Notifikasi tetap untuk sesi fokus yang aktif</string>
     <string name="notificationChannelFocusName">Timer Fokus Aktif</string>
     <string name="notificationChannelHabitsDesc">Pengingat pada waktu tertentu untuk kebiasaanmu</string>
@@ -654,13 +642,6 @@
     <string name="notificationQuote1">Taklukkan harimu!</string>
     <string name="notificationQuote2">Langkah kecil membawa hasil besar. Terus maju!</string>
     <string name="notificationQuote3">Apa agendamu hari ini? Ayo wujudkan.</string>
-    <string name="wrapUpFooter">Kuasai waktumu dengan Timety</string>
-    <string name="wrapUpHeaderEyebrow">RANGKUMAN TIMETY</string>
-    <string name="wrapUpHeaderTitle">Statistik %1$s</string>
-    <string name="wrapUpStatFocusLabel">Menit Fokus</string>
-    <string name="wrapUpStatHabitsLabel">Kebiasaan Dibangun</string>
-    <string name="wrapUpStatTasksLabel">Tugas Selesai</string>
-    <string name="wrapUpUsingSince">Memakai Timety sejak %1$s</string>
     <string name="tagFilterNoMatch">Tidak ada yang cocok dengan tag ini</string>
     <string name="tagNameTaken">Tag dengan nama ini sudah ada</string>
     <string name="tagPickerChoose">Pilih tag</string>

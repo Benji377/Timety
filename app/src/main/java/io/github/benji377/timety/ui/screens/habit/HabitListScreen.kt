@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -230,149 +231,91 @@ fun HabitListScreen(
                         }
                     }
 
+                    // One accordion of the list; all three differ only in what they hold.
+                    @Composable
+                    fun HabitSection(
+                        title: String,
+                        color: Color,
+                        key: AccordionKey,
+                        expanded: Boolean,
+                        habits: List<HabitWithCompletions>,
+                    ) {
+                        ExpansionSection(
+                            title = "$title (${habits.size})",
+                            color = color,
+                            expanded = expanded,
+                            onExpandedChange = { settingsViewModel.setAccordionExpanded(key, it) },
+                        ) {
+                            GroupedHabitsSection(
+                                habits = habits,
+                                allHabitsForStacks = habitsWithCompletions,
+                                targetDate = today,
+                                isReorderMode = reorderMode,
+                                // Reorder mode shows the real order, pins aside.
+                                pinnedFirst = !reorderMode,
+                                unorderedStacks = unorderedStacks,
+                                onEditStack = { editingStack = it },
+                                onStandaloneReordered = { newOrder ->
+                                    viewModel.commitStandaloneReorder(newOrder.map { it.habit })
+                                },
+                                onStacksReordered = viewModel::commitStacksReorder,
+                                onStackReordered = { stackName, newOrder ->
+                                    viewModel.commitStackReorder(
+                                        stackName,
+                                        newOrder.map { it.habit })
+                                },
+                            ) { habit, isDone, isStacked, lock, isReorderMode ->
+                                HabitTileWrapper(
+                                    hwc = habit,
+                                    isDone = isDone,
+                                    isStacked = isStacked,
+                                    lock = lock,
+                                    isReorderMode = isReorderMode,
+                                    viewModel = viewModel,
+                                    use24HourFormat = use24HourFormat,
+                                    tags = habitTags[habit.habit.id].orEmpty(),
+                                    onNavigateToHabitDetail = onNavigateToHabitDetail,
+                                    onOpenHistory = { historySheetFor = habit },
+                                )
+                            }
+                        }
+                    }
+
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 80.dp)
                     ) {
                         if (dueToday.isNotEmpty()) {
                             item {
-                                ExpansionSection(
-                                    title = "${stringResource(R.string.commonTimeDueToday)} (${dueToday.size})",
+                                HabitSection(
+                                    title = stringResource(R.string.commonTimeDueToday),
                                     color = WarningColor,
+                                    key = AccordionKey.HABITS_DUE_TODAY,
                                     expanded = isDueTodayExpanded,
-                                    onExpandedChange = {
-                                        settingsViewModel.setAccordionExpanded(
-                                            AccordionKey.HABITS_DUE_TODAY, it
-                                        )
-                                    },
-                                ) {
-                                    GroupedHabitsSection(
-                                        habits = dueToday,
-                                        allHabitsForStacks = habitsWithCompletions,
-                                        targetDate = today,
-                                        isReorderMode = reorderMode,
-                                        // Reorder mode shows the real order, pins aside.
-                                        pinnedFirst = !reorderMode,
-                                        unorderedStacks = unorderedStacks,
-                                        onEditStack = { editingStack = it },
-                                        onStandaloneReordered = { newOrder ->
-                                            viewModel.commitStandaloneReorder(newOrder.map { it.habit })
-                                        },
-                                        onStacksReordered = viewModel::commitStacksReorder,
-                                        onStackReordered = { stackName, newOrder ->
-                                            viewModel.commitStackReorder(
-                                                stackName,
-                                                newOrder.map { it.habit })
-                                        },
-                                    ) { habit, isDone, isStacked, lock, isReorderMode ->
-                                        HabitTileWrapper(
-                                            hwc = habit,
-                                            isDone = isDone,
-                                            isStacked = isStacked,
-                                            lock = lock,
-                                            isReorderMode = isReorderMode,
-                                            viewModel = viewModel,
-                                            use24HourFormat = use24HourFormat,
-                                            tags = habitTags[habit.habit.id].orEmpty(),
-                                            onNavigateToHabitDetail = onNavigateToHabitDetail,
-                                            onOpenHistory = { historySheetFor = habit },
-                                        )
-                                    }
-                                }
+                                    habits = dueToday,
+                                )
                             }
                         }
                         if (upcoming.isNotEmpty()) {
                             item {
-                                ExpansionSection(
-                                    title = "${stringResource(R.string.commonTimeUpcoming)} (${upcoming.size})",
+                                HabitSection(
+                                    title = stringResource(R.string.commonTimeUpcoming),
                                     color = InfoColor,
+                                    key = AccordionKey.HABITS_UPCOMING,
                                     expanded = isUpcomingExpanded,
-                                    onExpandedChange = {
-                                        settingsViewModel.setAccordionExpanded(
-                                            AccordionKey.HABITS_UPCOMING, it
-                                        )
-                                    },
-                                ) {
-                                    GroupedHabitsSection(
-                                        habits = upcoming,
-                                        allHabitsForStacks = habitsWithCompletions,
-                                        targetDate = today,
-                                        isReorderMode = reorderMode,
-                                        // Reorder mode shows the real order, pins aside.
-                                        pinnedFirst = !reorderMode,
-                                        unorderedStacks = unorderedStacks,
-                                        onEditStack = { editingStack = it },
-                                        onStandaloneReordered = { newOrder ->
-                                            viewModel.commitStandaloneReorder(newOrder.map { it.habit })
-                                        },
-                                        onStacksReordered = viewModel::commitStacksReorder,
-                                        onStackReordered = { stackName, newOrder ->
-                                            viewModel.commitStackReorder(
-                                                stackName,
-                                                newOrder.map { it.habit })
-                                        },
-                                    ) { habit, isDone, isStacked, lock, isReorderMode ->
-                                        HabitTileWrapper(
-                                            hwc = habit,
-                                            isDone = isDone,
-                                            isStacked = isStacked,
-                                            lock = lock,
-                                            isReorderMode = isReorderMode,
-                                            viewModel = viewModel,
-                                            use24HourFormat = use24HourFormat,
-                                            tags = habitTags[habit.habit.id].orEmpty(),
-                                            onNavigateToHabitDetail = onNavigateToHabitDetail,
-                                            onOpenHistory = { historySheetFor = habit },
-                                        )
-                                    }
-                                }
+                                    habits = upcoming,
+                                )
                             }
                         }
                         if (done.isNotEmpty()) {
                             item {
-                                ExpansionSection(
-                                    title = "${stringResource(R.string.commonTimeDone)} (${done.size})",
+                                HabitSection(
+                                    title = stringResource(R.string.commonTimeDone),
                                     color = SuccessColor,
+                                    key = AccordionKey.HABITS_DONE,
                                     expanded = isDoneExpanded,
-                                    onExpandedChange = {
-                                        settingsViewModel.setAccordionExpanded(
-                                            AccordionKey.HABITS_DONE, it
-                                        )
-                                    },
-                                ) {
-                                    GroupedHabitsSection(
-                                        habits = done,
-                                        allHabitsForStacks = habitsWithCompletions,
-                                        targetDate = today,
-                                        isReorderMode = reorderMode,
-                                        // Reorder mode shows the real order, pins aside.
-                                        pinnedFirst = !reorderMode,
-                                        unorderedStacks = unorderedStacks,
-                                        onEditStack = { editingStack = it },
-                                        onStandaloneReordered = { newOrder ->
-                                            viewModel.commitStandaloneReorder(newOrder.map { it.habit })
-                                        },
-                                        onStacksReordered = viewModel::commitStacksReorder,
-                                        onStackReordered = { stackName, newOrder ->
-                                            viewModel.commitStackReorder(
-                                                stackName,
-                                                newOrder.map { it.habit })
-                                        },
-                                    ) { habit, isDone, isStacked, lock, isReorderMode ->
-                                        HabitTileWrapper(
-                                            hwc = habit,
-                                            isDone = isDone,
-                                            isStacked = isStacked,
-                                            lock = lock,
-                                            isReorderMode = isReorderMode,
-                                            viewModel = viewModel,
-                                            use24HourFormat = use24HourFormat,
-                                            tags = habitTags[habit.habit.id].orEmpty(),
-                                            onNavigateToHabitDetail = onNavigateToHabitDetail,
-                                            onOpenHistory = { historySheetFor = habit },
-                                        )
-                                    }
-                                }
+                                    habits = done,
+                                )
                             }
                         }
                     }

@@ -40,9 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.NeoCard
-import io.github.benji377.timety.ui.components.mood.MoodsBestFirst
-import io.github.benji377.timety.ui.components.mood.color
-import io.github.benji377.timety.ui.components.mood.labelRes
 import io.github.benji377.timety.ui.components.stats.BreakdownBar
 import io.github.benji377.timety.ui.components.stats.LegendLabel
 import io.github.benji377.timety.ui.components.stats.SectionHeader
@@ -55,9 +52,9 @@ import io.github.benji377.timety.ui.theme.UserColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
-import io.github.benji377.timety.ui.viewmodel.DayRatingViewModel
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
+import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
@@ -82,14 +79,16 @@ fun StatsPatternsScreen(
     taskViewModel: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
     recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
     habitViewModel: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
-    dayRatingViewModel: DayRatingViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    moodViewModel: MoodViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val sessions by focusViewModel.allSessions.collectAsState()
     val distractions by focusViewModel.allDistractions.collectAsState()
     val tasks by taskViewModel.allTasks.collectAsState()
     val recurring by recurringViewModel.allRecurringTasks.collectAsState()
     val habits by habitViewModel.habitsWithCompletions.collectAsState()
-    val ratings by dayRatingViewModel.ratingsByDay.collectAsState()
+    val showMood by moodViewModel.enabled.collectAsState()
+    val moodPercents by moodViewModel.percentByDay.collectAsState()
+    val moodCheckIns by moodViewModel.checkInsByDay.collectAsState()
     val today by rememberToday()
     val zone = remember { ZoneId.systemDefault() }
     val locale = LocalLocale.current.platformLocale
@@ -119,10 +118,13 @@ fun StatsPatternsScreen(
             zone,
         )
     }.takeIf { parts -> parts.values.sum() >= FocusPatterns.MIN_CHECK_INS }
-    val moodFocus = remember(ratings, minutesByDay, window) {
-        ratings?.let { FocusPatterns.focusByMood(it, minutesByDay, window) }
-    }
-    val ratedDays = ratings?.keys?.count { it in window } ?: 0
+
+    val moodWeekdays = remember(moodPercents, window) {
+        FocusPatterns.moodWeekdays(moodPercents.orEmpty(), window)
+    }?.takeIf { showMood }
+    val bestMoodPart = remember(moodCheckIns, window) {
+        FocusPatterns.bestMoodDayPart(moodCheckIns.orEmpty().values.flatten(), window, zone)
+    }?.takeIf { showMood }
 
     val highlights = listOfNotNull(
         peak?.let { stringResource(R.string.statsPatternPeakLabel) to focusPeakValue(it, TextStyle.FULL) },
@@ -132,9 +134,16 @@ fun StatsPatternsScreen(
         distractionMinute?.let {
             stringResource(R.string.statsPatternDistractedLabel) to AppDateFormatUtils.formatMinutesCompact(it)
         },
+        moodWeekdays?.let {
+            stringResource(R.string.statsPatternHappiestLabel) to it.happiest.getDisplayName(TextStyle.FULL, locale)
+        },
+        moodWeekdays?.let {
+            stringResource(R.string.statsPatternLowestLabel) to it.lowest.getDisplayName(TextStyle.FULL, locale)
+        },
+        bestMoodPart?.let { stringResource(R.string.statsPatternBestTimeLabel) to dayPartLabel(it) },
     )
 
-    if (highlights.isEmpty() && checkInParts == null && moodFocus == null) {
+    if (highlights.isEmpty() && checkInParts == null) {
         StatsEmptyState(stringResource(R.string.statsPatternsEmpty, FocusPatterns.WINDOW_WEEKS.toInt()))
         return
     }
@@ -189,28 +198,6 @@ fun StatsPatternsScreen(
         }
         if (checkInParts != null) {
             item(key = "habits") { HabitTiming(checkInParts) }
-        }
-        if (moodFocus != null) {
-            item(key = "mood") {
-                Column {
-                    SectionHeader(
-                        stringResource(R.string.statsPatternsByMood),
-                        stringResource(R.string.statsPatternsByMoodHint, ratedDays),
-                    )
-                    Spacer(Modifier.height(AppTheme.spaceLarge))
-                    val max = (moodFocus.values.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
-                    MoodsBestFirst.forEach { mood ->
-                        moodFocus[mood]?.let { minutes ->
-                            BreakdownBar(
-                                label = stringResource(mood.labelRes),
-                                color = mood.color,
-                                value = AppDateFormatUtils.formatMinutesCompact(minutes),
-                                fraction = minutes / max,
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

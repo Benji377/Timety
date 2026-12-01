@@ -2,6 +2,7 @@ package io.github.benji377.timety.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -32,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
@@ -44,6 +48,8 @@ import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
 import io.github.benji377.timety.ui.components.habit.HabitListTile
+import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
+import io.github.benji377.timety.ui.components.mood.MoodCheckInCard
 import io.github.benji377.timety.ui.components.task.RecurringTaskListTile
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
@@ -59,12 +65,13 @@ import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
+import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
+import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
@@ -73,6 +80,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.math.roundToInt
 
 /**
@@ -88,12 +96,14 @@ fun HomeScreen(
     focusViewModel: FocusViewModel = activityScopedViewModel(),
     settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
     recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    moodViewModel: MoodViewModel = viewModel(factory = AppViewModelProvider.Factory),
     onNavigateToFocus: () -> Unit,
     onNavigateToTaskDetail: (String?) -> Unit,
     onNavigateToHabitDetail: (String?) -> Unit,
     onNavigateToRecurringDetail: (String) -> Unit = {},
     onNavigateToCalendar: () -> Unit = {},
-    onNavigateToStatistics: () -> Unit = {}
+    onNavigateToStatistics: () -> Unit = {},
+    onOpenNameSetting: () -> Unit = {},
 ) {
     val tasks by taskViewModel.allTasks.collectAsState()
     val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
@@ -146,6 +156,7 @@ fun HomeScreen(
     val userName = userProfile?.name ?: "User"
 
     val todayLocalDate = LocalDate.now()
+    val showMoodCard = isMoodCardDue(moodViewModel, todayLocalDate)
     val habitCheckIn = rememberHabitCheckIn(habitViewModel)
     val focusTargetToday = dailyFocusTarget.minutesOn(todayLocalDate)
     // Same count as the Focus screen: a session crossing midnight is split between the days.
@@ -266,6 +277,7 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clickable(onClickLabel = stringResource(R.string.userEditNameTitle), onClick = onOpenNameSetting)
                         .padding(24.dp)
                 ) {
                     Text(
@@ -298,8 +310,20 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
+            // Shows while the latest prompt, periodic or in the evening, has no answer.
+            if (showMoodCard) {
+                if (!showGreeting && focusTargetToday == null) Spacer(modifier = Modifier.height(16.dp))
+                MoodCheckInCard(
+                    onPick = { moodViewModel.log(todayLocalDate, it) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppTheme.spaceXLarge)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             // With nothing above it, the divider would double the top bar's own border.
-            if (showGreeting || focusTargetToday != null) HorizontalDivider()
+            if (showGreeting || focusTargetToday != null || showMoodCard) HorizontalDivider()
 
             // Tasks and habits list.
             Box(
@@ -552,4 +576,18 @@ private fun DailyGoalBar(progress: Float, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Whether to ask for [today]'s mood now. The clock is read again whenever the app comes back. */
+@Composable
+private fun isMoodCardDue(moodViewModel: MoodViewModel, today: LocalDate): Boolean {
+    val schedule by moodViewModel.schedule.collectAsState()
+    val checkInsByDay by moodViewModel.checkInsByDay.collectAsState()
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    LifecycleResumeEffect(Unit) {
+        now = ZonedDateTime.now()
+        onPauseOrDispose {}
+    }
+    val todaysCheckIns = (checkInsByDay ?: return false)[AppDateUtils.dayKey(today)].orEmpty()
+    return schedule?.isUnanswered(now, todaysCheckIns) == true
 }

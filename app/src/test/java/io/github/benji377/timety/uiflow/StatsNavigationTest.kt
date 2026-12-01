@@ -59,6 +59,7 @@ class StatsNavigationTest {
             StatsPage.TASKS to str(R.string.taskStatsEmpty),
             StatsPage.HABITS to str(R.string.habitStatsLabelEmpty),
             StatsPage.GOALS to str(R.string.goalsEmpty),
+            StatsPage.MOOD to str(R.string.moodEmpty),
             StatsPage.PATTERNS to context.getString(R.string.statsPatternsEmpty, 12),
         )
         StatsPage.entries.forEach { page ->

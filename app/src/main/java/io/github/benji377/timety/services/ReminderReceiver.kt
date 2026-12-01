@@ -7,6 +7,7 @@ import android.util.Log
 import io.github.benji377.timety.R
 import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.util.LocaleHelper
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZonedDateTime
 
 /** Handles a fired reminder alarm by showing its notification and re-arming it if it repeats. */
 class ReminderReceiver : BroadcastReceiver() {
@@ -50,6 +52,11 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
 
+        if (channelId == NotificationService.CHANNEL_MOOD) {
+            launchAsync { showMoodPrompt(appContext, notificationService, title, body) }
+            return
+        }
+
         val quickHabitId = intent.getStringExtra(NotificationService.EXTRA_QUICK_HABIT_ID)
         if (channelId == NotificationService.CHANNEL_QUICK_HABITS && quickHabitId != null) {
             launchAsync {
@@ -66,11 +73,7 @@ class ReminderReceiver : BroadcastReceiver() {
             launchAsync {
                 // Null means the habit was deleted, so its alarm chain ends here.
                 val hwc = storedHabit(appContext, habitId) ?: return@launchAsync
-                if (HabitUtils.needsReminderToday(hwc)) {
-                    notificationService.showNotification(notificationId, channelId, title, body)
-                }
-                // The habit's only pending reminder just fired; arm the next one.
-                ReminderScheduler.create(appContext).scheduleHabitReminder(hwc)
+                showHabit(appContext, notificationService, notificationId, title, body, hwc)
             }
             return
         }
@@ -79,7 +82,10 @@ class ReminderReceiver : BroadcastReceiver() {
         notificationService.rescheduleIfRepeating(intent)
     }
 
-    /** The evening check-in: what is still open today, with rating buttons while today is unrated. */
+    /**
+     * The evening check-in: what is still open today, with rating buttons while there is a
+     * mood to ask for.
+     */
     private suspend fun showEvening(
         context: Context,
         notificationService: NotificationService,
@@ -111,9 +117,45 @@ class ReminderReceiver : BroadcastReceiver() {
             overflowText = preview?.hiddenCount?.takeIf { it > 0 }?.let {
                 localized.getString(R.string.notificationEveningMore, it)
             },
-            withRatingActions = !isTodayRated(context),
+            withRatingActions = asksForMood(context),
         )
     }
+
+    /** Reminds of [hwc] if it is still due today, then arms its next reminder. */
+    private suspend fun showHabit(
+        context: Context,
+        notificationService: NotificationService,
+        notificationId: Int,
+        title: String,
+        body: String,
+        hwc: HabitWithCompletions,
+    ) {
+        if (HabitUtils.needsReminderToday(hwc)) {
+            notificationService.showNotification(notificationId, NotificationService.CHANNEL_HABITS, title, body)
+        }
+        // The habit's only pending reminder just fired; arm the next one.
+        ReminderScheduler.create(context).scheduleHabitReminder(hwc)
+    }
+
+    /** Arms the next mood prompt, then asks now unless the user checked in recently. */
+    private suspend fun showMoodPrompt(
+        context: Context,
+        notificationService: NotificationService,
+        title: String,
+        body: String,
+    ) {
+        val app = context.applicationContext as? TimetyApplication ?: return
+        val schedule = app.container.settingsRepository.moodScheduleFlow.first()
+        val now = ZonedDateTime.now()
+        // Looks a little ahead, so a clock nudged back can't arm the same prompt again.
+        ReminderScheduler.create(app).scheduleMoodPrompt(schedule, now.plusMinutes(1))
+        if (schedule.promptsAt(now, todaysCheckIns(app))) {
+            notificationService.showMoodPrompt(title, body, localizedContext(app))
+        }
+    }
+
+    private suspend fun todaysCheckIns(app: TimetyApplication): List<MoodCheckInEntity> =
+        app.container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now()))
 
     /** Whether the quick habit still exists and is enabled; a failed read keeps the chain going. */
     private suspend fun quickHabitIsActive(context: Context, id: String): Boolean {
@@ -137,9 +179,10 @@ class ReminderReceiver : BroadcastReceiver() {
         return HabitWithCompletions(habit, repository.getCompletionsForHabit(habitId).first())
     }
 
-    private suspend fun isTodayRated(context: Context): Boolean {
-        val app = context.applicationContext as? TimetyApplication ?: return false
-        return app.container.dayRatingRepository.get(AppDateUtils.dayKey(LocalDate.now())) != null
+    private suspend fun asksForMood(context: Context): Boolean {
+        val app = context.applicationContext as? TimetyApplication ?: return true
+        return app.container.settingsRepository.moodScheduleFlow.first()
+            .checkupAsks(ZonedDateTime.now(), todaysCheckIns(app))
     }
 
     /** What is still open today, or null when the app container isn't available. */

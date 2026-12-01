@@ -17,6 +17,7 @@ import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.ui.components.task.taskCheckboxTag
+import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -64,7 +65,7 @@ class TaskCompletionAcrossScreensTest {
         runBlocking {
             container.taskRepository.clearAll()
             container.userRepository.insertUserProfile(
-                UserProfileEntity(name = "Tester", accountCreated = Instant.now()),
+                UserProfileEntity(name = "Tester"),
             )
             container.taskRepository.insertTask(task)
         }
@@ -96,12 +97,11 @@ class TaskCompletionAcrossScreensTest {
         compose.onNodeWithText(context.getString(R.string.taskFocusLogSkip)).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText(context.getString(R.string.navigationProfile)).performClick()
+        compose.onNodeWithText(context.getString(R.string.settingsTitle)).performClick()
         compose.waitForIdle()
 
-        // Asserted on the seeded profile name: the screen's title is the literal string "Profile",
-        // which also labels the tab that navigated here.
-        compose.onNodeWithText("Tester").assertIsDisplayed()
+        // Asserted on a row of the page: its title also labels the tab that navigated here.
+        compose.onNodeWithText(context.getString(SettingsPage.GENERAL.summaryRes)).assertIsDisplayed()
         assertEquals(
             "the completion should still be the only one after navigating away and back",
             1,

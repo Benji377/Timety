@@ -5,7 +5,6 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
-import java.time.Instant
 
 /** Repository for the user profile, wrapping [UserDao] with IO dispatching. */
 class UserRepository(
@@ -17,12 +16,7 @@ class UserRepository(
     suspend fun initializeIfNeeded() = withContext(Dispatchers.IO) {
         val current = userDao.getUserProfileSynchronous()
         if (current == null) {
-            userDao.insertUserProfile(
-                UserProfileEntity(
-                    name = "Bobert",
-                    accountCreated = Instant.now()
-                )
-            )
+            userDao.insertUserProfile(UserProfileEntity(name = UserProfileEntity.DEFAULT_NAME))
         }
     }
 

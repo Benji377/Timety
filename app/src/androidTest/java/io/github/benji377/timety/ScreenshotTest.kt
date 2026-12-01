@@ -35,23 +35,26 @@ import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import io.github.benji377.timety.ui.screens.stats.StatsPage
 import io.github.benji377.timety.ui.theme.HabitColor
-import java.io.File
-import java.io.FileOutputStream
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
@@ -100,6 +103,12 @@ class ScreenshotTest {
             composeTestRule.onNodeWithText(title).performClick()
             composeTestRule.waitForIdle()
             checkTappablesAreLabeled(title)
+            if (page == StatsPage.MOOD) {
+                // Last month, as the current one is nearly empty on its first days.
+                composeTestRule.onNodeWithContentDescription(str(R.string.commonLabelPrevious)).performClick()
+                composeTestRule.waitForIdle()
+                takeScreenshot("05_mood_screen")
+            }
             pressBack()
         }
         pressBack()
@@ -153,18 +162,13 @@ class ScreenshotTest {
         takeScreenshot("10_habit_detail_screen")
         pressBack()
 
-        // 5. Profile tab
-        composeTestRule.onNodeWithText(str(R.string.navigationProfile)).performClick()
-        composeTestRule.waitForIdle()
-        takeScreenshot("05_profile_screen")
-
-        // Settings landing page (gear icon in the Profile app bar)
-        composeTestRule.onNodeWithContentDescription(str(R.string.settingsTitle)).performClick()
+        // 5. Settings tab
+        composeTestRule.onNodeWithText(str(R.string.settingsTitle)).performClick()
         composeTestRule.waitForIdle()
         takeScreenshot("11_settings_screen")
 
         // Focus settings, the busiest subpage
-        composeTestRule.onNodeWithText(str(SettingsPage.FOCUS.titleRes)).performClick()
+        composeTestRule.onNodeWithText(str(SettingsPage.FOCUS.summaryRes)).performClick()
         composeTestRule.waitForIdle()
         takeScreenshot("12_settings_focus_screen")
 
@@ -229,6 +233,20 @@ class ScreenshotTest {
         container.settingsRepository.saveThemePref(ThemeMode.LIGHT)
         container.settingsRepository.saveDailyGoalMins(120)
         container.settingsRepository.saveShowHomeGreeting(true)
+
+        // --- Moods ---
+        // Enough days to fill last month as well.
+        val ratings = listOf(3, 2, 3, 1, 2, 3, 3, 2, 1, 3)
+        repeat(62) { daysAgo ->
+            container.moodCheckInRepository.log(
+                MoodCheckInEntity(
+                    dayKey = AppDateUtils.dayKey(LocalDate.now().minusDays(daysAgo.toLong())),
+                    rating = ratings[daysAgo % ratings.size],
+                    createdAt = at(-daysAgo.toLong(), 20),
+                ),
+                MoodFrequency.END_OF_DAY,
+            )
+        }
 
         // --- Habits ---
         val habitColor = HabitColor.toArgb()
@@ -436,7 +454,7 @@ class ScreenshotTest {
         }
 
         container.userRepository.insertUserProfile(
-            UserProfileEntity(name = "Bobert", accountCreated = Instant.now())
+            UserProfileEntity(name = "Bobert")
         )
     }
 

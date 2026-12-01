@@ -31,10 +31,6 @@ class GoalRepository(
         goalDao.deleteGoal(goal)
     }
 
-    suspend fun clearAll() = withContext(Dispatchers.IO) {
-        goalDao.clearAll()
-    }
-
     // Entries
     suspend fun insertEntry(entry: GoalEntryEntity) = withContext(Dispatchers.IO) {
         goalDao.insertEntry(entry)

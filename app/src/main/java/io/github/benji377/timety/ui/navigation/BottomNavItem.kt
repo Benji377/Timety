@@ -50,11 +50,11 @@ sealed class BottomNavItem(
         HabitColor
     )
 
-    object Profile : BottomNavItem(
-        "profile",
-        R.string.navigationProfile,
-        R.drawable.ic_person,
-        R.drawable.ic_person_filled,
+    object Settings : BottomNavItem(
+        AppRoute.SETTINGS.route,
+        R.string.settingsTitle,
+        R.drawable.ic_settings,
+        R.drawable.ic_settings_filled,
         UserColor
     )
 }
@@ -65,7 +65,7 @@ val BottomNavItems = listOf(
     BottomNavItem.Focus,
     BottomNavItem.Tasks,
     BottomNavItem.Habits,
-    BottomNavItem.Profile
+    BottomNavItem.Settings
 )
 
 /** Routes of [BottomNavItems], for membership checks on every navigation. */
