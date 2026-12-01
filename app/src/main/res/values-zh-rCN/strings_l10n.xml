@@ -401,6 +401,10 @@
     <string name="statsRowTimeLess">专注 %1$s，减少 %2$d%%</string>
     <string name="statsRowTasksDue">%1$s，%2$d%% 按期完成</string>
     <string name="statsRowHabits">预期打卡的 %1$d%%</string>
+    <string name="statsRowMood">%1$d%% on average</string>
+    <string name="statsRowMoodUp">%1$d%%, up from %2$d%%</string>
+    <string name="statsRowMoodDown">%1$d%%, down from %2$d%%</string>
+    <string name="statsRowMoodNone">No check-ins this week</string>
     <string name="statsPagePatterns">规律</string>
     <string name="statsRowGoals">%1$d 个进度正常，%2$d 个落后</string>
     <string name="statsRowGoalsNone">没有进行中的目标</string>
@@ -446,13 +450,18 @@
     <string name="statsPatternPeakValue">%1$s，%2$s</string>
     <string name="statsPatternBusiestLabel">任务最多的一天</string>
     <string name="statsPatternDistractedLabel">通常分心于</string>
+    <string name="statsPatternHappiestLabel">Happiest weekday</string>
+    <string name="statsPatternLowestLabel">Lowest weekday</string>
+    <string name="statsPatternBestTimeLabel">Best time of day for your mood</string>
     <string name="statsRowPeak">专注高峰：%1$s</string>
     <string name="statsPatternsGrid">你何时专注</string>
     <string name="statsPatternsGridHint">颜色越深表示分钟数越多</string>
     <string name="statsPatternsByWeekday">按星期</string>
     <string name="statsPatternsByWeekdayHint">每日平均</string>
     <string name="statsPatternsHabitTiming">你何时打卡习惯</string>
+    <string name="statsPageMood">Mood</string>
     <string name="statsPatternsByMood">按心情查看专注</string>
+    <string name="moodTasksByMood">Tasks by mood</string>
     <string name="statsPatternsByMoodHint">%1$d 个已评分日的平均值</string>
     <string name="statsBarReadout">%1$s：%2$s</string>
     <string name="statsTasksBarReadout">%1$s：完成 %2$d 个，新建 %3$d 个</string>
@@ -520,6 +529,14 @@
     <string name="settingsLocationApiInvalid">端点无效或无法访问</string>
     <string name="settingsLabelValidating">验证中…</string>
     <string name="settingsLabelMaintainer">维护者</string>
+    <string name="settingsLabelMoodCheckIns">Mood check-ins</string>
+    <string name="settingsLabelMoodCheckInsSubtitle">Ask how you feel and show your mood in Stats and Calendar</string>
+    <string name="settingsLabelMoodDays">Days</string>
+    <string name="settingsLabelMoodDaysSubtitle">The days you want to be asked on</string>
+    <string name="settingsLabelMoodFrequency">Ask how I feel</string>
+    <string name="settingsMoodEndOfDay">Once, at the end of the day</string>
+    <string name="settingsMoodSetTimes">At set times</string>
+    <string name="settingsMoodTimeTooLate">Check-ins end with the evening checkup at %1$s, so it can\'t ask later than that.</string>
     <string name="settingsLabelShowGreeting">显示问候语</string>
     <string name="settingsLabelShowGreetingSubtitle">主屏幕顶部的问候语与激励语</string>
     <string name="settingsLabelSourceCode">源代码</string>
@@ -551,6 +568,7 @@
     <string name="settingsPageFormsSummary">选择任务和习惯编辑器显示哪些输入项</string>
     <string name="settingsPageFocusSummary">每日目标、计时限制与勿扰模式</string>
     <string name="settingsPageGeneralSummary">主题、问候语、语言、格式与标签</string>
+    <string name="settingsPageMoodSummary">Mood check-ins, days and times</string>
     <string name="settingsPageNotificationsSummary">提醒时间与后台活动</string>
     <string name="settingsPageTasksSummary">即将到来的任务时间范围</string>
     <string name="settingsSectionAbout">关于</string>
@@ -587,6 +605,7 @@
     <string name="settingsTitle">设置</string>
     <string name="shortcutNewTask">新建任务</string>
     <string name="shortcutStartFocus">开始专注</string>
+    <string name="settingsLabelName">Name</string>
     <string name="userEditNameHint">输入您的姓名</string>
     <string name="userEditNameTitle">编辑姓名</string>
     <string name="backupActionSaveDevice">保存到设备</string>
@@ -608,9 +627,23 @@
     <string name="dayRatingBad">差</string>
     <string name="dayRatingOk">一般</string>
     <string name="dayRatingGreat">好</string>
+    <string name="moodCheckInTitle">How are you feeling?</string>
+    <string name="moodRateDay">How was this day?</string>
+    <string name="moodAddCheckIn">Add a check-in</string>
+    <string name="moodEmpty">No moods yet. Rate a day in the calendar to get started.</string>
+    <string name="moodAverageTitle">Average mood</string>
+    <string name="moodPreviousMonth">%1$d%% the month before</string>
+    <plurals name="moodRatedDays">
+        <item quantity="other">%1$d rated days</item>
+    </plurals>
+    <plurals name="moodCheckInCount">
+        <item quantity="other">%1$d check-ins</item>
+    </plurals>
     <string name="moodDayNotRated">未评分</string>
     <string name="moodDistributionTitle">历史心情</string>
     <string name="notificationChannelFocusDesc">专注进行中的常驻通知</string>
+    <string name="notificationChannelMoodDesc">Asks how you feel during the day</string>
+    <string name="notificationMoodBody">Log a quick mood check-in.</string>
     <string name="notificationChannelFocusName">专注计时</string>
     <string name="notificationChannelHabitsDesc">习惯的定时提醒</string>
     <string name="notificationChannelHabitsName">习惯提醒</string>
