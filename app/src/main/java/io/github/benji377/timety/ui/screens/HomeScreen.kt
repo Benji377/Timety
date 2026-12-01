@@ -71,8 +71,8 @@ import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
-import io.github.benji377.timety.util.stats.MoodStats
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.due
@@ -80,6 +80,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.math.roundToInt
 
 /**
@@ -309,7 +310,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Asks how the day was from the evening checkup on, until it is answered.
+            // Shows while the latest prompt, periodic or in the evening, has no answer.
             if (showMoodCard) {
                 if (!showGreeting && focusTargetToday == null) Spacer(modifier = Modifier.height(16.dp))
                 MoodCheckInCard(
@@ -580,15 +581,13 @@ private fun DailyGoalBar(progress: Float, modifier: Modifier = Modifier) {
 /** Whether to ask for [today]'s mood now. The clock is read again whenever the app comes back. */
 @Composable
 private fun isMoodCardDue(moodViewModel: MoodViewModel, today: LocalDate): Boolean {
-    val enabled by moodViewModel.enabled.collectAsState()
-    val percents by moodViewModel.percentByDay.collectAsState()
-    val checkupTime by moodViewModel.checkupTime.collectAsState()
-    var now by remember { mutableStateOf(LocalTime.now()) }
+    val schedule by moodViewModel.schedule.collectAsState()
+    val checkInsByDay by moodViewModel.checkInsByDay.collectAsState()
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
     LifecycleResumeEffect(Unit) {
-        now = LocalTime.now()
+        now = ZonedDateTime.now()
         onPauseOrDispose {}
     }
-    val checkup = checkupTime ?: return false
-    val ratedToday = percents?.containsKey(today) ?: return false
-    return enabled && MoodStats.shouldPromptToday(ratedToday, now, checkup)
+    val todaysCheckIns = (checkInsByDay ?: return false)[AppDateUtils.dayKey(today)].orEmpty()
+    return schedule?.isUnanswered(now, todaysCheckIns) == true
 }

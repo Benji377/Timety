@@ -9,23 +9,23 @@ import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.repository.MoodCheckInRepository
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.services.NotificationService
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.datetime.AppDateUtils
+import io.github.benji377.timety.util.reminder.MoodSchedule
 import io.github.benji377.timety.util.stats.MoodStats
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 
 /** The mood check-ins behind Home, Stats and the Calendar, and adding or removing them. */
 class MoodViewModel(
     private val application: Application,
     private val moodCheckInRepository: MoodCheckInRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : AndroidViewModel(application) {
     /** Whether mood shows up at all. False until loaded, so it never flashes up while off. */
     val enabled: StateFlow<Boolean> = settingsRepository.moodCheckInsFlow
@@ -41,12 +41,8 @@ class MoodViewModel(
         .map(MoodStats::byDay)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    /** When the evening checkup fires; Home asks from then on. Null until loaded. */
-    val checkupTime: StateFlow<LocalTime?> = settingsRepository.endOfDayCheckupTimeFlow
-        .map { time ->
-            val (hour, minute) = AppDateFormatUtils.parseHHmm(time, defaultHour = 20, defaultMinute = 0)
-            LocalTime.of(hour, minute)
-        }
+    /** When the app asks, and how. Null until loaded. */
+    val schedule: StateFlow<MoodSchedule?> = settingsRepository.moodScheduleFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun log(day: LocalDate, rating: DayRating) = viewModelScope.launch {
@@ -55,11 +51,14 @@ class MoodViewModel(
                 dayKey = AppDateUtils.dayKey(day),
                 rating = rating.value,
                 createdAt = Instant.now(),
-            )
+            ),
+            settingsRepository.moodFrequencyFlow.first(),
         )
-        // Today is answered, so the checkup no longer needs to ask.
+        // Today is answered, so nothing that is showing needs to ask.
         if (day == LocalDate.now()) {
-            NotificationManagerCompat.from(application).cancel(NotificationService.END_OF_DAY_CHECKUP_ID)
+            val notifications = NotificationManagerCompat.from(application)
+            notifications.cancel(NotificationService.END_OF_DAY_CHECKUP_ID)
+            notifications.cancel(NotificationService.MOOD_PROMPT_ID)
         }
     }
 

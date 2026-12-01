@@ -20,12 +20,9 @@ interface MoodCheckInDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(checkIn: MoodCheckInEntity)
 
-    /**
-     * Stores [checkIn]. A day's only check-in is replaced, so re-rating a day changes its answer; a
-     * day that already has several (from periodic check-ins) gets one more.
-     */
+    /** Stores [checkIn] in place of its day's only check-in; a day that has several gets one more. */
     @Transaction
-    fun log(checkIn: MoodCheckInEntity) {
+    fun replaceOnly(checkIn: MoodCheckInEntity) {
         if (getForDay(checkIn.dayKey).size == 1) deleteDay(checkIn.dayKey)
         insert(checkIn)
     }

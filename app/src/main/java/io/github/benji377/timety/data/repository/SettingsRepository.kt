@@ -14,11 +14,15 @@ import io.github.benji377.timety.data.model.focus.DailyFocusTarget
 import io.github.benji377.timety.data.model.form.FormSkeleton
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.form.TaskInput
+import io.github.benji377.timety.data.model.user.MoodFrequency
+import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.reminder.MoodSchedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Duration
+import java.time.LocalTime
 
 /**
  * App settings. A settings file that can't be parsed is replaced with defaults rather than
@@ -68,6 +72,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         const val DEFAULT_UPCOMING_TASKS_HORIZON = 7
         const val DEFAULT_DAILY_MOTIVATION_TIME = "08:00"
         const val DEFAULT_END_OF_DAY_CHECKUP_TIME = "20:00"
+        const val DEFAULT_MOOD_FIRST_CHECK_IN = "09:00"
         const val DEFAULT_APP_LOCALE_CODE = "system"
         // Off until the user opts in, so nobody's schedule changes on update.
         const val DEFAULT_AUTO_SKIP_HOURS = 0
@@ -92,6 +97,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val AUTO_DND_ENABLED = booleanPreferencesKey("autoDndEnabled")
         val AUTO_DND_LIFT_DURING_BREAKS = booleanPreferencesKey("autoDndLiftDuringBreaks")
         val MOOD_CHECK_INS = booleanPreferencesKey("moodCheckIns")
+        val MOOD_FREQUENCY = stringPreferencesKey("moodFrequency")
+        val MOOD_FIRST_CHECK_IN = stringPreferencesKey("moodFirstCheckIn")
         val BLOCK_SCREEN_CAPTURE = booleanPreferencesKey("blockScreenCapture")
 
         // The switched-on inputs of each editor; missing means an update from before Settings >
@@ -125,7 +132,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val RESTORABLE_STRING_KEYS = listOf(
             THEME_PREF, DATE_FORMAT, DAILY_GOAL_WEEKDAYS, DAILY_MOTIVATION_TIME,
             END_OF_DAY_CHECKUP_TIME, LOCATION_API_ENDPOINT, APP_LOCALE_CODE, TASK_INPUTS_ON,
-            HABIT_INPUTS_ON,
+            HABIT_INPUTS_ON, MOOD_FREQUENCY, MOOD_FIRST_CHECK_IN,
         )
     }
 
@@ -138,6 +145,20 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val askFocusOnTaskCompleteFlow: Flow<Boolean> =
         dataStore.data.map { it[ASK_FOCUS_ON_TASK_COMPLETE] ?: true }
     val moodCheckInsFlow: Flow<Boolean> = dataStore.data.map { it[MOOD_CHECK_INS] ?: true }
+    val moodFrequencyFlow: Flow<MoodFrequency> =
+        dataStore.data.map { MoodFrequency.fromStorage(it[MOOD_FREQUENCY]) }
+    val moodFirstCheckInFlow: Flow<String> =
+        dataStore.data.map { it[MOOD_FIRST_CHECK_IN] ?: DEFAULT_MOOD_FIRST_CHECK_IN }
+
+    /** The mood settings and the evening checkup's time together, as one consistent read. */
+    val moodScheduleFlow: Flow<MoodSchedule> = dataStore.data.map { prefs ->
+        MoodSchedule(
+            enabled = prefs[MOOD_CHECK_INS] ?: true,
+            frequency = MoodFrequency.fromStorage(prefs[MOOD_FREQUENCY]),
+            firstCheckIn = localTime(prefs[MOOD_FIRST_CHECK_IN] ?: DEFAULT_MOOD_FIRST_CHECK_IN),
+            checkup = localTime(prefs[END_OF_DAY_CHECKUP_TIME] ?: DEFAULT_END_OF_DAY_CHECKUP_TIME),
+        )
+    }
     val showHomeGreetingFlow: Flow<Boolean> =
         dataStore.data.map { it[SHOW_HOME_GREETING] ?: true }
 
@@ -250,6 +271,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun saveShowHomeGreeting(show: Boolean) {
         dataStore.edit { it[SHOW_HOME_GREETING] = show }
+    }
+
+    suspend fun saveMoodFrequency(frequency: MoodFrequency) {
+        dataStore.edit { it[MOOD_FREQUENCY] = frequency.storageValue }
+    }
+
+    suspend fun saveMoodFirstCheckIn(time: String) {
+        dataStore.edit { it[MOOD_FIRST_CHECK_IN] = time }
     }
 
     suspend fun saveMoodCheckIns(enabled: Boolean) {
@@ -375,4 +404,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     private fun restorableKeys(): Set<Preferences.Key<*>> =
         (restorableBooleanKeys() + RESTORABLE_INT_KEYS + RESTORABLE_STRING_KEYS).toSet()
+
+    /** A stored "HH:mm", read like the evening alarm reads it, so an unreadable one can't differ. */
+    private fun localTime(stored: String): LocalTime {
+        val (hour, minute) = AppDateFormatUtils.parseHHmm(stored, defaultHour = 0, defaultMinute = 0)
+        return LocalTime.of(hour, minute)
+    }
 }

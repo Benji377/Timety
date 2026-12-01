@@ -3,7 +3,6 @@ package io.github.benji377.timety.util.stats
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import java.time.LocalDate
-import java.time.LocalTime
 import kotlin.math.roundToInt
 
 /** Pure helpers behind day moods and their distribution bar. */
@@ -52,7 +51,7 @@ object MoodStats {
         val counts = DayRating.entries.associateWith { r -> ratings.count { it == r } }
         val floors = counts.mapValues { (_, n) -> n * 100 / total }
         val leftover = 100 - floors.values.sum()
-        // Ties go to the better mood, matching the bar's left-to-right order.
+        // Ties go to the better mood.
         val byRemainder = compareByDescending<DayRating> { counts.getValue(it) * 100 % total }
             .thenByDescending { it.value }
         val bonus = counts.keys
@@ -61,8 +60,4 @@ object MoodStats {
             .toSet()
         return floors.mapValues { (r, p) -> if (r in bonus) p + 1 else p }
     }
-
-    /** Whether to ask for today's rating: from the evening checkup time on, until today is rated. */
-    fun shouldPromptToday(ratedToday: Boolean, now: LocalTime, checkupTime: LocalTime): Boolean =
-        !ratedToday && !now.isBefore(checkupTime)
 }

@@ -7,11 +7,13 @@ import io.github.benji377.timety.data.model.focus.DailyFocusTarget
 import io.github.benji377.timety.data.model.form.FormSkeleton
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.form.TaskInput
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.services.BackupService
 import io.github.benji377.timety.services.ReminderScheduler
+import io.github.benji377.timety.util.reminder.MoodSchedule
 import io.github.benji377.timety.widget.TaskWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,6 +48,12 @@ class SettingsViewModel(
     val askFocusOnTaskComplete = repository.askFocusOnTaskCompleteFlow.asState(true)
     val showHomeGreeting = repository.showHomeGreetingFlow.asState(true)
     val moodCheckIns = repository.moodCheckInsFlow.asState(true)
+    val moodFrequency = repository.moodFrequencyFlow.asState(MoodFrequency.END_OF_DAY)
+    val moodFirstCheckIn =
+        repository.moodFirstCheckInFlow.asState(SettingsRepository.DEFAULT_MOOD_FIRST_CHECK_IN)
+
+    /** Null until loaded, so no hint about it flashes up on a guess. */
+    val moodSchedule = repository.moodScheduleFlow.map<MoodSchedule, MoodSchedule?> { it }.asState(null)
     val dailyFocusTarget = repository.dailyFocusTargetFlow.asState(DailyFocusTarget())
     val maxStopwatchMins = repository.maxStopwatchMinsFlow.asState(SettingsRepository.DEFAULT_MAX_STOPWATCH_MINS)
     val maxNodeMins = repository.maxNodeMinsFlow.asState(SettingsRepository.DEFAULT_MAX_NODE_MINS)
@@ -123,8 +132,23 @@ class SettingsViewModel(
     fun setShowHomeGreeting(show: Boolean) =
         viewModelScope.launch { repository.saveShowHomeGreeting(show) }
 
-    fun setMoodCheckIns(enabled: Boolean) =
-        viewModelScope.launch { repository.saveMoodCheckIns(enabled) }
+    fun setMoodCheckIns(enabled: Boolean) = viewModelScope.launch {
+        repository.saveMoodCheckIns(enabled)
+        rescheduleMoodPrompt()
+    }
+
+    fun setMoodFrequency(frequency: MoodFrequency) = viewModelScope.launch {
+        repository.saveMoodFrequency(frequency)
+        rescheduleMoodPrompt()
+    }
+
+    fun setMoodFirstCheckIn(time: String) = viewModelScope.launch {
+        repository.saveMoodFirstCheckIn(time)
+        rescheduleMoodPrompt()
+    }
+
+    private suspend fun rescheduleMoodPrompt() =
+        ReminderScheduler.create(application).scheduleMoodPrompt(repository.moodScheduleFlow.first())
 
     fun setDailyGoalMins(mins: Int) = viewModelScope.launch { repository.saveDailyGoalMins(mins) }
 
@@ -154,6 +178,7 @@ class SettingsViewModel(
         repository.saveEndOfDayCheckupTime(time)
         ReminderScheduler.create(application)
             .scheduleEndOfDayCheckup(time)
+        rescheduleMoodPrompt()
     }
 
     fun setLocationApiEndpoint(endpoint: String) =

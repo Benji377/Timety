@@ -36,6 +36,7 @@ import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.di.AppContainer
@@ -234,7 +235,8 @@ class ScreenshotTest {
                     dayKey = AppDateUtils.dayKey(LocalDate.now().minusDays(daysAgo.toLong())),
                     rating = rating,
                     createdAt = at(-daysAgo.toLong(), 20),
-                )
+                ),
+                MoodFrequency.END_OF_DAY,
             )
         }
 

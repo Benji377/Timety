@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.testutil.TestAppContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -38,9 +39,9 @@ class MoodCheckInTest {
 
     @Test
     fun ratingADayAgain_replacesItsOnlyCheckIn() = runBlocking {
-        moods.log(checkIn(DayRating.BAD, 1))
-        moods.log(checkIn(DayRating.OK, 1, day = "2026-11-30"))
-        moods.log(checkIn(DayRating.GREAT, 2))
+        moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.END_OF_DAY)
+        moods.log(checkIn(DayRating.OK, 1, day = "2026-11-30"), MoodFrequency.END_OF_DAY)
+        moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.END_OF_DAY)
         assertEquals(listOf(DayRating.GREAT), ratings())
         assertEquals("other days stay as they are", listOf(DayRating.OK), ratings("2026-11-30"))
     }
@@ -51,7 +52,7 @@ class MoodCheckInTest {
             container.database.moodCheckInDao().insert(checkIn(DayRating.BAD, 1))
             container.database.moodCheckInDao().insert(checkIn(DayRating.OK, 2))
         }
-        moods.log(checkIn(DayRating.GREAT, 3))
+        moods.log(checkIn(DayRating.GREAT, 3), MoodFrequency.END_OF_DAY)
         assertEquals(listOf(DayRating.BAD, DayRating.OK, DayRating.GREAT), ratings())
     }
 
@@ -64,5 +65,12 @@ class MoodCheckInTest {
         }
         moods.delete(first.id)
         assertEquals(listOf(DayRating.OK), ratings())
+    }
+
+    @Test
+    fun periodicCheckIns_allCount() = runBlocking {
+        moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.EVERY_2_HOURS)
+        moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.EVERY_2_HOURS)
+        assertEquals(listOf(DayRating.BAD, DayRating.GREAT), ratings())
     }
 }

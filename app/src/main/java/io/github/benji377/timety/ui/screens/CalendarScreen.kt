@@ -116,6 +116,7 @@ fun CalendarScreen(
     }
 
     val showMood by moodViewModel.enabled.collectAsState()
+    val moodSchedule by moodViewModel.schedule.collectAsState()
     val moodPercents by moodViewModel.percentByDay.collectAsState()
     val moodCheckIns by moodViewModel.checkInsByDay.collectAsState()
     var moodSheetDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -124,6 +125,7 @@ fun CalendarScreen(
             day = day,
             percent = moodPercents?.get(day),
             checkIns = moodCheckIns?.get(AppDateUtils.dayKey(day)).orEmpty(),
+            isPeriodic = moodSchedule?.frequency?.isPeriodic == true,
             onPick = { moodViewModel.log(day, it) },
             onRemove = { moodViewModel.remove(it) },
             onDismiss = { moodSheetDay = null },

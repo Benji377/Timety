@@ -64,6 +64,7 @@ fun StatsMoodScreen(
 ) {
     val loadedPercents by moodViewModel.percentByDay.collectAsState()
     val checkInsByDay by moodViewModel.checkInsByDay.collectAsState()
+    val moodSchedule by moodViewModel.schedule.collectAsState()
     val sessions by focusViewModel.allSessions.collectAsState()
     val today by rememberToday()
     var month by rememberSaveable { mutableStateOf(today.withDayOfMonth(1)) }
@@ -76,6 +77,7 @@ fun StatsMoodScreen(
             day = day,
             percent = percents[day],
             checkIns = checkInsByDay?.get(AppDateUtils.dayKey(day)).orEmpty(),
+            isPeriodic = moodSchedule?.frequency?.isPeriodic == true,
             onPick = { moodViewModel.log(day, it) },
             onRemove = { moodViewModel.remove(it) },
             onDismiss = { sheetDay = null },

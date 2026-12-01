@@ -542,6 +542,14 @@
     <string name="settingsLabelMaintainer">Maintainer</string>
     <string name="settingsLabelMoodCheckIns">Mood check-ins</string>
     <string name="settingsLabelMoodCheckInsSubtitle">Ask how you feel and show your mood in Stats and Calendar</string>
+    <string name="settingsLabelMoodFrequency">Ask how I feel</string>
+    <string name="settingsMoodEndOfDay">Once, at the end of the day</string>
+    <plurals name="settingsMoodEveryHours">
+        <item quantity="one">Every %1$d hour</item>
+        <item quantity="other">Every %1$d hours</item>
+    </plurals>
+    <string name="settingsLabelMoodFirstCheckIn">First check-in</string>
+    <string name="settingsLabelMoodFirstCheckInLate">%1$s | Only asked once, since the evening check-in is at %2$s</string>
     <string name="settingsLabelShowGreeting">Show Greeting</string>
     <string name="settingsLabelShowGreetingSubtitle">Greeting and motivation at the top of the home screen</string>
     <string name="settingsLabelSourceCode">Source Code</string>
@@ -650,6 +658,8 @@
     <string name="moodDayNotRated">Not rated</string>
     <string name="moodDistributionTitle">All-time mood</string>
     <string name="notificationChannelFocusDesc">Persistent notification for active focus sessions</string>
+    <string name="notificationChannelMoodDesc">Asks how you feel during the day</string>
+    <string name="notificationMoodBody">Log a quick mood check-in.</string>
     <string name="notificationChannelFocusName">Active Focus Timer</string>
     <string name="notificationChannelHabitsDesc">Specific time reminders for your habits</string>
     <string name="notificationChannelHabitsName">Habit Reminders</string>

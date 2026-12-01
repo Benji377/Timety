@@ -17,6 +17,7 @@ import coil.compose.AsyncImage
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.ui.components.common.TextInputDialog
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -24,12 +25,14 @@ import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.UserColor
+import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 
 /** General settings: appearance, language and date/time formatting, then tags. */
 @Composable
@@ -157,6 +160,7 @@ internal fun GeneralSettings(
         checked = moodCheckIns,
         onCheckedChange = { settingsViewModel.setMoodCheckIns(it) },
     )
+    if (moodCheckIns) MoodFrequencySettings(settingsViewModel, use24HourFormat)
 
     SettingsGroupDivider()
 
@@ -168,6 +172,55 @@ internal fun GeneralSettings(
         onClick = onNavigateToTags
     )
 }
+
+/** How often to ask for a mood and, when that is several times a day, from when on. */
+@Composable
+private fun MoodFrequencySettings(settingsViewModel: SettingsViewModel, use24HourFormat: Boolean) {
+    val frequency by settingsViewModel.moodFrequency.collectAsState()
+    val firstCheckIn by settingsViewModel.moodFirstCheckIn.collectAsState()
+    val checkupTime by settingsViewModel.endOfDayCheckupTime.collectAsState()
+    val schedule by settingsViewModel.moodSchedule.collectAsState()
+    var timeDialogSpec by remember { mutableStateOf<TimeDialogSpec?>(null) }
+    timeDialogSpec?.let { spec -> TimePickerDialogRow(spec = spec, onDismiss = { timeDialogSpec = null }) }
+
+    val options = MoodFrequency.entries.map { moodFrequencyLabel(it) to it.storageValue }
+    DropdownSettingsItem(
+        headlineText = stringResource(R.string.settingsLabelMoodFrequency),
+        leadingIcon = { Icon(AppIcons.Schedule, null, tint = FocusColor) },
+        currentLabel = moodFrequencyLabel(frequency),
+        options = options,
+        onSelect = { settingsViewModel.setMoodFrequency(MoodFrequency.fromStorage(it)) },
+    )
+    if (!frequency.isPeriodic) return
+    val title = stringResource(R.string.settingsLabelMoodFirstCheckIn)
+    NavSettingsItem(
+        title = title,
+        subtitle = if (schedule?.hasPeriodicPrompts == false) {
+            stringResource(
+                R.string.settingsLabelMoodFirstCheckInLate,
+                AppDateFormatUtils.formatTimeOfDay(firstCheckIn, use24HourFormat),
+                AppDateFormatUtils.formatTimeOfDay(checkupTime, use24HourFormat),
+            )
+        } else {
+            AppDateFormatUtils.formatTimeOfDay(firstCheckIn, use24HourFormat)
+        },
+        icon = AppIcons.WbSunny,
+        iconTint = WarningColor,
+        trailing = SettingsTrailing.EDIT,
+        onClick = {
+            timeDialogSpec = TimeDialogSpec(
+                title = title,
+                current = firstCheckIn,
+                onSave = { settingsViewModel.setMoodFirstCheckIn(it) },
+            )
+        },
+    )
+}
+
+@Composable
+private fun moodFrequencyLabel(frequency: MoodFrequency): String = frequency.intervalHours
+    ?.let { quantityString(R.plurals.settingsMoodEveryHours, it, 0, it) }
+    ?: stringResource(R.string.settingsMoodEndOfDay)
 
 /** Flag for a stored locale code, or a globe for "system". */
 @Composable

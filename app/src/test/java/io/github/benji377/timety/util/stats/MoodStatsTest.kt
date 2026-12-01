@@ -3,13 +3,10 @@ package io.github.benji377.timety.util.stats
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 
 class MoodStatsTest {
     private fun row(key: String, value: Int) = MoodCheckInEntity(dayKey = key, rating = value, createdAt = Instant.EPOCH)
@@ -87,13 +84,5 @@ class MoodStatsTest {
             mapOf(DayRating.BAD to 0, DayRating.OK to 0, DayRating.GREAT to 100),
             MoodStats.percentages(listOf(DayRating.GREAT, DayRating.GREAT)),
         )
-    }
-
-    @Test
-    fun shouldPromptToday_onlyFromTheCheckupTime_untilRated() {
-        val checkup = LocalTime.of(20, 0)
-        assertFalse(MoodStats.shouldPromptToday(false, LocalTime.of(19, 59), checkup))
-        assertTrue(MoodStats.shouldPromptToday(false, LocalTime.of(20, 0), checkup))
-        assertFalse(MoodStats.shouldPromptToday(true, LocalTime.of(22, 0), checkup))
     }
 }

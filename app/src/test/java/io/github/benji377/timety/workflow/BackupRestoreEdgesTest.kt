@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.services.BackupService
 import io.github.benji377.timety.testutil.TestAppContainer
@@ -68,7 +69,8 @@ class BackupRestoreEdgesTest {
     @Test
     fun oldDayRatings_becomeOneCheckInPerDay_andReplaceWhatWasThere() = runBlocking {
         container.moodCheckInRepository.log(
-            MoodCheckInEntity(dayKey = "2026-09-09", rating = DayRating.OK.value, createdAt = Instant.EPOCH)
+            MoodCheckInEntity(dayKey = "2026-09-09", rating = DayRating.OK.value, createdAt = Instant.EPOCH),
+            MoodFrequency.END_OF_DAY,
         )
         val json = backup(profileImagePath = null).put("dayRatings", JSONArray().apply {
             put(dayRating("2026-08-11", 3))

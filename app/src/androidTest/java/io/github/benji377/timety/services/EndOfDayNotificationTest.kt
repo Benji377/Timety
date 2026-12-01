@@ -12,6 +12,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -89,7 +90,8 @@ class EndOfDayNotificationTest {
     fun eveningCheckup_whenTodayIsRated_hasNoRatingActions() {
         runBlocking {
             ratings.log(
-                MoodCheckInEntity(dayKey = todayKey, rating = DayRating.OK.value, createdAt = Instant.now())
+                MoodCheckInEntity(dayKey = todayKey, rating = DayRating.OK.value, createdAt = Instant.now()),
+                MoodFrequency.END_OF_DAY,
             )
         }
         sendCheckup()
