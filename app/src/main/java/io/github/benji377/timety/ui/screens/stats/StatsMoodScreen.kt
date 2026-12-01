@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,29 +44,37 @@ import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.MoodViewModel
+import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
+import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.stats.FocusPatterns
 import io.github.benji377.timety.util.stats.FocusSessionDayStats
 import io.github.benji377.timety.util.stats.MoodStats
+import io.github.benji377.timety.util.stats.TaskTiming
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /**
- * How the user felt: the month's average and calendar, focus time by mood, and the all-time split.
- * Tapping a day opens its check-ins.
+ * How the user felt: the month's average and calendar, focus time and completed tasks by mood, and
+ * the all-time split. Tapping a day opens its check-ins.
  */
 @Composable
 fun StatsMoodScreen(
     moodViewModel: MoodViewModel = viewModel(factory = AppViewModelProvider.Factory),
     focusViewModel: FocusViewModel = activityScopedViewModel(),
+    taskViewModel: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val loadedPercents by moodViewModel.percentByDay.collectAsState()
     val checkInsByDay by moodViewModel.checkInsByDay.collectAsState()
     val moodSchedule by moodViewModel.schedule.collectAsState()
     val sessions by focusViewModel.allSessions.collectAsState()
+    val tasks by taskViewModel.allTasks.collectAsState()
+    val recurring by recurringViewModel.allRecurringTasks.collectAsState()
     val today by rememberToday()
     var month by rememberSaveable { mutableStateOf(today.withDayOfMonth(1)) }
     var sheetDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -88,12 +97,18 @@ fun StatsMoodScreen(
         return
     }
 
+    val zone = remember { ZoneId.systemDefault() }
+    val locale = LocalLocale.current.platformLocale
     val window = remember(today) { FocusPatterns.window(today) }
     val bands = remember(percents) { percents.mapValues { MoodStats.band(it.value) } }
     val focusByMood = remember(bands, sessions, window) {
-        val minutesByDay = FocusSessionDayStats.minutesByDay(sessions, ZoneId.systemDefault())
-        FocusPatterns.focusByMood(bands, minutesByDay, window)
+        FocusPatterns.averageByMood(bands, FocusSessionDayStats.minutesByDay(sessions, zone), window)
     }
+    val tasksByMood = remember(bands, tasks, recurring, window) {
+        val completions = TaskTiming.completions(tasks.map { it.task }, recurring)
+        FocusPatterns.averageByMood(bands, TaskTiming.countByDay(completions, zone), window)
+    }
+    val ratedDays = bands.keys.count { it in window }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -116,7 +131,16 @@ fun StatsMoodScreen(
         }
         if (focusByMood != null) {
             item(key = "focus") {
-                FocusByMood(focusByMood, ratedDays = bands.keys.count { it in window })
+                ByMood(stringResource(R.string.statsPatternsByMood), ratedDays, focusByMood) {
+                    AppDateFormatUtils.formatMinutesCompact(it.roundToInt())
+                }
+            }
+        }
+        if (tasksByMood != null) {
+            item(key = "tasks") {
+                ByMood(stringResource(R.string.moodTasksByMood), ratedDays, tasksByMood) {
+                    String.format(locale, "%.1f", it)
+                }
             }
         }
         item(key = "split") { MoodDistributionBar(moods = bands.values) }
@@ -145,22 +169,25 @@ private fun MonthAverage(percents: Map<LocalDate, Int>, month: LocalDate) {
     }
 }
 
+/** Bars of a per-day average for each mood in [averages], worst mood first. */
 @Composable
-private fun FocusByMood(minutes: Map<DayRating, Int>, ratedDays: Int) {
+private fun ByMood(
+    title: String,
+    ratedDays: Int,
+    averages: Map<DayRating, Double>,
+    format: (Double) -> String,
+) {
     Column {
-        SectionHeader(
-            stringResource(R.string.statsPatternsByMood),
-            stringResource(R.string.statsPatternsByMoodHint, ratedDays),
-        )
+        SectionHeader(title, stringResource(R.string.statsPatternsByMoodHint, ratedDays))
         Spacer(Modifier.height(AppTheme.spaceLarge))
-        val max = minutes.values.max().coerceAtLeast(1).toFloat()
+        val max = averages.values.max()
         MoodsWorstFirst.forEach { mood ->
-            minutes[mood]?.let {
+            averages[mood]?.let {
                 BreakdownBar(
                     label = stringResource(mood.labelRes),
                     color = mood.color,
-                    value = AppDateFormatUtils.formatMinutesCompact(it),
-                    fraction = it / max,
+                    value = format(it),
+                    fraction = (it / max).toFloat(),
                 )
             }
         }

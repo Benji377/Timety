@@ -20,6 +20,10 @@ object TaskTiming {
         tasks.mapNotNull { task -> task.completedAt.takeIf { task.isCompleted } } +
             recurring.flatMap { item -> item.completed.map { it.completedAt } }
 
+    /** How many [completions] fall on each day. */
+    fun countByDay(completions: List<Instant>, zone: ZoneId): Map<LocalDate, Int> =
+        completions.groupingBy { it.atZone(zone).toLocalDate() }.eachCount()
+
     private const val SECONDS_PER_DAY = 86_400.0
 
     /**

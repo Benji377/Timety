@@ -464,6 +464,9 @@
     <string name="statsPatternPeakValue">%1$s, %2$s</string>
     <string name="statsPatternBusiestLabel">Busiest day for tasks</string>
     <string name="statsPatternDistractedLabel">Typically distracted after</string>
+    <string name="statsPatternHappiestLabel">Happiest weekday</string>
+    <string name="statsPatternLowestLabel">Lowest weekday</string>
+    <string name="statsPatternBestTimeLabel">Best time of day for your mood</string>
     <string name="statsRowPeak">Peak focus: %1$s</string>
     <string name="statsPatternsGrid">When you focus</string>
     <string name="statsPatternsGridHint">A stronger color means more minutes</string>
@@ -472,6 +475,7 @@
     <string name="statsPatternsHabitTiming">When you check in habits</string>
     <string name="statsPageMood">Mood</string>
     <string name="statsPatternsByMood">Focus by mood</string>
+    <string name="moodTasksByMood">Tasks by mood</string>
     <string name="statsPatternsByMoodHint">Average on %1$d rated days</string>
     <string name="statsBarReadout">%1$s: %2$s</string>
     <string name="statsTasksBarReadout">%1$s: %2$d completed, %3$d created</string>
