@@ -61,8 +61,8 @@ object AppViewModelProvider {
                 )
                 modelClass.isAssignableFrom(UserViewModel::class.java) ->
                     UserViewModel(container.userRepository)
-                modelClass.isAssignableFrom(DayRatingViewModel::class.java) ->
-                    DayRatingViewModel(application, container.moodCheckInRepository, container.settingsRepository)
+                modelClass.isAssignableFrom(MoodViewModel::class.java) ->
+                    MoodViewModel(application, container.moodCheckInRepository, container.settingsRepository)
                 modelClass.isAssignableFrom(TagViewModel::class.java) ->
                     TagViewModel(container.tagRepository)
                 modelClass.isAssignableFrom(SettingsViewModel::class.java) ->

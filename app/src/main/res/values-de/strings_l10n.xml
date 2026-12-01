@@ -625,12 +625,8 @@
     <string name="dayRatingBad">Schlecht</string>
     <string name="dayRatingOk">OK</string>
     <string name="dayRatingGreat">Großartig</string>
-    <string name="moodRateTodayTitle">Wie war dein Tag?</string>
-    <string name="moodRateTodayBody">Tippe auf ein Gesicht, um den heutigen Tag in deinen Stimmungskalender einzutragen.</string>
-    <string name="moodPickerTitle">Wie war der %1$s?</string>
     <string name="moodDayNotRated">Nicht bewertet</string>
     <string name="moodDistributionTitle">Stimmung insgesamt</string>
-    <string name="moodDistributionEmpty">Bewerte einen Tag, um zu sehen, wie sich deine Stimmungen verteilen.</string>
     <string name="notificationChannelFocusDesc">Dauerhafte Benachrichtigung für aktive Fokus-Sitzungen</string>
     <string name="notificationChannelFocusName">Aktiver Fokus-Timer</string>
     <string name="notificationChannelHabitsDesc">Bestimmte Zeit-Erinnerungen für deine Gewohnheiten</string>

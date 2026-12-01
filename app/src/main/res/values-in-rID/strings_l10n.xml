@@ -608,12 +608,8 @@
     <string name="dayRatingBad">Buruk</string>
     <string name="dayRatingOk">Oke</string>
     <string name="dayRatingGreat">Hebat</string>
-    <string name="moodRateTodayTitle">Bagaimana harimu?</string>
-    <string name="moodRateTodayBody">Ketuk salah satu wajah untuk menambahkan hari ini ke kalender suasana hatimu.</string>
-    <string name="moodPickerTitle">Bagaimana %1$s?</string>
     <string name="moodDayNotRated">Belum dinilai</string>
     <string name="moodDistributionTitle">Suasana hati sepanjang waktu</string>
-    <string name="moodDistributionEmpty">Nilai satu hari untuk melihat ringkasan suasana hatimu.</string>
     <string name="notificationChannelFocusDesc">Notifikasi tetap untuk sesi fokus yang aktif</string>
     <string name="notificationChannelFocusName">Timer Fokus Aktif</string>
     <string name="notificationChannelHabitsDesc">Pengingat pada waktu tertentu untuk kebiasaanmu</string>

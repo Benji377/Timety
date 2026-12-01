@@ -47,7 +47,7 @@ class EndOfDayNotificationTest {
     @Before
     fun clearNotificationAndTodaysRating() {
         manager.cancel(NotificationService.END_OF_DAY_CHECKUP_ID)
-        runBlocking { ratings.deleteDay(todayKey) }
+        runBlocking { ratings.getForDay(todayKey).forEach { ratings.delete(it.id) } }
     }
 
     private fun sendCheckup() {
@@ -88,7 +88,7 @@ class EndOfDayNotificationTest {
     @Test
     fun eveningCheckup_whenTodayIsRated_hasNoRatingActions() {
         runBlocking {
-            ratings.replaceDay(
+            ratings.log(
                 MoodCheckInEntity(dayKey = todayKey, rating = DayRating.OK.value, createdAt = Instant.now())
             )
         }
@@ -97,6 +97,21 @@ class EndOfDayNotificationTest {
         val notification = awaitCheckupNotification()
         assertNotNull("evening checkup notification never appeared", notification)
         assertTrue(notification!!.notification.actions.isNullOrEmpty())
+    }
+
+    @Test
+    fun eveningCheckup_withMoodCheckInsOff_hasNoRatingActions() {
+        val settings = (context.applicationContext as TimetyApplication).container.settingsRepository
+        runBlocking { settings.saveMoodCheckIns(false) }
+        try {
+            sendCheckup()
+
+            val notification = awaitCheckupNotification()
+            assertNotNull("the checkup still lists what is open", notification)
+            assertTrue(notification!!.notification.actions.isNullOrEmpty())
+        } finally {
+            runBlocking { settings.saveMoodCheckIns(true) }
+        }
     }
 
     private fun awaitCheckupNotification(): StatusBarNotification? = awaitUntilNotNull {

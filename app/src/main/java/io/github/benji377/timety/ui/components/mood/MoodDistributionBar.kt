@@ -29,7 +29,7 @@ import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.util.stats.MoodStats
 
-/** Every rated day's mood as one bar, best on the left, with each mood's share below it. */
+/** Every rated day's mood as one bar, worst on the left, with each mood's share below it; needs at least one. */
 @Composable
 fun MoodDistributionBar(
     moods: Collection<DayRating>,
@@ -43,14 +43,6 @@ fun MoodDistributionBar(
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(AppTheme.spaceMedium))
-        if (percentages.isEmpty()) {
-            Text(
-                text = stringResource(R.string.moodDistributionEmpty),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return@Column
-        }
-
         val labels = MoodsWorstFirst.associateWith { stringResource(it.labelRes) }
         val summary = MoodsWorstFirst.joinToString { "${labels.getValue(it)} ${percentages.getValue(it)}%" }
         Column(modifier = Modifier.clearAndSetSemantics { contentDescription = summary }) {

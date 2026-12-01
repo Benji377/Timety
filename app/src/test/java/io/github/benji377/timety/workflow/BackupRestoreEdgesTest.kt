@@ -67,7 +67,7 @@ class BackupRestoreEdgesTest {
 
     @Test
     fun oldDayRatings_becomeOneCheckInPerDay_andReplaceWhatWasThere() = runBlocking {
-        container.moodCheckInRepository.replaceDay(
+        container.moodCheckInRepository.log(
             MoodCheckInEntity(dayKey = "2026-09-09", rating = DayRating.OK.value, createdAt = Instant.EPOCH)
         )
         val json = backup(profileImagePath = null).put("dayRatings", JSONArray().apply {

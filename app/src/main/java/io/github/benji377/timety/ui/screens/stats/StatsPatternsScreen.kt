@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.NeoCard
-import io.github.benji377.timety.ui.components.mood.MoodPreview
 import io.github.benji377.timety.ui.components.stats.BreakdownBar
 import io.github.benji377.timety.ui.components.stats.LegendLabel
 import io.github.benji377.timety.ui.components.stats.SectionHeader
@@ -53,7 +52,6 @@ import io.github.benji377.timety.ui.theme.UserColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
-import io.github.benji377.timety.ui.viewmodel.DayRatingViewModel
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
@@ -80,14 +78,12 @@ fun StatsPatternsScreen(
     taskViewModel: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
     recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
     habitViewModel: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
-    dayRatingViewModel: DayRatingViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val sessions by focusViewModel.allSessions.collectAsState()
     val distractions by focusViewModel.allDistractions.collectAsState()
     val tasks by taskViewModel.allTasks.collectAsState()
     val recurring by recurringViewModel.allRecurringTasks.collectAsState()
     val habits by habitViewModel.habitsWithCompletions.collectAsState()
-    val ratings by dayRatingViewModel.ratingsByDay.collectAsState()
     val today by rememberToday()
     val zone = remember { ZoneId.systemDefault() }
     val locale = LocalLocale.current.platformLocale
@@ -117,10 +113,6 @@ fun StatsPatternsScreen(
             zone,
         )
     }.takeIf { parts -> parts.values.sum() >= FocusPatterns.MIN_CHECK_INS }
-    // UI preview: mood highlights from generated check-ins.
-    val moodWeekdays = remember(today) {
-        MoodPreview.weekdayAverages(MoodPreview.percents(MoodPreview.checkIns(today)))
-    }
 
     val highlights = listOfNotNull(
         peak?.let { stringResource(R.string.statsPatternPeakLabel) to focusPeakValue(it, TextStyle.FULL) },
@@ -130,13 +122,6 @@ fun StatsPatternsScreen(
         distractionMinute?.let {
             stringResource(R.string.statsPatternDistractedLabel) to AppDateFormatUtils.formatMinutesCompact(it)
         },
-        moodWeekdays.firstOrNull()?.let { (day, percent) ->
-            "Happiest day" to "${day.getDisplayName(TextStyle.FULL, locale)} ($percent%)"
-        },
-        moodWeekdays.lastOrNull()?.let { (day, percent) ->
-            "Lowest mood" to "${day.getDisplayName(TextStyle.FULL, locale)} ($percent%)"
-        },
-        "Best time of day" to "Afternoon",
     )
 
     if (highlights.isEmpty() && checkInParts == null) {

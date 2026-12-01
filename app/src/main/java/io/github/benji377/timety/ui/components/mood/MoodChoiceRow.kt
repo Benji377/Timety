@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.ui.theme.AppTheme
 
-/** The three moods as large tappable faces, best first; [selected] is outlined in its color. */
+/** The three moods as large tappable faces, worst first; [selected] is outlined in its color. */
 @Composable
 fun MoodChoiceRow(
     selected: DayRating?,

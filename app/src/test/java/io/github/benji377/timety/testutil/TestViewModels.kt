@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
-import io.github.benji377.timety.ui.viewmodel.DayRatingViewModel
+import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.FocusLinkRepositories
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.GoalViewModel
@@ -85,8 +85,8 @@ class TestViewModels(
                     modelClass.isAssignableFrom(UserViewModel::class.java) ->
                         UserViewModel(container.userRepository)
 
-                    modelClass.isAssignableFrom(DayRatingViewModel::class.java) ->
-                        DayRatingViewModel(
+                    modelClass.isAssignableFrom(MoodViewModel::class.java) ->
+                        MoodViewModel(
                             application,
                             container.moodCheckInRepository,
                             container.settingsRepository,

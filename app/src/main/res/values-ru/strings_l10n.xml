@@ -659,12 +659,8 @@
     <string name="dayRatingBad">Плохо</string>
     <string name="dayRatingOk">Нормально</string>
     <string name="dayRatingGreat">Отлично</string>
-    <string name="moodRateTodayTitle">Как прошёл ваш день?</string>
-    <string name="moodRateTodayBody">Нажмите на смайлик, чтобы добавить сегодняшний день в календарь настроения.</string>
-    <string name="moodPickerTitle">Как прошёл %1$s?</string>
     <string name="moodDayNotRated">Без оценки</string>
     <string name="moodDistributionTitle">Настроение за всё время</string>
-    <string name="moodDistributionEmpty">Оцените день, чтобы увидеть, как складывается ваше настроение.</string>
     <string name="notificationChannelFocusDesc">Постоянное уведомление для активных сессий фокуса</string>
     <string name="notificationChannelFocusName">Активный таймер фокуса</string>
     <string name="notificationChannelHabitsDesc">Напоминания о привычках в заданное время</string>

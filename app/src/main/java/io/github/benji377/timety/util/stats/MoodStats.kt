@@ -26,6 +26,10 @@ object MoodStats {
         else -> DayRating.GREAT
     }
 
+    /** The average of several days' percents, rounded like a day's own. Null when empty. */
+    fun average(percents: Collection<Int>): Int? =
+        percents.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
+
     /** Each rated day's mood percent; check-ins with an unreadable day or rating are skipped. */
     fun byDay(checkIns: List<MoodCheckInEntity>): Map<LocalDate, Int> {
         val ratings = checkIns.mapNotNull { row ->

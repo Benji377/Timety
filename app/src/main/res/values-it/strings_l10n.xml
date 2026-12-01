@@ -625,12 +625,8 @@
     <string name="dayRatingBad">Pessimo</string>
     <string name="dayRatingOk">OK</string>
     <string name="dayRatingGreat">Ottimo</string>
-    <string name="moodRateTodayTitle">Com\'è andata la tua giornata?</string>
-    <string name="moodRateTodayBody">Tocca una faccina per aggiungere oggi al tuo calendario dell\'umore.</string>
-    <string name="moodPickerTitle">Com\'è andato il %1$s?</string>
     <string name="moodDayNotRated">Non valutato</string>
     <string name="moodDistributionTitle">Umore complessivo</string>
-    <string name="moodDistributionEmpty">Valuta un giorno per vedere come si distribuiscono i tuoi stati d\'animo.</string>
     <string name="notificationChannelFocusDesc">Notifica persistente per sessioni di focus attive</string>
     <string name="notificationChannelFocusName">Timer di focus attivo</string>
     <string name="notificationChannelHabitsDesc">Promemoria con orari specifici per le tue abitudini</string>

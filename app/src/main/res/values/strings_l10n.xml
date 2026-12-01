@@ -409,6 +409,10 @@
     <string name="statsRowTimeLess">%1$s focus, %2$d%% less</string>
     <string name="statsRowTasksDue">%1$s, %2$d%% by due date</string>
     <string name="statsRowHabits">%1$d%% of expected check-ins</string>
+    <string name="statsRowMood">%1$d%% on average</string>
+    <string name="statsRowMoodUp">%1$d%%, up from %2$d%%</string>
+    <string name="statsRowMoodDown">%1$d%%, down from %2$d%%</string>
+    <string name="statsRowMoodNone">No check-ins this week</string>
     <string name="statsPagePatterns">Patterns</string>
     <string name="statsRowGoals">%1$d on pace, %2$d behind</string>
     <string name="statsRowGoalsNone">No active goals</string>
@@ -536,6 +540,8 @@
     <string name="settingsLocationApiInvalid">Invalid endpoint or not reachable</string>
     <string name="settingsLabelValidating">Validating…</string>
     <string name="settingsLabelMaintainer">Maintainer</string>
+    <string name="settingsLabelMoodCheckIns">Mood check-ins</string>
+    <string name="settingsLabelMoodCheckInsSubtitle">Ask how you feel and show your mood in Stats and Calendar</string>
     <string name="settingsLabelShowGreeting">Show Greeting</string>
     <string name="settingsLabelShowGreetingSubtitle">Greeting and motivation at the top of the home screen</string>
     <string name="settingsLabelSourceCode">Source Code</string>
@@ -627,12 +633,22 @@
     <string name="dayRatingBad">Bad</string>
     <string name="dayRatingOk">OK</string>
     <string name="dayRatingGreat">Great</string>
-    <string name="moodRateTodayTitle">How was your day?</string>
-    <string name="moodRateTodayBody">Tap a face to add today to your mood calendar.</string>
-    <string name="moodPickerTitle">How was %1$s?</string>
+    <string name="moodCheckInTitle">How are you feeling?</string>
+    <string name="moodRateDay">How was this day?</string>
+    <string name="moodAddCheckIn">Add a check-in</string>
+    <string name="moodEmpty">No moods yet. Rate a day in the calendar to get started.</string>
+    <string name="moodAverageTitle">Average mood</string>
+    <string name="moodPreviousMonth">%1$d%% the month before</string>
+    <plurals name="moodRatedDays">
+        <item quantity="one">%1$d rated day</item>
+        <item quantity="other">%1$d rated days</item>
+    </plurals>
+    <plurals name="moodCheckInCount">
+        <item quantity="one">%1$d check-in</item>
+        <item quantity="other">%1$d check-ins</item>
+    </plurals>
     <string name="moodDayNotRated">Not rated</string>
     <string name="moodDistributionTitle">All-time mood</string>
-    <string name="moodDistributionEmpty">Rate a day to see how your moods add up.</string>
     <string name="notificationChannelFocusDesc">Persistent notification for active focus sessions</string>
     <string name="notificationChannelFocusName">Active Focus Timer</string>
     <string name="notificationChannelHabitsDesc">Specific time reminders for your habits</string>

@@ -36,6 +36,12 @@ class MoodStatsTest {
     }
 
     @Test
+    fun average_roundsToTheNearestPercent() {
+        assertNull(MoodStats.average(emptyList()))
+        assertEquals(67, MoodStats.average(listOf(100, 50, 50)))
+    }
+
+    @Test
     fun band_boundaries() {
         val expected = mapOf(
             0 to DayRating.BAD, 33 to DayRating.BAD,

@@ -67,6 +67,11 @@ class SettingsViewModel(
         SharingStarted.WhileSubscribed(5000),
         true
     )
+    val moodCheckIns = repository.moodCheckInsFlow.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        true
+    )
     val dailyFocusTarget = repository.dailyFocusTargetFlow.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
@@ -191,6 +196,9 @@ class SettingsViewModel(
 
     fun setShowHomeGreeting(show: Boolean) =
         viewModelScope.launch { repository.saveShowHomeGreeting(show) }
+
+    fun setMoodCheckIns(enabled: Boolean) =
+        viewModelScope.launch { repository.saveMoodCheckIns(enabled) }
 
     fun setDailyGoalMins(mins: Int) = viewModelScope.launch { repository.saveDailyGoalMins(mins) }
 

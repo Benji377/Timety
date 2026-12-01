@@ -24,9 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,9 +35,9 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
-import io.github.benji377.timety.ui.components.mood.MoodCheckInCard
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.data.repository.AccordionKey
@@ -49,6 +48,8 @@ import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
 import io.github.benji377.timety.ui.components.habit.HabitListTile
+import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
+import io.github.benji377.timety.ui.components.mood.MoodCheckInCard
 import io.github.benji377.timety.ui.components.task.RecurringTaskListTile
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
@@ -64,13 +65,14 @@ import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
+import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.stats.MoodStats
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.due
@@ -93,6 +95,7 @@ fun HomeScreen(
     focusViewModel: FocusViewModel = activityScopedViewModel(),
     settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
     recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    moodViewModel: MoodViewModel = viewModel(factory = AppViewModelProvider.Factory),
     onNavigateToFocus: () -> Unit,
     onNavigateToTaskDetail: (String?) -> Unit,
     onNavigateToHabitDetail: (String?) -> Unit,
@@ -150,9 +153,9 @@ fun HomeScreen(
         .collectAsState()
 
     val userName = userProfile?.name ?: "User"
-    var showMoodCard by rememberSaveable { mutableStateOf(true) }
 
     val todayLocalDate = LocalDate.now()
+    val showMoodCard = isMoodCardDue(moodViewModel, todayLocalDate)
     val habitCheckIn = rememberHabitCheckIn(habitViewModel)
     val focusTargetToday = dailyFocusTarget.minutesOn(todayLocalDate)
     // Same count as the Focus screen: a session crossing midnight is split between the days.
@@ -306,11 +309,11 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // UI preview: the mood check-in card, hardcoded visible until answered.
+            // Asks how the day was from the evening checkup on, until it is answered.
             if (showMoodCard) {
                 if (!showGreeting && focusTargetToday == null) Spacer(modifier = Modifier.height(16.dp))
                 MoodCheckInCard(
-                    onPick = { showMoodCard = false },
+                    onPick = { moodViewModel.log(todayLocalDate, it) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppTheme.spaceXLarge)
@@ -572,4 +575,20 @@ private fun DailyGoalBar(progress: Float, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Whether to ask for [today]'s mood now. The clock is read again whenever the app comes back. */
+@Composable
+private fun isMoodCardDue(moodViewModel: MoodViewModel, today: LocalDate): Boolean {
+    val enabled by moodViewModel.enabled.collectAsState()
+    val percents by moodViewModel.percentByDay.collectAsState()
+    val checkupTime by moodViewModel.checkupTime.collectAsState()
+    var now by remember { mutableStateOf(LocalTime.now()) }
+    LifecycleResumeEffect(Unit) {
+        now = LocalTime.now()
+        onPauseOrDispose {}
+    }
+    val checkup = checkupTime ?: return false
+    val ratedToday = percents?.containsKey(today) ?: return false
+    return enabled && MoodStats.shouldPromptToday(ratedToday, now, checkup)
 }

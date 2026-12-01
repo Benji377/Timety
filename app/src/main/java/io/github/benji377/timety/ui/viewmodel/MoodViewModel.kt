@@ -21,35 +21,36 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** Each day's mood from its check-ins, and rating or clearing any past day. */
-class DayRatingViewModel(
+/** The mood check-ins behind Home, Stats and the Calendar, and adding or removing them. */
+class MoodViewModel(
     private val application: Application,
     private val moodCheckInRepository: MoodCheckInRepository,
     settingsRepository: SettingsRepository,
 ) : AndroidViewModel(application) {
-    /** Each rated day's mood band. Null until the ratings have loaded, so screens don't mistake "not loaded" for "unrated". */
-    val ratingsByDay: StateFlow<Map<LocalDate, DayRating>?> = moodCheckInRepository.allCheckIns
-        .map { checkIns -> MoodStats.byDay(checkIns).mapValues { MoodStats.band(it.value) } }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
-        )
+    /** Whether mood shows up at all. False until loaded, so it never flashes up while off. */
+    val enabled: StateFlow<Boolean> = settingsRepository.moodCheckInsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    /** When the evening checkup fires; the rate-today prompt shows from then on. Null until loaded. */
+    /** Every check-in by [AppDateUtils.dayKey]. Null until loaded, so "not loaded" isn't "unrated". */
+    val checkInsByDay: StateFlow<Map<String, List<MoodCheckInEntity>>?> = moodCheckInRepository.allCheckIns
+        .map { checkIns -> checkIns.groupBy { it.dayKey } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Each rated day's mood percent. Null until loaded. */
+    val percentByDay: StateFlow<Map<LocalDate, Int>?> = moodCheckInRepository.allCheckIns
+        .map(MoodStats::byDay)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** When the evening checkup fires; Home asks from then on. Null until loaded. */
     val checkupTime: StateFlow<LocalTime?> = settingsRepository.endOfDayCheckupTimeFlow
         .map { time ->
             val (hour, minute) = AppDateFormatUtils.parseHHmm(time, defaultHour = 20, defaultMinute = 0)
             LocalTime.of(hour, minute)
         }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
-        )
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    fun setRating(day: LocalDate, rating: DayRating) = viewModelScope.launch {
-        moodCheckInRepository.replaceDay(
+    fun log(day: LocalDate, rating: DayRating) = viewModelScope.launch {
+        moodCheckInRepository.log(
             MoodCheckInEntity(
                 dayKey = AppDateUtils.dayKey(day),
                 rating = rating.value,
@@ -62,7 +63,7 @@ class DayRatingViewModel(
         }
     }
 
-    fun clearRating(day: LocalDate) = viewModelScope.launch {
-        moodCheckInRepository.deleteDay(AppDateUtils.dayKey(day))
+    fun remove(checkIn: MoodCheckInEntity) = viewModelScope.launch {
+        moodCheckInRepository.delete(checkIn.id)
     }
 }

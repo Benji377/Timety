@@ -12,21 +12,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
+import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.quantityString
+import io.github.benji377.timety.util.stats.MoodStats
 
 /** The selected calendar day's mood, or an invitation to rate it; opens the day's mood sheet. */
 @Composable
 fun MoodDayRow(
-    checkIns: List<MoodCheckIn>,
+    percent: Int?,
+    checkInCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val percent = moodPercent(checkIns)
-    val band = percent?.let(::moodBand)
+    val band = percent?.let(MoodStats::band)
     NeoCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             modifier = Modifier.padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceMedium),
@@ -39,14 +44,18 @@ fun MoodDayRow(
                 modifier = Modifier.size(28.dp),
             )
             Spacer(Modifier.width(AppTheme.spaceMedium))
-            Text("Mood", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(
-                text = if (percent == null) {
-                    "Not rated"
-                } else {
-                    "$percent% · ${checkIns.size} check-in${if (checkIns.size == 1) "" else "s"}"
+                stringResource(R.string.statsPageMood),
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = when {
+                    percent == null -> stringResource(R.string.moodDayNotRated)
+                    checkInCount == 1 -> "$percent%"
+                    else -> "$percent% | ${quantityString(R.plurals.moodCheckInCount, checkInCount, 0, checkInCount)}"
                 },
-                color = band?.color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                color = band?.color?.forText() ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold,
             )
             Icon(

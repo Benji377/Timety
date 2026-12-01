@@ -24,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,7 @@ import io.github.benji377.timety.ui.theme.UserColor
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.datetime.CalendarUtils
+import io.github.benji377.timety.util.stats.MoodStats
 import java.time.LocalDate
 
 private val WeekdayHeaders = listOf(
@@ -49,8 +52,8 @@ private val WeekdayHeaders = listOf(
 )
 
 /**
- * One month of moods: each rated day is a circle in its mood colour with the day's average percent. Days up to [today] open [onDayClick]; later days
- * and later months can't be rated yet.
+ * One month of moods: each rated day is a circle in its mood colour with the day's average percent.
+ * Days up to [today] open [onDayClick]; later days and later months can't be rated yet.
  */
 @Composable
 fun MoodCalendar(
@@ -116,7 +119,7 @@ private fun MoodDayCell(
     val dfs = LocalDateFormatSettings.current
     // Neighbouring months' days only fill the grid: greyed out, no mood, not tappable.
     val shownPercent = percent.takeUnless { isOtherMonth }
-    val mood = shownPercent?.let(::moodBand)
+    val mood = shownPercent?.let(MoodStats::band)
     val description = "${AppDateFormatUtils.formatDate(day, dfs.dateFormatCode)}: " +
             (shownPercent?.let { "$it%" } ?: stringResource(R.string.moodDayNotRated))
     val dimmed = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -129,8 +132,20 @@ private fun MoodDayCell(
                 color = if (isToday) UserColor else Color.Transparent,
                 shape = AppTheme.brMedium,
             )
-            .clickable(enabled = !isFuture && !isOtherMonth, role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { if (!isOtherMonth) contentDescription = description }
+            .then(
+                if (isFuture || isOtherMonth) Modifier
+                else Modifier.clickable(role = Role.Button, onClick = onClick)
+            )
+            .clearAndSetSemantics {
+                if (!isOtherMonth) contentDescription = description
+                if (!isFuture && !isOtherMonth) {
+                    role = Role.Button
+                    onClick {
+                        onClick()
+                        true
+                    }
+                }
+            }
             .padding(vertical = AppTheme.spaceXSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

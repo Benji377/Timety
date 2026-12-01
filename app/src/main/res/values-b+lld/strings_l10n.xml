@@ -693,12 +693,8 @@
     <string name="dayRatingBad">Rí</string>
     <string name="dayRatingOk">OK</string>
     <string name="dayRatingGreat">Bën</string>
-    <string name="moodRateTodayTitle">Co ie pa stat ti di?</string>
-    <string name="moodRateTodayBody">Azica n mus per njunté ncuei a ti calënder dla ueia.</string>
-    <string name="moodPickerTitle">Co ie pa stat %1$s?</string>
     <string name="moodDayNotRated">Nia tlassificà</string>
     <string name="moodDistributionTitle">La ueia de duc i tëmps</string>
-    <string name="moodDistributionEmpty">Ti dé na valutazion a n di per udëi coche la va cun ti umor.</string>
     <string name="notificationChannelFocusDesc">Notificazion per sescions de focus atives</string>
     <string name="notificationChannelFocusName">Timer Focus Atif</string>
     <string name="notificationChannelHabitsDesc">Lezic spezifics per ti abitudins</string>

@@ -693,12 +693,8 @@
     <string name="dayRatingBad">Bad</string>
     <string name="dayRatingOk">OK</string>
     <string name="dayRatingGreat">Great</string>
-    <string name="moodRateTodayTitle">How was your day?</string>
-    <string name="moodRateTodayBody">Tap a face to add today to your mood calendar.</string>
-    <string name="moodPickerTitle">How was %1$s?</string>
     <string name="moodDayNotRated">Not rated</string>
     <string name="moodDistributionTitle">All-time mood</string>
-    <string name="moodDistributionEmpty">Rate a day to see how your moods add up.</string>
     <string name="notificationChannelFocusDesc">Persistent notification for active focus sessions</string>
     <string name="notificationChannelFocusName">Active Focus Timer</string>
     <string name="notificationChannelHabitsDesc">Specific time reminders for your habits</string>

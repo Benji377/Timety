@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.theme.AppTheme
@@ -32,7 +33,7 @@ fun MoodCheckInCard(
 ) {
     NeoCard(modifier = modifier) {
         Text(
-            text = "How are you feeling?",
+            text = stringResource(R.string.moodCheckInTitle),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(

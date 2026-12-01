@@ -20,7 +20,7 @@ class DayRatingReceiver : BroadcastReceiver() {
         val app = context.applicationContext as? TimetyApplication ?: return
 
         launchAsync {
-            app.container.moodCheckInRepository.replaceDay(
+            app.container.moodCheckInRepository.log(
                 MoodCheckInEntity(
                     dayKey = dayKey,
                     rating = rating.value,

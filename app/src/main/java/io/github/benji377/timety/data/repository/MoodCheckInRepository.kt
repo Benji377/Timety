@@ -16,12 +16,12 @@ class MoodCheckInRepository(
         moodCheckInDao.getForDay(dayKey)
     }
 
-    /** Makes [checkIn] the only one of its day. */
-    suspend fun replaceDay(checkIn: MoodCheckInEntity) = withContext(Dispatchers.IO) {
-        moodCheckInDao.replaceDay(checkIn)
+    /** Stores [checkIn], see [MoodCheckInDao.log]. */
+    suspend fun log(checkIn: MoodCheckInEntity) = withContext(Dispatchers.IO) {
+        moodCheckInDao.log(checkIn)
     }
 
-    suspend fun deleteDay(dayKey: String) = withContext(Dispatchers.IO) {
-        moodCheckInDao.deleteDay(dayKey)
+    suspend fun delete(id: String) = withContext(Dispatchers.IO) {
+        moodCheckInDao.delete(id)
     }
 }

@@ -35,23 +35,25 @@ import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import io.github.benji377.timety.ui.screens.stats.StatsPage
 import io.github.benji377.timety.ui.theme.HabitColor
-import java.io.File
-import java.io.FileOutputStream
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
@@ -224,6 +226,17 @@ class ScreenshotTest {
         container.settingsRepository.saveThemePref(ThemeMode.LIGHT)
         container.settingsRepository.saveDailyGoalMins(120)
         container.settingsRepository.saveShowHomeGreeting(true)
+
+        // --- Moods ---
+        listOf(3, 2, 3, 1, 2, 3, 3, 2, 1, 3).forEachIndexed { daysAgo, rating ->
+            container.moodCheckInRepository.log(
+                MoodCheckInEntity(
+                    dayKey = AppDateUtils.dayKey(LocalDate.now().minusDays(daysAgo.toLong())),
+                    rating = rating,
+                    createdAt = at(-daysAgo.toLong(), 20),
+                )
+            )
+        }
 
         // --- Habits ---
         val habitColor = HabitColor.toArgb()

@@ -79,7 +79,10 @@ class ReminderReceiver : BroadcastReceiver() {
         notificationService.rescheduleIfRepeating(intent)
     }
 
-    /** The evening check-in: what is still open today, with rating buttons while today is unrated. */
+    /**
+     * The evening check-in: what is still open today, with rating buttons while today is unrated
+     * and mood check-ins are on.
+     */
     private suspend fun showEvening(
         context: Context,
         notificationService: NotificationService,
@@ -111,7 +114,7 @@ class ReminderReceiver : BroadcastReceiver() {
             overflowText = preview?.hiddenCount?.takeIf { it > 0 }?.let {
                 localized.getString(R.string.notificationEveningMore, it)
             },
-            withRatingActions = !isTodayRated(context),
+            withRatingActions = asksForMood(context),
         )
     }
 
@@ -137,9 +140,10 @@ class ReminderReceiver : BroadcastReceiver() {
         return HabitWithCompletions(habit, repository.getCompletionsForHabit(habitId).first())
     }
 
-    private suspend fun isTodayRated(context: Context): Boolean {
-        val app = context.applicationContext as? TimetyApplication ?: return false
-        return app.container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now())).isNotEmpty()
+    private suspend fun asksForMood(context: Context): Boolean {
+        val app = context.applicationContext as? TimetyApplication ?: return true
+        if (!app.container.settingsRepository.moodCheckInsFlow.first()) return false
+        return app.container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now())).isEmpty()
     }
 
     /** What is still open today, or null when the app container isn't available. */

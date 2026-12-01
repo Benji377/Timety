@@ -84,6 +84,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val KEEP_SCREEN_ON_DURING_FOCUS = booleanPreferencesKey("keepScreenOnDuringFocus")
         val AUTO_DND_ENABLED = booleanPreferencesKey("autoDndEnabled")
         val AUTO_DND_LIFT_DURING_BREAKS = booleanPreferencesKey("autoDndLiftDuringBreaks")
+        val MOOD_CHECK_INS = booleanPreferencesKey("moodCheckIns")
         val BLOCK_SCREEN_CAPTURE = booleanPreferencesKey("blockScreenCapture")
 
         // The switched-on inputs of each editor; missing means an update from before Settings >
@@ -108,7 +109,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val RESTORABLE_BOOLEAN_KEYS = listOf(
             USE_24_HOUR_FORMAT, AUTO_COMPLETE_FOCUS, ASK_FOCUS_ON_TASK_COMPLETE, SHOW_HOME_GREETING,
             KEEP_SCREEN_ON_DURING_FOCUS, AUTO_DND_ENABLED, AUTO_DND_LIFT_DURING_BREAKS,
-            BLOCK_SCREEN_CAPTURE,
+            BLOCK_SCREEN_CAPTURE, MOOD_CHECK_INS,
         )
         private val RESTORABLE_INT_KEYS = listOf(
             DAILY_GOAL_MINS, MAX_STOPWATCH_MINS, MAX_NODE_MINS, UPCOMING_TASKS_HORIZON,
@@ -129,6 +130,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.data.map { it[AUTO_COMPLETE_FOCUS] ?: false }
     val askFocusOnTaskCompleteFlow: Flow<Boolean> =
         dataStore.data.map { it[ASK_FOCUS_ON_TASK_COMPLETE] ?: true }
+    val moodCheckInsFlow: Flow<Boolean> = dataStore.data.map { it[MOOD_CHECK_INS] ?: true }
     val showHomeGreetingFlow: Flow<Boolean> =
         dataStore.data.map { it[SHOW_HOME_GREETING] ?: true }
 
@@ -241,6 +243,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun saveShowHomeGreeting(show: Boolean) {
         dataStore.edit { it[SHOW_HOME_GREETING] = show }
+    }
+
+    suspend fun saveMoodCheckIns(enabled: Boolean) {
+        dataStore.edit { it[MOOD_CHECK_INS] = enabled }
     }
 
     suspend fun saveDailyGoalMins(mins: Int) {

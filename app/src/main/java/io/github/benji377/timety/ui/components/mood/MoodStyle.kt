@@ -11,7 +11,7 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.WarningColor
 
-/** The mood's name, shared by the profile and the evening checkup's actions. */
+/** The mood's name, shared by the app and the evening checkup's actions. */
 @get:StringRes
 val DayRating.labelRes: Int
     get() = when (this) {

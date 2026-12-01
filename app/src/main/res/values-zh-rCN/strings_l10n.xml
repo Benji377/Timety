@@ -608,12 +608,8 @@
     <string name="dayRatingBad">差</string>
     <string name="dayRatingOk">一般</string>
     <string name="dayRatingGreat">好</string>
-    <string name="moodRateTodayTitle">今天过得怎么样？</string>
-    <string name="moodRateTodayBody">点按一个表情，将今天添加到您的心情日历。</string>
-    <string name="moodPickerTitle">%1$s 过得怎么样？</string>
     <string name="moodDayNotRated">未评分</string>
     <string name="moodDistributionTitle">历史心情</string>
-    <string name="moodDistributionEmpty">给某一天评分，看看您的心情分布。</string>
     <string name="notificationChannelFocusDesc">专注进行中的常驻通知</string>
     <string name="notificationChannelFocusName">专注计时</string>
     <string name="notificationChannelHabitsDesc">习惯的定时提醒</string>
