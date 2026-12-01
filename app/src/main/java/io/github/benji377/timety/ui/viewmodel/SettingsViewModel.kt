@@ -13,6 +13,7 @@ import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.services.BackupService
 import io.github.benji377.timety.services.ReminderScheduler
 import io.github.benji377.timety.widget.TaskWidget
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,106 +38,31 @@ class SettingsViewModel(
     private val repository: SettingsRepository,
     private val backupService: BackupService
 ) : androidx.lifecycle.AndroidViewModel(application) {
-    val themePref = repository.themePrefFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        ThemeMode.SYSTEM
-    )
-    val use24HourFormat = repository.use24HourFormatFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        true
-    )
-    val dateFormat = repository.dateFormatFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        "System"
-    )
-    val autoCompleteFocus = repository.autoCompleteFocusFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        false
-    )
-    val askFocusOnTaskComplete = repository.askFocusOnTaskCompleteFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        true
-    )
-    val showHomeGreeting = repository.showHomeGreetingFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        true
-    )
-    val moodCheckIns = repository.moodCheckInsFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        true
-    )
-    val dailyFocusTarget = repository.dailyFocusTargetFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        DailyFocusTarget()
-    )
-    val maxStopwatchMins = repository.maxStopwatchMinsFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        120
-    )
-    val maxNodeMins = repository.maxNodeMinsFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        240
-    )
-    val upcomingTasksHorizon = repository.upcomingTasksHorizonFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        7
-    )
-    val recurringAutoSkipHours = repository.recurringAutoSkipHoursFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        SettingsRepository.DEFAULT_AUTO_SKIP_HOURS
-    )
-    val dailyMotivationTime = repository.dailyMotivationTimeFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        "08:00"
-    )
-    val endOfDayCheckupTime = repository.endOfDayCheckupTimeFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        "20:00"
-    )
-    val locationApiEndpoint = repository.locationApiEndpointFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        "https://photon.komoot.io/api/"
-    )
-    val appLocaleCode = repository.appLocaleCodeFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        "system"
-    )
-    val blockScreenCapture = repository.blockScreenCaptureFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        false
-    )
-    val keepScreenOnDuringFocus = repository.keepScreenOnDuringFocusFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        false
-    )
-    val autoDndEnabled = repository.autoDndEnabledFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        false
-    )
-    val autoDndLiftDuringBreaks = repository.autoDndLiftDuringBreaksFlow.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        false
-    )
+    val themePref = repository.themePrefFlow.asState(ThemeMode.SYSTEM)
+    val use24HourFormat = repository.use24HourFormatFlow.asState(true)
+    val dateFormat = repository.dateFormatFlow.asState(SettingsRepository.DEFAULT_DATE_FORMAT)
+    val autoCompleteFocus = repository.autoCompleteFocusFlow.asState(false)
+    val askFocusOnTaskComplete = repository.askFocusOnTaskCompleteFlow.asState(true)
+    val showHomeGreeting = repository.showHomeGreetingFlow.asState(true)
+    val moodCheckIns = repository.moodCheckInsFlow.asState(true)
+    val dailyFocusTarget = repository.dailyFocusTargetFlow.asState(DailyFocusTarget())
+    val maxStopwatchMins = repository.maxStopwatchMinsFlow.asState(SettingsRepository.DEFAULT_MAX_STOPWATCH_MINS)
+    val maxNodeMins = repository.maxNodeMinsFlow.asState(SettingsRepository.DEFAULT_MAX_NODE_MINS)
+    val upcomingTasksHorizon =
+        repository.upcomingTasksHorizonFlow.asState(SettingsRepository.DEFAULT_UPCOMING_TASKS_HORIZON)
+    val recurringAutoSkipHours =
+        repository.recurringAutoSkipHoursFlow.asState(SettingsRepository.DEFAULT_AUTO_SKIP_HOURS)
+    val dailyMotivationTime =
+        repository.dailyMotivationTimeFlow.asState(SettingsRepository.DEFAULT_DAILY_MOTIVATION_TIME)
+    val endOfDayCheckupTime =
+        repository.endOfDayCheckupTimeFlow.asState(SettingsRepository.DEFAULT_END_OF_DAY_CHECKUP_TIME)
+    val locationApiEndpoint =
+        repository.locationApiEndpointFlow.asState(SettingsRepository.DEFAULT_LOCATION_API_ENDPOINT)
+    val appLocaleCode = repository.appLocaleCodeFlow.asState(SettingsRepository.DEFAULT_APP_LOCALE_CODE)
+    val blockScreenCapture = repository.blockScreenCaptureFlow.asState(false)
+    val keepScreenOnDuringFocus = repository.keepScreenOnDuringFocusFlow.asState(false)
+    val autoDndEnabled = repository.autoDndEnabledFlow.asState(false)
+    val autoDndLiftDuringBreaks = repository.autoDndLiftDuringBreaksFlow.asState(false)
 
     // Eager so an editor opening never shows the wrong inputs for a frame before the setting loads.
     val taskSkeleton = repository.taskSkeletonFlow.stateIn(
@@ -256,15 +182,15 @@ class SettingsViewModel(
 
     fun accordionExpanded(key: AccordionKey): StateFlow<Boolean> =
         accordionExpandedFlows.getOrPut(key) {
-            repository.accordionExpandedFlow(key).stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5000),
-                key.defaultExpanded
-            )
+            repository.accordionExpandedFlow(key).asState(key.defaultExpanded)
         }
 
     fun setAccordionExpanded(key: AccordionKey, expanded: Boolean) =
         viewModelScope.launch { repository.saveAccordionExpanded(key, expanded) }
+
+    /** This setting as state; [initial], its default, stands in until the stored value is read. */
+    private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
 
     private suspend fun resyncNotifications() {
         ReminderScheduler.resyncAll(application)

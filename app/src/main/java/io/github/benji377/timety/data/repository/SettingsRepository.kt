@@ -62,6 +62,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     companion object {
         const val DEFAULT_LOCATION_API_ENDPOINT = "https://photon.komoot.io/api/"
+        const val DEFAULT_DATE_FORMAT = "System"
+        const val DEFAULT_MAX_STOPWATCH_MINS = 120
+        const val DEFAULT_MAX_NODE_MINS = 240
+        const val DEFAULT_UPCOMING_TASKS_HORIZON = 7
+        const val DEFAULT_DAILY_MOTIVATION_TIME = "08:00"
+        const val DEFAULT_END_OF_DAY_CHECKUP_TIME = "20:00"
+        const val DEFAULT_APP_LOCALE_CODE = "system"
         // Off until the user opts in, so nobody's schedule changes on update.
         const val DEFAULT_AUTO_SKIP_HOURS = 0
 
@@ -125,7 +132,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val themePrefFlow: Flow<ThemeMode> =
         dataStore.data.map { ThemeMode.fromStorage(it[THEME_PREF]) }
     val use24HourFormatFlow: Flow<Boolean> = dataStore.data.map { it[USE_24_HOUR_FORMAT] ?: true }
-    val dateFormatFlow: Flow<String> = dataStore.data.map { it[DATE_FORMAT] ?: "System" }
+    val dateFormatFlow: Flow<String> = dataStore.data.map { it[DATE_FORMAT] ?: DEFAULT_DATE_FORMAT }
     val autoCompleteFocusFlow: Flow<Boolean> =
         dataStore.data.map { it[AUTO_COMPLETE_FOCUS] ?: false }
     val askFocusOnTaskCompleteFlow: Flow<Boolean> =
@@ -144,9 +151,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 .ifEmpty { DailyFocusTarget.ALL_WEEKDAYS }
         )
     }
-    val maxStopwatchMinsFlow: Flow<Int> = dataStore.data.map { it[MAX_STOPWATCH_MINS] ?: 120 }
-    val maxNodeMinsFlow: Flow<Int> = dataStore.data.map { it[MAX_NODE_MINS] ?: 240 }
-    val upcomingTasksHorizonFlow: Flow<Int> = dataStore.data.map { it[UPCOMING_TASKS_HORIZON] ?: 7 }
+    val maxStopwatchMinsFlow: Flow<Int> = dataStore.data.map { it[MAX_STOPWATCH_MINS] ?: DEFAULT_MAX_STOPWATCH_MINS }
+    val maxNodeMinsFlow: Flow<Int> = dataStore.data.map { it[MAX_NODE_MINS] ?: DEFAULT_MAX_NODE_MINS }
+    val upcomingTasksHorizonFlow: Flow<Int> = dataStore.data.map { it[UPCOMING_TASKS_HORIZON] ?: DEFAULT_UPCOMING_TASKS_HORIZON }
 
     /**
      * How close the next round of a recurring task may be for a late completion to count for it
@@ -159,14 +166,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun recurringAutoSkipWindow(): Duration =
         Duration.ofHours(recurringAutoSkipHoursFlow.first().toLong())
     val dailyMotivationTimeFlow: Flow<String> =
-        dataStore.data.map { it[DAILY_MOTIVATION_TIME] ?: "08:00" }
+        dataStore.data.map { it[DAILY_MOTIVATION_TIME] ?: DEFAULT_DAILY_MOTIVATION_TIME }
     val endOfDayCheckupTimeFlow: Flow<String> =
-        dataStore.data.map { it[END_OF_DAY_CHECKUP_TIME] ?: "20:00" }
+        dataStore.data.map { it[END_OF_DAY_CHECKUP_TIME] ?: DEFAULT_END_OF_DAY_CHECKUP_TIME }
     val locationApiEndpointFlow: Flow<String> =
         dataStore.data.map { it[LOCATION_API_ENDPOINT] ?: DEFAULT_LOCATION_API_ENDPOINT }
 
     // Per-app locale: "system" (follow OS) or one of "en"/"de"/"it"/"lld"/"zh-CN".
-    val appLocaleCodeFlow: Flow<String> = dataStore.data.map { it[APP_LOCALE_CODE] ?: "system" }
+    val appLocaleCodeFlow: Flow<String> = dataStore.data.map { it[APP_LOCALE_CODE] ?: DEFAULT_APP_LOCALE_CODE }
     val blockScreenCaptureFlow: Flow<Boolean> =
         dataStore.data.map { it[BLOCK_SCREEN_CAPTURE] ?: false }
 

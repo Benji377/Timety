@@ -35,14 +35,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -74,9 +72,7 @@ import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
-import io.github.benji377.timety.ui.components.common.TagPicker
 import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
-import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
 import io.github.benji377.timety.ui.components.task.recurrenceOrdinalName
@@ -371,38 +367,17 @@ fun RecurringTaskDetailScreen(
                 FormSectionHeader(stringResource(R.string.taskDetailsSectionInfo), AppIcons.Info, TaskColor)
             }
             item {
-                NeoOutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    enabled = isEditing,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(rememberAutoFocus(isNew)),
-                    label = { Text(stringResource(R.string.taskDetailsLabelTitle) + " *") },
-                    leadingIcon = { Icon(AppIcons.Title, null) },
-                    textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-                if (showsTags) TagPicker(
-                    selectedIds = pickedTagIds
-                        ?: recurringTags[recurringTaskId].orEmpty().mapTo(LinkedHashSet()) { it.id },
-                    onSelectionChange = { pickedTagIds = it },
+                TaskBasicsFields(
+                    title = title,
+                    onTitleChange = { title = it },
+                    tagIds = (pickedTagIds ?: recurringTags[recurringTaskId].orEmpty().mapTo(LinkedHashSet()) { it.id })
+                        .takeIf { showsTags },
+                    onTagsChange = { pickedTagIds = it },
+                    description = description.takeIf { showsDescription },
+                    onDescriptionChange = { description = it },
                     isEditing = isEditing,
-                    modifier = Modifier.padding(top = AppTheme.spaceLarge),
+                    autoFocus = isNew,
                 )
-                // View mode hides empty optional fields.
-                if ((isEditing || description.isNotBlank()) && showsDescription) {
-                    Spacer(Modifier.height(AppTheme.spaceLarge))
-                    NeoOutlinedTextField(
-                        value = description,
-                        onValueChange = { description = it },
-                        enabled = isEditing,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.taskDetailsLabelDescription)) },
-                        leadingIcon = { Icon(AppIcons.Notes, null) },
-                        minLines = 3,
-                        maxLines = 6
-                    )
-                }
             }
 
             // Priority and effort size, as on one-off tasks.

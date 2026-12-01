@@ -89,6 +89,28 @@ fun HabitListTile(
     val snackbarHostState = LocalSnackbarHostState.current
     val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
+    val content: @Composable () -> Unit = {
+        HabitTileContent(
+            habit = habit,
+            color = color,
+            isCompleted = isCompleted,
+            isLocked = isLocked,
+            isToggleBlocked = lock != StackLock.NONE,
+            isReorderMode = isReorderMode,
+            subtitleText = subtitleText,
+            tags = tags,
+            progressValue = progressValue,
+            checkInsToday = checkInsToday,
+            onToggleCompleted = onToggleCompleted,
+            onTap = onTap,
+            onMarkPastCompletion = onMarkPastCompletion,
+            onLockedTap = {
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(lockedMessage)
+                }
+            },
+        )
+    }
     val tile: @Composable () -> Unit = {
         if (isStacked) {
             // Completed rows dim to a flat neutral instead of an alpha-faded tint of the habit's
@@ -110,26 +132,7 @@ fun HabitListTile(
                         .background(barColor)
                 )
                 Box(modifier = Modifier.weight(1f)) {
-                    HabitTileContent(
-                        habit = habit,
-                        color = color,
-                        isCompleted = isCompleted,
-                        isLocked = isLocked,
-                        isToggleBlocked = lock != StackLock.NONE,
-                        isReorderMode = isReorderMode,
-                        subtitleText = subtitleText,
-                        tags = tags,
-                        progressValue = progressValue,
-                        checkInsToday = checkInsToday,
-                        onToggleCompleted = onToggleCompleted,
-                        onTap = onTap,
-                        onMarkPastCompletion = onMarkPastCompletion,
-                        onLockedTap = {
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar(lockedMessage)
-                            }
-                        },
-                    )
+                    content()
                 }
             }
         } else {
@@ -143,26 +146,7 @@ fun HabitListTile(
                     .padding(margin),
                 borderColor = borderColor,
             ) {
-                HabitTileContent(
-                    habit = habit,
-                    color = color,
-                    isCompleted = isCompleted,
-                    isLocked = isLocked,
-                    isToggleBlocked = lock != StackLock.NONE,
-                    isReorderMode = isReorderMode,
-                    subtitleText = subtitleText,
-                    tags = tags,
-                    progressValue = progressValue,
-                    checkInsToday = checkInsToday,
-                    onToggleCompleted = onToggleCompleted,
-                    onTap = onTap,
-                    onMarkPastCompletion = onMarkPastCompletion,
-                    onLockedTap = {
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(lockedMessage)
-                        }
-                    },
-                )
+                content()
             }
         }
     }

@@ -3,14 +3,11 @@ package io.github.benji377.timety.ui.screens.task
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
@@ -25,9 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.form.TaskInput
@@ -42,11 +37,8 @@ import io.github.benji377.timety.ui.components.common.DraggableReorderColumn
 import io.github.benji377.timety.ui.components.common.FormSectionHeader
 import io.github.benji377.timety.ui.components.common.NeoDatePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
-import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
-import io.github.benji377.timety.ui.components.common.TagPicker
-import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
@@ -259,38 +251,17 @@ fun TaskDetailScreen(
                 )
             }
             item {
-                NeoOutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    enabled = isEditing,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(rememberAutoFocus(isNewTask)),
-                    label = { Text(stringResource(R.string.taskDetailsLabelTitle) + " *") },
-                    leadingIcon = { Icon(AppIcons.Title, null) },
-                    textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-                if (showsTags) TagPicker(
-                    selectedIds = pickedTagIds
-                        ?: taskTags[taskId].orEmpty().mapTo(LinkedHashSet()) { it.id },
-                    onSelectionChange = { pickedTagIds = it },
+                TaskBasicsFields(
+                    title = title,
+                    onTitleChange = { title = it },
+                    tagIds = (pickedTagIds ?: taskTags[taskId].orEmpty().mapTo(LinkedHashSet()) { it.id })
+                        .takeIf { showsTags },
+                    onTagsChange = { pickedTagIds = it },
+                    description = description.takeIf { showsDescription },
+                    onDescriptionChange = { description = it },
                     isEditing = isEditing,
-                    modifier = Modifier.padding(top = AppTheme.spaceLarge),
+                    autoFocus = isNewTask,
                 )
-                // View mode hides empty optional fields.
-                if ((isEditing || description.isNotBlank()) && showsDescription) {
-                    Spacer(Modifier.height(AppTheme.spaceLarge))
-                    NeoOutlinedTextField(
-                        value = description,
-                        onValueChange = { description = it },
-                        enabled = isEditing,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.taskDetailsLabelDescription)) },
-                        leadingIcon = { Icon(AppIcons.Notes, null) },
-                        minLines = 3,
-                        maxLines = 6
-                    )
-                }
             }
 
             // Priority and effort size.
