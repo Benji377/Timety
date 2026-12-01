@@ -37,6 +37,11 @@ class TestAppContainer(context: Context) : AppContainer {
     val database: TimetyDatabase =
         Room.inMemoryDatabaseBuilder(context, TimetyDatabase::class.java).build()
 
+    init {
+        // View models also read the app's own store, through ReminderScheduler.
+        loadSettingsStore(context)
+    }
+
     private val dataStoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Never name this file "settings": `Context.dataStore` is a process-wide delegate on that name
