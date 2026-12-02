@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,7 +61,9 @@ import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.PickerTapTarget
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
+import io.github.benji377.timety.ui.components.common.TagPicker
 import io.github.benji377.timety.ui.components.common.detailFieldColors
+import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
 import io.github.benji377.timety.ui.components.task.reminderPresetLabel
@@ -224,6 +227,54 @@ internal fun PlaceDetailsSection(place: TaskPlace) {
                 )
             }
         }
+    }
+}
+
+/**
+ * Title, tags and description, shared by the one-off and recurring task editors. Null [tagIds] or
+ * [description] leaves that input out.
+ */
+@Composable
+internal fun TaskBasicsFields(
+    title: String,
+    onTitleChange: (String) -> Unit,
+    tagIds: Set<String>?,
+    onTagsChange: (Set<String>) -> Unit,
+    description: String?,
+    onDescriptionChange: (String) -> Unit,
+    isEditing: Boolean,
+    autoFocus: Boolean,
+) {
+    NeoOutlinedTextField(
+        value = title,
+        onValueChange = onTitleChange,
+        enabled = isEditing,
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(rememberAutoFocus(autoFocus)),
+        label = { Text(stringResource(R.string.taskDetailsLabelTitle) + " *") },
+        leadingIcon = { Icon(AppIcons.Title, null) },
+        textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    )
+    if (tagIds != null) TagPicker(
+        selectedIds = tagIds,
+        onSelectionChange = onTagsChange,
+        isEditing = isEditing,
+        modifier = Modifier.padding(top = AppTheme.spaceLarge),
+    )
+    // View mode hides empty optional fields.
+    if (description != null && (isEditing || description.isNotBlank())) {
+        Spacer(Modifier.height(AppTheme.spaceLarge))
+        NeoOutlinedTextField(
+            value = description,
+            onValueChange = onDescriptionChange,
+            enabled = isEditing,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.taskDetailsLabelDescription)) },
+            leadingIcon = { Icon(AppIcons.Notes, null) },
+            minLines = 3,
+            maxLines = 6
+        )
     }
 }
 

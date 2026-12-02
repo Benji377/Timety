@@ -37,12 +37,8 @@ internal fun TaskWithSubtasks.toBackupJson(): JSONObject = JSONObject().apply {
     put("reminders", JSONArray(task.reminders.map { it.toString() }))
     put("pinnedAt", orNull(task.pinnedAt?.toString()))
     // Array order is the subtask order.
-    put("subtasks", JSONArray(subtasks.sortedBy { it.sortOrder }.map { subtask ->
-        JSONObject().apply {
-            put("id", subtask.id)
-            put("title", subtask.title)
-            put("isCompleted", subtask.isCompleted)
-        }
+    put("subtasks", JSONArray(subtasks.sortedBy { it.sortOrder }.map {
+        subtaskToBackupJson(it.id, it.title, it.isCompleted)
     }))
 }
 
@@ -111,12 +107,8 @@ internal fun RecurringTaskWithOccurrences.toBackupJson(): JSONObject = JSONObjec
         }
     }))
     // Array order is the checklist order.
-    put("subtasks", JSONArray(subtasks.sortedBy { it.sortOrder }.map { subtask ->
-        JSONObject().apply {
-            put("id", subtask.id)
-            put("title", subtask.title)
-            put("isCompleted", subtask.isCompleted)
-        }
+    put("subtasks", JSONArray(subtasks.sortedBy { it.sortOrder }.map {
+        subtaskToBackupJson(it.id, it.title, it.isCompleted)
     }))
 }
 
@@ -189,4 +181,10 @@ private fun occurrencesFromBackup(json: JSONObject, taskId: String): List<Recurr
             subtasksTotal = total.takeIf { done != null },
         )
     }
+}
+
+private fun subtaskToBackupJson(id: String, title: String, isCompleted: Boolean) = JSONObject().apply {
+    put("id", id)
+    put("title", title)
+    put("isCompleted", isCompleted)
 }

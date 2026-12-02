@@ -5,22 +5,30 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.repository.ThemeMode
+import io.github.benji377.timety.ui.components.common.TextInputDialog
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.theme.UserColor
 import io.github.benji377.timety.ui.utils.quantityString
+import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
+import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 
 /** General settings: appearance, language and date/time formatting, then tags. */
@@ -29,7 +37,10 @@ internal fun GeneralSettings(
     onNavigateToTags: () -> Unit,
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
     tagViewModel: TagViewModel = activityScopedViewModel(),
+    userViewModel: UserViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val userProfile by userViewModel.userProfile.collectAsState()
+    var showNameDialog by remember { mutableStateOf(false) }
     val tagCount = tagViewModel.allTags.collectAsState().value.size
     val themePref by settingsViewModel.themePref.collectAsState()
     val showHomeGreeting by settingsViewModel.showHomeGreeting.collectAsState()
@@ -68,6 +79,29 @@ internal fun GeneralSettings(
     )
     val currentDateFormatLabel = dateFormatOptions.firstOrNull { it.second == dateFormat }?.first
         ?: stringResource(R.string.settingsLabelDateFormatSystem)
+
+    TextInputDialog(
+        visible = showNameDialog,
+        title = stringResource(R.string.userEditNameTitle),
+        labelText = stringResource(R.string.userEditNameHint),
+        initialValue = userProfile?.name.orEmpty(),
+        onConfirm = {
+            userViewModel.updateName(it)
+            showNameDialog = false
+        },
+        onDismiss = { showNameDialog = false },
+    )
+
+    NavSettingsItem(
+        title = stringResource(R.string.settingsLabelName),
+        subtitle = userProfile?.name.orEmpty(),
+        icon = AppIcons.Person,
+        iconTint = UserColor,
+        trailing = SettingsTrailing.EDIT,
+        onClick = { showNameDialog = true },
+    )
+
+    SettingsGroupDivider()
 
     SettingsHeader(stringResource(R.string.settingsSectionAppearance))
     DropdownSettingsItem(

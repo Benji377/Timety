@@ -23,7 +23,6 @@
     <string name="commonLabelPrevious">Назад</string>
     <string name="commonLabelRemove">Убрать</string>
     <string name="commonLabelSave">Сохранить</string>
-    <string name="commonLabelShare">Поделиться</string>
     <string name="commonLabelClose">Закрыть</string>
     <string name="commonLabelUndo">Отменить</string>
     <string name="commonLabelOpenSettings">Открыть настройки</string>
@@ -46,7 +45,6 @@
     <string name="navigationFocus">Фокус</string>
     <string name="navigationHabits">Привычки</string>
     <string name="navigationHome">Главная</string>
-    <string name="navigationProfile">Профиль</string>
     <string name="navigationTasks">Задачи</string>
     <string name="greetingAfternoon">Добрый день, %1$s!</string>
     <string name="greetingAfternoonMotivation">Так держать! У вас всё получится</string>
@@ -642,12 +640,6 @@
     <string name="shortcutStartFocus">Начать фокус</string>
     <string name="userEditNameHint">Введите ваше имя</string>
     <string name="userEditNameTitle">Изменить имя</string>
-    <string name="userErrorGenerateImage">Не удалось создать изображение с итогами.</string>
-    <string name="userProfileTitle">Профиль</string>
-    <string name="userShareSubject">Мои итоги в Timety</string>
-    <string name="userShareText">Управляйте своим временем с Timety!</string>
-    <string name="userTooltipEditAvatar">Изменить аватар</string>
-    <string name="userTooltipShareWrapUp">Поделиться итогами</string>
     <string name="backupActionSaveDevice">Сохранить на устройство</string>
     <string name="backupActionSaveDeviceSubtitle">Выберите папку на устройстве</string>
     <string name="backupActionShareCloud">Поделиться / загрузить в облако</string>
@@ -667,12 +659,8 @@
     <string name="dayRatingBad">Плохо</string>
     <string name="dayRatingOk">Нормально</string>
     <string name="dayRatingGreat">Отлично</string>
-    <string name="moodRateTodayTitle">Как прошёл ваш день?</string>
-    <string name="moodRateTodayBody">Нажмите на смайлик, чтобы добавить сегодняшний день в календарь настроения.</string>
-    <string name="moodPickerTitle">Как прошёл %1$s?</string>
     <string name="moodDayNotRated">Без оценки</string>
     <string name="moodDistributionTitle">Настроение за всё время</string>
-    <string name="moodDistributionEmpty">Оцените день, чтобы увидеть, как складывается ваше настроение.</string>
     <string name="notificationChannelFocusDesc">Постоянное уведомление для активных сессий фокуса</string>
     <string name="notificationChannelFocusName">Активный таймер фокуса</string>
     <string name="notificationChannelHabitsDesc">Напоминания о привычках в заданное время</string>
@@ -708,13 +696,6 @@
     <string name="notificationQuote1">Покорите этот день!</string>
     <string name="notificationQuote2">Маленькие шаги ведут к большим результатам. Не останавливайтесь!</string>
     <string name="notificationQuote3">Что сегодня в планах? Давайте сделаем это.</string>
-    <string name="wrapUpFooter">Управляйте своим временем с Timety</string>
-    <string name="wrapUpHeaderEyebrow">ИТОГИ TIMETY</string>
-    <string name="wrapUpHeaderTitle">Статистика: %1$s</string>
-    <string name="wrapUpStatFocusLabel">Минут фокуса</string>
-    <string name="wrapUpStatHabitsLabel">Привычек создано</string>
-    <string name="wrapUpStatTasksLabel">Задач выполнено</string>
-    <string name="wrapUpUsingSince">С Timety с %1$s</string>
     <string name="tagFilterNoMatch">Ничего не найдено с этими тегами</string>
     <string name="tagNameTaken">Тег с таким названием уже существует</string>
     <string name="tagPickerChoose">Выберите теги</string>

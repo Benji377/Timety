@@ -53,6 +53,9 @@ interface HabitDao {
     @Delete
     fun deleteCompletion(completion: HabitCompletionEntity)
 
+    @Query("UPDATE habit_completions SET note = :note WHERE id = :id")
+    fun setCompletionNote(id: Long, note: String)
+
     /** Sets or clears just the pin, so pinning never writes back a stale copy of the habit. */
     @Query("UPDATE habits SET pinnedAt = :pinnedAt WHERE id = :id")
     fun setPinnedAt(id: String, pinnedAt: Instant?)

@@ -6,7 +6,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.benji377.timety.data.local.ALL_MIGRATIONS
 import io.github.benji377.timety.data.local.TimetyDatabase
-import io.github.benji377.timety.data.repository.DayRatingRepository
+import io.github.benji377.timety.data.repository.MoodCheckInRepository
 import io.github.benji377.timety.data.repository.FocusRepository
 import io.github.benji377.timety.data.repository.GoalRepository
 import io.github.benji377.timety.data.repository.HabitRepository
@@ -32,7 +32,7 @@ interface AppContainer {
     val goalRepository: GoalRepository
     val focusRepository: FocusRepository
     val userRepository: UserRepository
-    val dayRatingRepository: DayRatingRepository
+    val moodCheckInRepository: MoodCheckInRepository
     val tagRepository: TagRepository
     val settingsRepository: SettingsRepository
     val backupService: BackupService
@@ -78,8 +78,8 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         UserRepository(database.userDao())
     }
 
-    override val dayRatingRepository: DayRatingRepository by lazy {
-        DayRatingRepository(database.dayRatingDao())
+    override val moodCheckInRepository: MoodCheckInRepository by lazy {
+        MoodCheckInRepository(database.moodCheckInDao())
     }
 
     override val tagRepository: TagRepository by lazy {

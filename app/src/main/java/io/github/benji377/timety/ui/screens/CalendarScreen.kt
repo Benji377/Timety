@@ -31,11 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.color
+import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.ui.components.calendar.PeriodReportDialog
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.MonthNavigator
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.components.mood.MoodDayRow
+import io.github.benji377.timety.ui.components.mood.MoodDaySheet
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -44,10 +47,12 @@ import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
+import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.calendar.CalendarDayItems
+import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
@@ -65,6 +70,7 @@ import java.time.ZonedDateTime
 @Composable
 fun CalendarScreen(
     taskViewModel: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    moodViewModel: MoodViewModel = viewModel(factory = AppViewModelProvider.Factory),
     habitViewModel: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
     focusViewModel: FocusViewModel = activityScopedViewModel(),
     recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -107,6 +113,23 @@ fun CalendarScreen(
             summary = summaryOf(start..period.endOf(start)),
             previous = summaryOf(comparedWith, period.comparisonCutoff(start, now)),
             onDismiss = { openReport = null }
+        )
+    }
+
+    val showMood by moodViewModel.enabled.collectAsState()
+    val moodSchedule by moodViewModel.schedule.collectAsState()
+    val moodPercents by moodViewModel.percentByDay.collectAsState()
+    val moodCheckIns by moodViewModel.checkInsByDay.collectAsState()
+    var moodSheetDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    moodSheetDay?.let { day ->
+        MoodDaySheet(
+            day = day,
+            percent = moodPercents?.get(day),
+            checkIns = moodCheckIns?.get(AppDateUtils.dayKey(day)).orEmpty(),
+            everyAnswerCounts = moodSchedule?.frequency == MoodFrequency.SET_TIMES,
+            onPick = { moodViewModel.log(day, it) },
+            onRemove = { moodViewModel.remove(it) },
+            onDismiss = { moodSheetDay = null },
         )
     }
 
@@ -196,6 +219,15 @@ fun CalendarScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(8.dp)
                     ) {
+                        // Days still to come can't be rated yet.
+                        if (showMood && !d.isAfter(LocalDate.now())) item {
+                            MoodDayRow(
+                                percent = moodPercents?.get(d),
+                                checkInCount = moodCheckIns?.get(AppDateUtils.dayKey(d)).orEmpty().size,
+                                onClick = { moodSheetDay = d },
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
                         item {
                             HabitsAccordion(
                                 habits = dayItems.habits,

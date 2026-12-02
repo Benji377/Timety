@@ -72,6 +72,11 @@ class NotificationService(private val context: Context) {
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply { description = context.getString(R.string.notificationChannelEveningDesc) },
             NotificationChannel(
+                CHANNEL_MOOD,
+                context.getString(R.string.settingsLabelMoodCheckIns),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = context.getString(R.string.notificationChannelMoodDesc) },
+            NotificationChannel(
                 CHANNEL_FOCUS,
                 context.getString(R.string.notificationChannelFocusName),
                 NotificationManager.IMPORTANCE_HIGH
@@ -193,6 +198,23 @@ class NotificationService(private val context: Context) {
     fun scheduleEndOfDayCheckup(hour: Int, minute: Int, title: String, body: String) =
         scheduleDaily(END_OF_DAY_CHECKUP_ID, CHANNEL_EVENING, hour, minute, title, body)
 
+    /** Arms the next mood prompt; [ReminderReceiver] arms the one after when it fires. */
+    fun scheduleMoodPrompt(title: String, body: String, triggerAt: Instant) {
+        val intent = reminderIntent(
+            notificationId = MOOD_PROMPT_ID,
+            title = title,
+            body = body,
+            channelId = CHANNEL_MOOD,
+            repeat = Repeat.NONE,
+        )
+        scheduleExact(triggerAt.toEpochMilli(), MOOD_PROMPT_ID, intent)
+    }
+
+    /** Cancels the next mood prompt, leaving one that is showing. */
+    fun cancelMoodPromptAlarm() = cancelAlarm(MOOD_PROMPT_ID)
+
+    fun dismissMoodPrompt() = notificationManager.cancel(MOOD_PROMPT_ID)
+
     /** A notification at [hour]:[minute] every day, re-armed by [ReminderReceiver] when it fires. */
     private fun scheduleDaily(id: Int, channelId: String, hour: Int, minute: Int, title: String, body: String) {
         val intent = reminderIntent(
@@ -229,10 +251,9 @@ class NotificationService(private val context: Context) {
     }
 
     /**
-     * Shows the end-of-day checkup. Unless [withRatingActions] is false (today is already rated),
-     * it carries one-tap Bad/OK/Great actions handled by [DayRatingReceiver]. The rated day is
-     * captured at post time, so a tap after midnight still rates the evening's day. [localized]
-     * resolves the action labels in the app locale.
+     * Shows the end-of-day checkup, with the mood actions unless [withRatingActions] is false (no
+     * mood to ask for). [localized] resolves the action labels in the app locale. It is the day's
+     * last prompt, so it takes the place of a mood prompt still showing.
      */
     internal fun showEndOfDayNotification(
         id: Int,
@@ -243,7 +264,6 @@ class NotificationService(private val context: Context) {
         overflowText: String? = null,
         withRatingActions: Boolean = true,
     ) {
-        val dayKey = AppDateUtils.dayKey(LocalDate.now())
         val builder = reminderNotification(id, CHANNEL_EVENING, title, body)
         // Collapsed it shows [body] (the count); expanded it lists the open items.
         if (lines.isNotEmpty()) {
@@ -252,21 +272,45 @@ class NotificationService(private val context: Context) {
             overflowText?.let { inbox.setSummaryText(it) }
             builder.setStyle(inbox)
         }
-        if (withRatingActions) DayRating.entries.forEach { rating ->
+        if (withRatingActions) builder.addRatingActions(id, localized)
+        dismissMoodPrompt()
+        notifySafely(id, builder.build())
+    }
+
+    /** Shows a mood prompt in place of the previous one, so at most one is ever waiting. */
+    internal fun showMoodPrompt(title: String, body: String, localized: Context) {
+        notifySafely(
+            MOOD_PROMPT_ID,
+            reminderNotification(MOOD_PROMPT_ID, CHANNEL_MOOD, title, body)
+                .addRatingActions(MOOD_PROMPT_ID, localized)
+                .build(),
+        )
+    }
+
+    /**
+     * Adds one-tap Bad/OK/Great actions handled by [DayRatingReceiver]. The rated day is captured
+     * at post time, so a tap after midnight still rates the day that was asked about.
+     */
+    private fun NotificationCompat.Builder.addRatingActions(id: Int, localized: Context) = apply {
+        val dayKey = AppDateUtils.dayKey(LocalDate.now())
+        // Distinct request codes per rating and notification: extras alone don't distinguish
+        // PendingIntents, and a morning prompt must not move last evening's actions to today.
+        val requestCodeBase = if (id == MOOD_PROMPT_ID) MOOD_PROMPT_REQUEST_CODE_BASE else 0
+        DayRating.entries.forEach { rating ->
             val actionIntent = Intent(context, DayRatingReceiver::class.java).apply {
                 putExtra(DayRatingReceiver.EXTRA_DAY_KEY, dayKey)
                 putExtra(DayRatingReceiver.EXTRA_RATING, rating.value)
+                putExtra(DayRatingReceiver.EXTRA_NOTIFICATION_ID, id)
             }
             val pendingAction = PendingIntent.getBroadcast(
                 context,
-                // Distinct request code per rating: extras alone don't distinguish PendingIntents.
-                rating.value,
+                requestCodeBase + rating.value,
                 actionIntent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                // One shot, so a double tap can't log the mood twice.
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
             )
-            builder.addAction(0, localized.getString(rating.labelRes), pendingAction)
+            addAction(0, localized.getString(rating.labelRes), pendingAction)
         }
-        notifySafely(id, builder.build())
     }
 
     private fun reminderNotification(
@@ -438,6 +482,7 @@ class NotificationService(private val context: Context) {
         const val CHANNEL_QUICK_HABITS = "quick_habit_reminders_channel_v2"
         const val CHANNEL_MOTIVATION = "daily_motivation_channel"
         const val CHANNEL_EVENING = "evening_checkup_channel"
+        const val CHANNEL_MOOD = "mood_check_in_channel"
         const val CHANNEL_FOCUS = "focus_timer_channel"
 
         private val LEGACY_CHANNEL_IDS = listOf(
@@ -449,6 +494,9 @@ class NotificationService(private val context: Context) {
         // Reserved IDs; kept stable to match legacy app versions so existing scheduled alarms still resolve.
         const val DAILY_MOTIVATION_ID = 9999
         const val END_OF_DAY_CHECKUP_ID = 9998
+        const val MOOD_PROMPT_ID = 9997
+
+        private const val MOOD_PROMPT_REQUEST_CODE_BASE = 10
 
         internal const val EXTRA_NOTIFICATION_ID = "notificationId"
         internal const val EXTRA_TITLE = "title"

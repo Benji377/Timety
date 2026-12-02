@@ -2,6 +2,8 @@ package io.github.benji377.timety.services
 
 import android.content.Intent
 import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import io.github.benji377.timety.testutil.loadSettingsStore
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -24,6 +26,7 @@ class FocusTimerServiceTest {
 
     @Before
     fun setUp() {
+        loadSettingsStore(ApplicationProvider.getApplicationContext())
         FocusTimerManager.stopTimer(discard = true)
         controller = Robolectric.buildService(FocusTimerService::class.java)
     }

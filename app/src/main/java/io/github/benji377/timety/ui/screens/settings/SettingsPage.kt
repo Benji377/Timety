@@ -42,6 +42,13 @@ enum class SettingsPage(
         R.drawable.ic_task_alt,
         TaskColor,
     ),
+    MOOD(
+        "mood",
+        R.string.statsPageMood,
+        R.string.settingsPageMoodSummary,
+        R.drawable.ic_moods,
+        WarningAccent,
+    ),
     FORMS(
         "forms",
         R.string.settingsSectionForms,

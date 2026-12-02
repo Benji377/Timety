@@ -30,6 +30,10 @@ internal fun HabitWithCompletions.toBackupJson(): JSONObject = JSONObject().appl
     put("sortOrder", habit.sortOrder)
     put("pinnedAt", orNull(habit.pinnedAt?.toString()))
     put("completions", JSONArray(completions.map { it.completionDate.toString() }))
+    // Keyed by completion time, so `completions` stays a plain list older versions can read.
+    put("completionNotes", JSONObject().apply {
+        completions.filter { it.note.isNotBlank() }.forEach { put(it.completionDate.toString(), it.note) }
+    })
 }
 
 internal fun habitFromBackup(json: JSONObject): HabitWithCompletions {
@@ -58,8 +62,10 @@ internal fun habitFromBackup(json: JSONObject): HabitWithCompletions {
         // A habit in a stack is never pinned; older backups restore unpinned.
         pinnedAt = json.instantOrNull("pinnedAt")?.takeIf { json.stringOrNull("stackName").isNullOrBlank() },
     )
-    val completions = json.instantList("completions")
-        .map { HabitCompletionEntity(habitId = id, completionDate = it) }
+    val notes = json.optJSONObject("completionNotes")
+    val completions = json.instantList("completions").map {
+        HabitCompletionEntity(habitId = id, completionDate = it, note = notes?.optString(it.toString()).orEmpty())
+    }
     return HabitWithCompletions(habit, completions)
 }
 

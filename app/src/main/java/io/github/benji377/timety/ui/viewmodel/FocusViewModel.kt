@@ -423,9 +423,10 @@ class FocusViewModel(
         mode: FocusModeEntity,
         startTime: Instant,
         endTime: Instant,
-        target: FocusTargetSelection?
+        target: FocusTargetSelection?,
+        note: String,
     ) {
-        logBackfilledSession(mode, startTime, endTime, target)
+        logBackfilledSession(mode, startTime, endTime, target, note)
     }
 
     /**
@@ -437,13 +438,15 @@ class FocusViewModel(
         startTime: Instant,
         endTime: Instant,
         taskId: String,
-        taskTitle: String
+        taskTitle: String,
+        note: String,
     ) {
         logBackfilledSession(
             mode,
             startTime,
             endTime,
             FocusTargetSelection.of(FocusTargetType.TASK, taskId, taskTitle),
+            note,
         )
     }
 
@@ -451,7 +454,8 @@ class FocusViewModel(
         mode: FocusModeEntity,
         startTime: Instant,
         endTime: Instant,
-        target: FocusTargetSelection?
+        target: FocusTargetSelection?,
+        note: String,
     ) {
         val totalSeconds = endTime.epochSecond - startTime.epochSecond
         if (totalSeconds <= 0) return
@@ -463,6 +467,7 @@ class FocusViewModel(
             endTime = endTime,
             totalSecondsFocused = totalSeconds.toInt(),
             isCompleted = true,
+            note = note.trim(),
         ).withTarget(target)
         viewModelScope.launch {
             focusRepository.insertSession(session)
@@ -474,14 +479,15 @@ class FocusViewModel(
      * Applies an edit to an already logged session: its focused time is re-derived from the new
      * range. A session keeps the tags it was logged with until it is retargeted, so retagging an
      * item later doesn't rewrite its history. Retargeting doesn't undo or redo any auto-completion the session triggered when it
-     * was recorded.
+     * was recorded. Without a [note], the session keeps its own.
      */
     fun updateSession(
         session: FocusSessionEntity,
         mode: FocusModeEntity,
         startTime: Instant,
         endTime: Instant,
-        target: FocusTargetSelection?
+        target: FocusTargetSelection?,
+        note: String = session.note,
     ) {
         val span = (endTime.epochSecond - startTime.epochSecond).toInt()
         if (span <= 0) return
@@ -497,6 +503,7 @@ class FocusViewModel(
             startTime = startTime,
             endTime = if (timesUnchanged) storedEnd else endTime,
             totalSecondsFocused = totalSeconds,
+            note = note.trim(),
         ).withTarget(target)
 
         viewModelScope.launch {

@@ -4,7 +4,7 @@ Timety keeps all your data on your phone. It has no account and no cloud sync, s
 
 ## What a backup contains
 
-A backup is a single JSON file with all your tasks, recurring tasks, habits, habit stacks, Quick Habits, goals, focus sessions and modes, tags, your profile and mood ratings, and your settings. A few things that only make sense on one phone, like whether Timety already asked you for a permission, stay out of it.
+A backup is a single JSON file with all your tasks, recurring tasks, habits, habit stacks, Quick Habits, goals, focus sessions and modes, tags, your name and mood check-ins, and your settings. A few things that only make sense on one phone, like whether Timety already asked you for a permission, stay out of it.
 
 The file isn't encrypted. Keep it somewhere private, since anyone with the file can read your data.
 

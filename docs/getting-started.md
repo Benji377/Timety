@@ -16,7 +16,7 @@ The bar at the bottom of the screen has five tabs. Each one has its own color, a
 | **Focus** | A timer or stopwatch for focused work, linked to a task, habit, goal or tag if you like. |
 | **Tasks** | Everything you need to get done, with due dates, reminders and checklists. Recurring tasks have their own page here. |
 | **Habits** | Things you want to do regularly. Goals and Quick Habits also live here. |
-| **Profile** | Your name and avatar, your mood calendar, and the way into **Settings**. |
+| **Settings** | Your name, theme and language, mood check-ins, reminders, backups and everything else you can adjust. |
 
 ## Home
 
@@ -68,15 +68,16 @@ Right after, it may ask you to **Enable reliable reminders**. This opens Android
 
 ## Settings
 
-To open Settings, go to the **Profile** tab and tap the gear at the top right.
+Settings is the last tab at the bottom of the screen.
 
 <p align="center" class="screenshot">
-  <img src="images/settings-landing.png" width="340" alt="The Settings page with General, Focus, Tasks, Forms, Notifications, Data &amp; Backup, Advanced and About">
+  <img src="images/settings-landing.png" width="340" alt="The Settings tab with General, Focus, Tasks, Mood, Forms, Notifications, Data &amp; Backup, Advanced and About">
 </p>
 
 A few settings worth a look early on:
 
-- **General**: theme, language, date and time format, and your [tags](tags.md).
+- **General**: your name, which Home uses in its greeting, theme, language, date and time format, and your [tags](tags.md).
+- **Mood**: whether Timety asks how you feel, on which days and when. See [Mood check-ins](#mood-check-ins).
 - **Forms**: which inputs the task and habit editors show. Some are hidden on a new install. See [Customize forms](customize-forms.md).
 - **Notifications**: the times of the morning motivation and the evening checkup. If reminders arrive late, **Background activity** lets Timety run in the background.
 - **Data &amp; Backup**: export your data now and then. Timety keeps everything on your phone, so a backup is the only copy. See [Backup and restore](backup-and-restore.md).
@@ -84,10 +85,25 @@ A few settings worth a look early on:
 > [!TIP]
 > Timety works fully offline and has no account. The only feature that needs internet is the place search in a task's **Location**.
 
-## Your profile
+## Mood check-ins
 
-The **Profile** tab shows your name and avatar, which Home uses in its greeting. Tap the name or avatar to change them.
+Timety asks how you feel and shows how your mood develops. You answer with **Bad**, **OK** or **Great**, either on the notification or on the "How are you feeling?" card that appears on Home until you answer.
 
-Below them is a mood calendar. Tap a day to rate it with a face, or answer "How was your day?" when it appears in the evening. The bar under the calendar shows how your rated days add up over time.
+By default, it asks once a day in the evening checkup. To choose the days and times yourself:
 
-The share button next to the gear opens **Share Wrap-up**: a picture summing up your time with Timety, which you can send to friends or post.
+1. Go to **Settings › Mood**.
+2. Under **Days**, tap the days you want to be asked on. The same times apply on all of them. On the other days, Timety doesn't ask at all.
+3. To be asked during the day as well, set **Ask how I feel** to **At set times**. It starts with 09:00, 13:00 and 17:00. Tap a time to remove it, or **Add time** to add one, up to 8.
+
+The evening checkup is always the last one of the day, so set times have to be before it. Its time is under **Settings › Notifications**. If you checked in within the last hour, Timety skips that check-in. If you don't answer, nothing is recorded.
+
+Each day gets a percentage, the average of its check-ins: **Bad** counts as 0%, **OK** as 50% and **Great** as 100%. Its color shows how the day went:
+
+- **Red**: 0 to 33%, a bad day.
+- **Orange**: 34 to 66%, an okay day.
+- **Green**: 67 to 100%, a great day.
+
+To rate a past day or correct a check-in, tap the day's **Mood** row in the [Calendar](calendar.md#mood) or the day on the [Mood](stats.md#mood) page in Statistics. If you're asked once a day, picking another face changes your answer. With **At set times**, it adds a check-in.
+
+> [!TIP]
+> Don't want to track your mood? Turn off **Mood check-ins** under **Settings › Mood**. This also hides your mood in Statistics and the Calendar. Your check-ins are kept, so they're back if you turn it on again.

@@ -23,7 +23,6 @@
     <string name="commonLabelPrevious">Da dant</string>
     <string name="commonLabelRemove">Tò demez</string>
     <string name="commonLabelSave">Salvé</string>
-    <string name="commonLabelShare">Spartì</string>
     <string name="commonLabelClose">Stlu</string>
     <string name="commonLabelUndo">Desfé</string>
     <string name="commonLabelOpenSettings">Daurì i mpustazions</string>
@@ -46,7 +45,6 @@
     <string name="navigationFocus">Focus</string>
     <string name="navigationHabits">Abitudins</string>
     <string name="navigationHome">Cësa</string>
-    <string name="navigationProfile">Profil</string>
     <string name="navigationTasks">Ncëries</string>
     <string name="greetingAfternoon">Bon domesdì %1$s!</string>
     <string name="greetingAfternoonMotivation">Tira inant nscì! Te la fejes</string>
@@ -676,12 +674,6 @@
     <string name="shortcutStartFocus">Mët man focus</string>
     <string name="userEditNameHint">Nserësc ti inuem</string>
     <string name="userEditNameTitle">Mudé Inuem</string>
-    <string name="userErrorGenerateImage">Feter de generé l cheder di resultac.</string>
-    <string name="userProfileTitle">Profil</string>
-    <string name="userShareSubject">Mi soma sun Timety</string>
-    <string name="userShareText">Dumineia ti tëmp cun Timety!</string>
-    <string name="userTooltipEditAvatar">Mude Avatar</string>
-    <string name="userTooltipShareWrapUp">Përti l result</string>
     <string name="backupActionSaveDevice">Salvé sun l\'aparat</string>
     <string name="backupActionSaveDeviceSubtitle">Cëria ora na cartela</string>
     <string name="backupActionShareCloud">Përti / Ciarié sun l Cloud</string>
@@ -701,12 +693,8 @@
     <string name="dayRatingBad">Rí</string>
     <string name="dayRatingOk">OK</string>
     <string name="dayRatingGreat">Bën</string>
-    <string name="moodRateTodayTitle">Co ie pa stat ti di?</string>
-    <string name="moodRateTodayBody">Azica n mus per njunté ncuei a ti calënder dla ueia.</string>
-    <string name="moodPickerTitle">Co ie pa stat %1$s?</string>
     <string name="moodDayNotRated">Nia tlassificà</string>
     <string name="moodDistributionTitle">La ueia de duc i tëmps</string>
-    <string name="moodDistributionEmpty">Ti dé na valutazion a n di per udëi coche la va cun ti umor.</string>
     <string name="notificationChannelFocusDesc">Notificazion per sescions de focus atives</string>
     <string name="notificationChannelFocusName">Timer Focus Atif</string>
     <string name="notificationChannelHabitsDesc">Lezic spezifics per ti abitudins</string>
@@ -744,13 +732,6 @@
     <string name="notificationQuote1">Dumineia ti di!</string>
     <string name="notificationQuote2">Pici vares porta a grandi resultac. Tira inant!</string>
     <string name="notificationQuote3">Cie ies\'l in dro ncuei? Lajons taché.</string>
-    <string name="wrapUpFooter">Dumineia ti tëmp cun Timety</string>
-    <string name="wrapUpHeaderEyebrow">SOMA DE TIMETY</string>
-    <string name="wrapUpHeaderTitle">Statistiches de %1$s</string>
-    <string name="wrapUpStatFocusLabel">Menuc cunzentrei</string>
-    <string name="wrapUpStatHabitsLabel">Abitudins fates</string>
-    <string name="wrapUpStatTasksLabel">Ncëries finedes</string>
-    <string name="wrapUpUsingSince">Adurvé Timety da %1$s inant</string>
     <string name="tagFilterNoMatch">L ne n\'ie nia che curespuend a chësta etichetes</string>
     <string name="tagNameTaken">L ie bele na eticheta cun chësc inuem</string>
     <string name="tagPickerChoose">Crì ora etichetes</string>

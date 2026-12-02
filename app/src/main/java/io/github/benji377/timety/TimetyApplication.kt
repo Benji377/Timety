@@ -7,6 +7,7 @@ import io.github.benji377.timety.di.DefaultAppContainer
 import io.github.benji377.timety.services.FocusDndController
 import io.github.benji377.timety.services.NotificationService
 import io.github.benji377.timety.services.ReminderScheduler
+import io.github.benji377.timety.util.deleteLegacyAvatar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,8 @@ class TimetyApplication : Application() {
         super.onCreate()
         container = DefaultAppContainer(this)
         NotificationService(this).ensureChannels()
+
+        applicationScope.launch { deleteLegacyAvatar(filesDir) }
 
         applicationScope.launch {
             // Self-heal all reminder alarms on process start: a force-stop wipes them, and on

@@ -14,6 +14,7 @@ import io.github.benji377.timety.util.LocaleHelper
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.reminder.MoodSchedule
 import io.github.benji377.timety.util.task.due
 import io.github.benji377.timety.widget.MidnightWidgetRefresh
 import kotlinx.coroutines.CancellationException
@@ -248,6 +249,24 @@ class ReminderScheduler private constructor(private val context: Context) {
         )
     }
 
+    /**
+     * Arms the next mood prompt after [now], replacing the one armed before. Without one (mood
+     * check-ins off, or only asked in the evening) the pending prompt and a showing one go away.
+     */
+    fun scheduleMoodPrompt(schedule: MoodSchedule, now: ZonedDateTime = ZonedDateTime.now()) {
+        val next = schedule.nextPrompt(now)
+        if (next == null) {
+            notificationService.cancelMoodPromptAlarm()
+            notificationService.dismissMoodPrompt()
+            return
+        }
+        notificationService.scheduleMoodPrompt(
+            title = context.getString(R.string.moodCheckInTitle),
+            body = context.getString(R.string.notificationMoodBody),
+            triggerAt = next.toInstant(),
+        )
+    }
+
     companion object {
         private const val TAG = "ReminderScheduler"
         private const val TASK_ID_SLOTS = 11
@@ -300,6 +319,7 @@ class ReminderScheduler private constructor(private val context: Context) {
             armSafely("evening check-in") {
                 scheduler.scheduleEndOfDayCheckup(settings.endOfDayCheckupTimeFlow.first())
             }
+            armSafely("mood prompt") { scheduler.scheduleMoodPrompt(settings.moodScheduleFlow.first()) }
             armSafely("midnight widget refresh") { MidnightWidgetRefresh.schedule(app) }
 
             val now = Instant.now()

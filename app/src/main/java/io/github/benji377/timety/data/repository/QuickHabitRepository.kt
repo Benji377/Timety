@@ -23,8 +23,4 @@ class QuickHabitRepository(
     suspend fun delete(quickHabit: QuickHabitEntity) = withContext(Dispatchers.IO) {
         quickHabitDao.delete(quickHabit)
     }
-
-    suspend fun clearAll() = withContext(Dispatchers.IO) {
-        quickHabitDao.clearAll()
-    }
 }

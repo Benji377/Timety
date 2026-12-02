@@ -6,7 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import io.github.benji377.timety.data.local.TimetyDatabase
-import io.github.benji377.timety.data.repository.DayRatingRepository
+import io.github.benji377.timety.data.repository.MoodCheckInRepository
 import io.github.benji377.timety.data.repository.FocusRepository
 import io.github.benji377.timety.data.repository.GoalRepository
 import io.github.benji377.timety.data.repository.HabitRepository
@@ -37,6 +37,11 @@ class TestAppContainer(context: Context) : AppContainer {
     val database: TimetyDatabase =
         Room.inMemoryDatabaseBuilder(context, TimetyDatabase::class.java).build()
 
+    init {
+        // View models also read the app's own store, through ReminderScheduler.
+        loadSettingsStore(context)
+    }
+
     private val dataStoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Never name this file "settings": `Context.dataStore` is a process-wide delegate on that name
@@ -57,7 +62,7 @@ class TestAppContainer(context: Context) : AppContainer {
     override val goalRepository = GoalRepository(database.goalDao())
     override val focusRepository = FocusRepository(database.focusDao())
     override val userRepository = UserRepository(database.userDao())
-    override val dayRatingRepository = DayRatingRepository(database.dayRatingDao())
+    override val moodCheckInRepository = MoodCheckInRepository(database.moodCheckInDao())
     override val tagRepository = TagRepository(database.tagDao())
     override val settingsRepository = SettingsRepository(testDataStore)
     // Restoring into a test database must not touch the real app's alarms or widgets.

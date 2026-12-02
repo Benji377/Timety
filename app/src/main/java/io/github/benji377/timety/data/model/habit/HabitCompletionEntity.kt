@@ -18,10 +18,11 @@ import java.time.Instant
     ],
     indices = [Index("habitId")]
 )
-/** A single completion record for a habit on a given date. */
+/** A single completion record for a habit on a given date, with the user's optional note on it. */
 data class HabitCompletionEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val habitId: String,
-    val completionDate: Instant
+    val completionDate: Instant,
+    val note: String = "",
 )

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
@@ -245,6 +246,7 @@ private fun RecurringTaskCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (item.subtasks.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
                     SubtaskProgressRow(
                         completed = item.subtasks.count { it.isCompleted },
                         total = item.subtasks.size,

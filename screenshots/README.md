@@ -15,7 +15,7 @@ Welcome to the full gallery of Timety's interface! Here is a closer look at the 
 </p>
 <p align="center">
   <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/07_stats_screen.png" width="45%" alt="Stats Screen">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/05_profile_screen.png" width="45%" alt="Profile Screen">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/05_mood_screen.png" width="45%" alt="Mood Screen">
 </p>
 
 ---

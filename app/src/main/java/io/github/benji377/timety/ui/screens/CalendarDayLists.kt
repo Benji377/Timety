@@ -40,6 +40,7 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.NeoListTile
+import io.github.benji377.timety.ui.components.common.NoteText
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.focus.EditSessionDialog
 import io.github.benji377.timety.ui.components.focus.localizedFocusModeName
@@ -49,7 +50,9 @@ import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.forText
-import io.github.benji377.timety.ui.utils.AppUtils
+import io.github.benji377.timety.data.model.task.Priority
+import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.ui.components.task.PriorityEffortChips
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.utils.showsPriorityEffort
@@ -59,6 +62,8 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.ui.components.habit.HabitCheckInProgress
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.task.due
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -171,9 +176,9 @@ internal fun TasksAccordion(
                     isCompleted = task.isCompleted,
                     onToggle = { onToggle(taskWithSubtasks) },
                     onClick = { onTaskClick(taskWithSubtasks) },
-                    trailing = {
-                        if (showsPriorityEffort(task.priority, task.size)) AppUtils.PriorityIcon(priority = task.priority)
-                    },
+                    priority = task.priority,
+                    size = task.size,
+                    dueTime = task.dueDate?.takeIf { task.hasDueTime },
                 )
             }
             recurringDue.forEach { task ->
@@ -182,6 +187,9 @@ internal fun TasksAccordion(
                     isCompleted = false,
                     onToggle = { onCompleteRecurring(task) },
                     onClick = { onRecurringClick(task) },
+                    priority = task.priority,
+                    size = task.size,
+                    dueTime = task.due.takeIf { it.hasTime }?.at,
                     trailing = { RecurringMarkerIcon() },
                 )
             }
@@ -191,6 +199,9 @@ internal fun TasksAccordion(
                     isCompleted = true,
                     onToggle = { onUncheckRecurring(occurrence) },
                     onClick = { onRecurringClick(task) },
+                    priority = task.priority,
+                    size = task.size,
+                    dueTime = task.due.takeIf { it.hasTime }?.at,
                     trailing = { RecurringMarkerIcon() },
                 )
             }
@@ -199,14 +210,21 @@ internal fun TasksAccordion(
     }
 }
 
-/** Checkbox row card shared by normal and recurring tasks in the day-detail task accordion. */
+/**
+ * Checkbox row card shared by normal and recurring tasks in the day-detail task accordion, with
+ * the same priority and effort chips as the task list under the title. The day is the selected
+ * one, so of the due date only [dueTime] shows, and only for tasks that have a time.
+ */
 @Composable
 private fun DayTaskRow(
     title: String,
     isCompleted: Boolean,
     onToggle: () -> Unit,
     onClick: () -> Unit,
-    trailing: @Composable () -> Unit,
+    priority: Priority,
+    size: TaskSize,
+    dueTime: Instant?,
+    trailing: @Composable () -> Unit = {},
 ) {
     NeoListTile(
         modifier = Modifier
@@ -231,11 +249,24 @@ private fun DayTaskRow(
                     checkmarkColor = Color.White
                 )
             )
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f),
-                textDecoration = if (isCompleted) TextDecoration.LineThrough else null
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    textDecoration = if (isCompleted) TextDecoration.LineThrough else null
+                )
+                if (showsPriorityEffort(priority, size)) {
+                    PriorityEffortChips(priority, size, Modifier.padding(top = AppTheme.spaceXSmall))
+                }
+            }
+            if (dueTime != null) {
+                Text(
+                    text = AppDateFormatUtils.formatTime(dueTime, LocalDateFormatSettings.current.use24HourFormat),
+                    fontSize = AppTheme.fsLabel,
+                    fontWeight = AppTheme.fwMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = AppTheme.spaceSmall),
+                )
+            }
             trailing()
         }
     }
@@ -344,6 +375,7 @@ internal fun FocusSessionsAccordion(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
+                            NoteText(session.note, modifier = Modifier.padding(top = 4.dp))
                         }
                         Text(
                             text = stringResource(R.string.focusMinutes, focusMins),

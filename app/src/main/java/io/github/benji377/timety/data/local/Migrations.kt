@@ -3,6 +3,7 @@ package io.github.benji377.timety.data.local
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.benji377.timety.data.model.focus.FocusTargetType
+import java.util.UUID
 
 /**
  * Room migrations. The 2.0.0 release shipped schema version 1; every schema change from here on
@@ -403,7 +404,44 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+/**
+ * Replaces `day_ratings` (one per day) with `mood_checkins` (any number per day, #273): every rating
+ * becomes one check-in. Also drops the avatar and creation date from `user_profile` (SQLite on
+ * API 26 cannot drop a column, so the table is rebuilt), and adds notes to habit check-ins and
+ * focus sessions (#293).
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE `mood_checkins` (`id` TEXT NOT NULL, `dayKey` TEXT NOT NULL, " +
+                    "`rating` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+        )
+        db.execSQL("CREATE INDEX `index_mood_checkins_dayKey` ON `mood_checkins` (`dayKey`)")
+        db.query("SELECT `dayKey`, `rating`, `createdAt` FROM `day_ratings`").use { cursor ->
+            while (cursor.moveToNext()) {
+                db.execSQL(
+                    "INSERT INTO `mood_checkins` (`id`, `dayKey`, `rating`, `createdAt`) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(
+                        UUID.randomUUID().toString(), cursor.getString(0), cursor.getInt(1), cursor.getLong(2)
+                    )
+                )
+            }
+        }
+        db.execSQL("DROP TABLE `day_ratings`")
+
+        db.execSQL(
+            "CREATE TABLE `user_profile_new` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`id`))"
+        )
+        db.execSQL("INSERT INTO `user_profile_new` SELECT `id`, `name` FROM `user_profile`")
+        db.execSQL("DROP TABLE `user_profile`")
+        db.execSQL("ALTER TABLE `user_profile_new` RENAME TO `user_profile`")
+        db.execSQL("ALTER TABLE `habit_completions` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `focus_sessions` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 /** All migrations, in order, to register on the Room builder. */
 val ALL_MIGRATIONS = arrayOf(
-    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8
+    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+    MIGRATION_8_9
 )

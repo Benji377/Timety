@@ -114,6 +114,11 @@ class HabitRepository(
         habitDao.deleteCompletion(completion)
     }
 
+    /** Sets the note on one check-in; a blank note clears it. */
+    suspend fun setCompletionNote(id: Long, note: String) = withContext(Dispatchers.IO) {
+        habitDao.setCompletionNote(id, note.trim())
+    }
+
     /**
      * One check-in tap on [habitId] at [now]: below the day's target it adds one, at the target it
      * removes the latest. Null when the habit no longer exists.

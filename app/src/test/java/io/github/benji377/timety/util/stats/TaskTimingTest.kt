@@ -133,4 +133,17 @@ class TaskTimingTest {
         )
         assertEquals(listOf(done, logged), result)
     }
+
+    @Test
+    fun countByDay_countsInTheGivenZone() {
+        val lateEvening = LocalDate.of(2026, 10, 28).atTime(23, 30).toInstant(ZoneOffset.UTC)
+        assertEquals(
+            mapOf(LocalDate.of(2026, 10, 28) to 1, LocalDate.of(2026, 10, 29) to 1),
+            TaskTiming.countByDay(listOf(lateEvening, lateEvening.plusSeconds(3600)), ZoneOffset.UTC),
+        )
+        assertEquals(
+            mapOf(LocalDate.of(2026, 10, 29) to 2),
+            TaskTiming.countByDay(listOf(lateEvening, lateEvening.plusSeconds(3600)), ZoneOffset.ofHours(1)),
+        )
+    }
 }

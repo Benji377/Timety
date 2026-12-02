@@ -31,12 +31,15 @@ import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskPlace
 import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
-import io.github.benji377.timety.data.model.user.DayRatingEntity
+import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.UserProfileEntity
+import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.services.FocusTimerManager
 import io.github.benji377.timety.testutil.TestAppContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -126,9 +129,9 @@ class BackupRoundTripTest {
         )
 
         assertEquals(
-            "day rating",
-            seeded.dayRating,
-            target.dayRatingRepository.allRatings.first().single(),
+            "mood check-ins",
+            seeded.moodCheckIns,
+            target.moodCheckInRepository.allCheckIns.first(),
         )
         assertEquals("user profile", seeded.profile, target.userRepository.userProfile.first())
 
@@ -159,7 +162,7 @@ class BackupRoundTripTest {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
 
-        listOf("recurringTasks", "goals", "quickHabits", "dayRatings").forEach(full::remove)
+        listOf("recurringTasks", "goals", "quickHabits", "moodCheckIns").forEach(full::remove)
 
         target.backupService.importFromJson(full).getOrThrow()
 
@@ -250,6 +253,7 @@ class BackupRoundTripTest {
     fun export_leavesOutDeviceState() = runBlocking {
         source.settingsRepository.saveStoredInterruptionFilter(2)
         source.settingsRepository.saveLegacyHabitAlarmsCleared()
+        source.settingsRepository.saveExactAlarmPromptDeclined(true)
         source.settingsRepository.saveShowHomeGreeting(false)
 
         val exported = source.settingsRepository.exportAll()
@@ -257,6 +261,24 @@ class BackupRoundTripTest {
         assertEquals(false, exported["showHomeGreeting"])
         assertTrue("storedInterruptionFilter" !in exported)
         assertTrue("legacyHabitAlarmsCleared" !in exported)
+        assertTrue("exactAlarmPromptDeclined" !in exported)
+    }
+
+    @Test
+    fun restore_replacesTheSettingsButKeepsDeviceState() = runBlocking {
+        val settings = source.settingsRepository
+        settings.saveStoredInterruptionFilter(2)
+        settings.saveExactAlarmPromptDeclined(true)
+        settings.saveShowHomeGreeting(false)
+        settings.saveAccordionExpanded(AccordionKey.TASKS_DONE, true)
+
+        settings.restoreAll(mapOf("maxNodeMins" to 90, "exactAlarmPromptDeclined" to false))
+
+        assertEquals("not in the backup, so back to its default", true, settings.showHomeGreetingFlow.first())
+        assertEquals(false, settings.accordionExpandedFlow(AccordionKey.TASKS_DONE).first())
+        assertEquals(90, settings.maxNodeMinsFlow.first())
+        assertEquals(2, settings.storedInterruptionFilterFlow.first())
+        assertTrue("\"Don't ask again\" belongs to this phone", settings.exactAlarmPromptDeclinedFlow.first())
     }
 
     @Test
@@ -292,6 +314,39 @@ class BackupRoundTripTest {
 
         assertEquals(habit, target.habitRepository.allHabits.first().single())
         assertEquals(3, target.habitRepository.allCompletions.first().size)
+    }
+
+    @Test
+    fun backupThenRestore_keepsEachCheckInsOwnNote() = runBlocking {
+        val habit = HabitEntity(
+            id = "bike", name = "Bike ride", frequency = HabitFrequency.DAILY,
+            timesPerDay = 3, createdAt = now, colorValue = 0,
+        )
+        source.habitRepository.insertHabit(habit)
+        val notes = listOf("Outdoor, to the lake", "", "Indoor trainer")
+        notes.forEachIndexed { i, note ->
+            source.habitRepository.insertCompletion(
+                HabitCompletionEntity(habitId = habit.id, completionDate = now.plusSeconds(i * 60L), note = note)
+            )
+        }
+
+        target.backupService.importFromUri(exportFrom(source)).getOrThrow()
+
+        assertEquals(notes, target.habitRepository.allCompletions.first().sortedBy { it.completionDate }.map { it.note })
+    }
+
+    @Test
+    fun restoreBackupWithoutNotes_restoresEmptyNotes() = runBlocking {
+        seedOneOfEverything(source)
+        val full = JSONObject(exportFrom(source).readText())
+        full.getJSONArray("habits").getJSONObject(0).remove("completionNotes")
+        val sessions = full.getJSONObject("focus").getJSONArray("sessions")
+        (0 until sessions.length()).forEach { sessions.getJSONObject(it).remove("note") }
+
+        target.backupService.importFromJson(full).getOrThrow()
+
+        assertEquals("", target.habitRepository.allCompletions.first().single().note)
+        assertTrue(target.focusRepository.allSessions.first().all { it.note.isEmpty() })
     }
 
     @Test
@@ -429,6 +484,15 @@ class BackupRoundTripTest {
         assertFalse(full.getJSONObject("focus").getJSONArray("sessions").getJSONObject(0).has("tagId"))
     }
 
+    @Test
+    fun export_writesCheckInsInTheNewFormatOnly() = runBlocking {
+        seedOneOfEverything(source)
+        val full = JSONObject(exportFrom(source).readText())
+
+        assertEquals(2, full.getJSONArray("moodCheckIns").length())
+        assertFalse(full.has("dayRatings"))
+    }
+
     private fun legacyTag(id: String, name: String) =
         JSONObject().put("id", id).put("name", name).put("colorValue", 0xFFFF0000.toInt())
 
@@ -461,7 +525,7 @@ class BackupRoundTripTest {
             // The reorder feature's column, dropped by an earlier version of the exporter.
             sortOrder = 7,
         )
-        val habitCompletion = HabitCompletionEntity(habitId = habit.id, completionDate = now)
+        val habitCompletion = HabitCompletionEntity(habitId = habit.id, completionDate = now, note = "On the train")
         container.habitRepository.insertHabit(habit)
         container.habitRepository.insertCompletion(habitCompletion)
 
@@ -536,13 +600,14 @@ class BackupRoundTripTest {
         container.goalRepository.insertGoal(goal)
         container.goalRepository.insertEntry(goalEntry)
 
-        val dayRating = DayRatingEntity(dayKey = "2026-08-11", rating = 3, createdAt = now)
-        container.dayRatingRepository.upsert(dayRating)
-
-        val profile = UserProfileEntity(
-            name = "Benji",
-            accountCreated = now,
+        // Several check-ins on one day, oldest first as the DAO returns them.
+        val moodCheckIns = listOf(
+            MoodCheckInEntity(dayKey = "2026-08-11", rating = 1, createdAt = now.minusSeconds(60)),
+            MoodCheckInEntity(dayKey = "2026-08-11", rating = 3, createdAt = now),
         )
+        withContext(Dispatchers.IO) { moodCheckIns.forEach(container.database.moodCheckInDao()::insert) }
+
+        val profile = UserProfileEntity(name = "Benji")
         container.userRepository.insertUserProfile(profile)
 
         val mode = FocusModeEntity("mode-1", "Deep work", FocusModeType.POMODORO)
@@ -564,6 +629,7 @@ class BackupRoundTripTest {
             targetType = FocusTargetType.TASK,
             targetId = task.id,
             targetLabel = task.title,
+            note = "Outline done, intro left",
         )
         container.focusRepository.insertSession(session)
 
@@ -593,7 +659,7 @@ class BackupRoundTripTest {
 
         return Seeded(
             habit, habitCompletion, quickHabit, task, subtask, recurringTask, occurrence,
-            goal, goalEntry, dayRating, profile, mode, phase, session, goalSession,
+            goal, goalEntry, moodCheckIns, profile, mode, phase, session, goalSession,
             distraction,
         )
     }
@@ -608,7 +674,7 @@ class BackupRoundTripTest {
         val occurrence: RecurringOccurrenceEntity,
         val goal: GoalEntity,
         val goalEntry: GoalEntryEntity,
-        val dayRating: DayRatingEntity,
+        val moodCheckIns: List<MoodCheckInEntity>,
         val profile: UserProfileEntity,
         val mode: FocusModeEntity,
         val phase: SessionPhaseEntity,

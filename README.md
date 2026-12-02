@@ -33,7 +33,7 @@ Timety is an offline-first productivity and time-management application built wi
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_tasks_screen.png" width="32%" alt="Tasks Screen">
 </p>
 <p align="center">
-  <em>View the <a href="screenshots/">full screenshot gallery</a> to see the calendar, analytics, profile, and more!</em>
+  <em>View the <a href="screenshots/">full screenshot gallery</a> to see the calendar, analytics, mood, and more!</em>
 </p>
 
 ## Features
@@ -44,7 +44,7 @@ Timety is an offline-first productivity and time-management application built wi
 *   **Rich Analytics:** Visualize your productivity with interactive charts, weekly velocity metrics, and time-of-day habit analysis.
 *   **Smart Notifications:** Local reminders for tasks, specific habit times, and dynamic daily motivation.
 *   **Unified Calendar:** A custom micro-dot calendar view to see your tasks, focus sessions, and habits at a glance.
-*   **Mood Calendar:** Rate each day from the evening check-in or your profile, and see a month of moods and your all-time split at a glance.
+*   **Mood Check-ins:** Check in how you feel once in the evening or at times you choose, and see your days in color, your monthly average, and how your mood relates to your focus and tasks.
 
 New to Timety, or wondering how a feature works? The **[user guides](https://timety.benji377.dev/docs)** explain every part of the app step by step. You can also read them right here in the [`docs` folder](docs/README.md).
 

@@ -13,12 +13,11 @@ import io.github.benji377.timety.R
 /** Settings landing page: one row per [SettingsPage], each opening that page. */
 @Composable
 fun SettingsScreen(
-    onNavigateBack: () -> Unit,
     onOpenPage: (SettingsPage) -> Unit,
 ) {
     SettingsPageScaffold(
         title = stringResource(R.string.settingsTitle),
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = null,
     ) {
         Spacer(modifier = Modifier.height(8.dp))
         SettingsPage.entries.forEach { page ->
@@ -48,6 +47,7 @@ fun SettingsPageScreen(
             SettingsPage.GENERAL -> GeneralSettings(onNavigateToTags = onNavigateToTags)
             SettingsPage.FOCUS -> FocusSettings()
             SettingsPage.TASKS -> TasksSettings()
+            SettingsPage.MOOD -> MoodSettings()
             SettingsPage.FORMS -> FormsSettings()
             SettingsPage.NOTIFICATIONS -> NotificationSettings()
             SettingsPage.DATA_BACKUP -> DataBackupSettings()

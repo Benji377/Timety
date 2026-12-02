@@ -11,7 +11,7 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.WarningColor
 
-/** The mood's name, shared by the profile and the evening checkup's actions. */
+/** The mood's name, shared by the app and the evening checkup's actions. */
 @get:StringRes
 val DayRating.labelRes: Int
     get() = when (this) {
@@ -35,5 +35,5 @@ val DayRating.color: Color
         DayRating.GREAT -> SuccessColor
     }
 
-/** Best mood first: the order of the picker's buttons and the distribution bar's segments. */
-val MoodsBestFirst: List<DayRating> = DayRating.entries.sortedByDescending { it.value }
+/** Worst mood first, read like a scale from low to high: the order of every mood row and bar. */
+val MoodsWorstFirst: List<DayRating> = DayRating.entries.sortedBy { it.value }

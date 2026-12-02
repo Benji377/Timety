@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.UUID
 
 /** Replays the committed schema JSONs to prove each migration upgrades cleanly without wiping user data. */
 @RunWith(AndroidJUnit4::class)
@@ -456,6 +457,77 @@ class MigrationTest {
             assertEquals("Morning", cursor.getString(0))
             cursor.moveToNext()
             assertTrue("a blank stack name means no stack", cursor.isNull(0))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate8To9_givesExistingCheckInsAndSessionsAnEmptyNote() {
+        val dbName = "migration-test-8-9-notes"
+
+        helper.createDatabase(dbName, 8).apply {
+            execSQL(
+                "INSERT INTO habits (id, name, frequency, timesPerDay, createdAt, colorValue, sortOrder) " +
+                    "VALUES ('bike', 'Bike ride', 'DAILY', 1, 0, 0, 0)"
+            )
+            execSQL("INSERT INTO habit_completions (habitId, completionDate) VALUES ('bike', 100)")
+            execSQL("INSERT INTO focus_modes (id, name, type, isSystem) VALUES ('mode-1', 'Deep work', 'CUSTOM', 0)")
+            execSQL(
+                "INSERT INTO focus_sessions (id, modeId, startTime, endTime, totalSecondsFocused, isCompleted, targetType) " +
+                    "VALUES ('session-1', 'mode-1', 0, 1500000, 1500, 1, 'TAG')"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
+
+        db.query("SELECT habitId, completionDate, note FROM habit_completions").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("bike", cursor.getString(0))
+            assertEquals(100L, cursor.getLong(1))
+            assertEquals("", cursor.getString(2))
+        }
+        db.query("SELECT totalSecondsFocused, note FROM focus_sessions").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1500, cursor.getInt(0))
+            assertEquals("", cursor.getString(1))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate8To9_turnsRatingsIntoCheckIns_andKeepsOnlyTheNameOfTheProfile() {
+        val dbName = "migration-test-8-9"
+
+        helper.createDatabase(dbName, 8).apply {
+            execSQL("INSERT INTO day_ratings (dayKey, rating, createdAt) VALUES ('2026-11-01', 1, 100)")
+            execSQL("INSERT INTO day_ratings (dayKey, rating, createdAt) VALUES ('2026-11-02', 3, 200)")
+            execSQL(
+                "INSERT INTO user_profile (id, name, profileImagePath, accountCreated) " +
+                    "VALUES (1, 'Benji', '/avatar.jpg', 42)"
+            )
+            close()
+        }
+
+        // Validation also proves `day_ratings` and the profile columns are gone.
+        val db = helper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
+
+        db.query("SELECT id, dayKey, rating, createdAt FROM mood_checkins ORDER BY dayKey").use { cursor ->
+            val ids = mutableSetOf<String>()
+            val rows = buildList {
+                while (cursor.moveToNext()) {
+                    ids += UUID.fromString(cursor.getString(0)).toString()
+                    add(Triple(cursor.getString(1), cursor.getInt(2), cursor.getLong(3)))
+                }
+            }
+            assertEquals(listOf(Triple("2026-11-01", 1, 100L), Triple("2026-11-02", 3, 200L)), rows)
+            assertEquals("every check-in gets its own id", 2, ids.size)
+        }
+        db.query("SELECT id, name FROM user_profile").use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+            assertEquals("Benji", cursor.getString(1))
         }
         db.close()
     }

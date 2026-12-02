@@ -64,7 +64,7 @@ Got distracted? Tap the **Distractions** button on the right of the timer and pi
 
 ## Log a past session
 
-Forgot to start the timer? Tap **Log Past Session** on the left of the timer. Pick the **Focus Mode**, the **Start Time**, the **Duration** and optionally a target, and save.
+Forgot to start the timer? Tap **Log Past Session** on the left of the timer. Pick the **Focus Mode**, the **Start Time**, the **Duration**, and optionally a target and a **Note** on what you worked on, and save.
 
 You can also log focus time when you check off a task, see [Complete a task](tasks/index.md#complete-a-task).
 
@@ -72,9 +72,9 @@ You can also log focus time when you check off a task, see [Complete a task](tas
 
 Tap the **Focus history** button at the top of the Focus tab to see all your sessions, grouped by day.
 
-- **Search** the sessions by what they show, like the target's name, and filter by **Date**, **Tags**, **Target** or **Mode**.
+- **Search** the sessions by what they show, like the target's name or the note, and filter by **Date**, **Tags**, **Target** or **Mode**.
 - **Sort** by newest, oldest or longest first.
-- Tap a session to **Edit Session**: change its times, mode or target, or delete it.
+- Tap a session to **Edit Session**: change its times, mode, target or note, or delete it.
 
 ## Daily focus target
 

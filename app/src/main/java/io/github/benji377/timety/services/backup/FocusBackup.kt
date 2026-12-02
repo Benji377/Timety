@@ -59,6 +59,7 @@ internal fun sessionToBackupJson(session: FocusSessionEntity, distractions: List
         put("targetType", session.targetType.name)
         put("targetId", orNull(session.targetId))
         put("targetLabel", orNull(session.targetLabel))
+        put("note", session.note)
         put("distractions", JSONArray(distractions.sortedBy { it.time }.map { distraction ->
             JSONObject().apply {
                 put("time", distraction.time.toString())
@@ -83,6 +84,7 @@ internal fun sessionFromBackup(json: JSONObject): Pair<FocusSessionEntity, List<
         targetType = targetType,
         targetId = json.stringOrNull("targetId")?.takeIf { hasItem },
         targetLabel = json.stringOrNull("targetLabel")?.takeIf { hasItem },
+        note = json.stringOrNull("note") ?: "",
     )
     val distractions = json.objects("distractions").map { distraction ->
         DistractionEntity(

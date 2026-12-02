@@ -62,14 +62,14 @@ import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 @Composable
 internal fun SettingsPageScaffold(
     title: String,
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
         topBar = {
             NeoTopBar(
                 title = title,
-                navigationIcon = { BackNavigationIcon(onClick = onNavigateBack) }
+                navigationIcon = { onNavigateBack?.let { BackNavigationIcon(onClick = it) } }
             )
         }
     ) { paddingValues ->
