@@ -52,6 +52,8 @@ If you used one of these before the Forms settings existed, it was switched on f
 - **Times per day**: not for flexible habits.
 - **Reminders**: notifications at set times.
 
+Below the habit inputs, **Note on check-in** asks for a short note each time you check in a habit. It's off unless you switch it on. See [Habits](habits/index.md#add-a-note).
+
 <details>
 <summary>I switched an input off. Is its data deleted?</summary>
 

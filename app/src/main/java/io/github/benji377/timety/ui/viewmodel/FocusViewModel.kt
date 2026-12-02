@@ -424,7 +424,7 @@ class FocusViewModel(
         startTime: Instant,
         endTime: Instant,
         target: FocusTargetSelection?,
-        note: String = "",
+        note: String,
     ) {
         logBackfilledSession(mode, startTime, endTime, target, note)
     }
@@ -439,7 +439,7 @@ class FocusViewModel(
         endTime: Instant,
         taskId: String,
         taskTitle: String,
-        note: String = "",
+        note: String,
     ) {
         logBackfilledSession(
             mode,
@@ -479,7 +479,7 @@ class FocusViewModel(
      * Applies an edit to an already logged session: its focused time is re-derived from the new
      * range. A session keeps the tags it was logged with until it is retargeted, so retagging an
      * item later doesn't rewrite its history. Retargeting doesn't undo or redo any auto-completion the session triggered when it
-     * was recorded.
+     * was recorded. Without a [note], the session keeps its own.
      */
     fun updateSession(
         session: FocusSessionEntity,

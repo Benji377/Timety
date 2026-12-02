@@ -546,6 +546,7 @@ fun HabitDetailScreen(
                         habitWithCompletions = existingWithCompletions,
                         color = selectedColor,
                         viewModel = habitViewModel,
+                        settingsViewModel = settingsViewModel,
                         onOpenHistory = { showHistory = true },
                     )
                 }

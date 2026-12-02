@@ -317,6 +317,39 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun backupThenRestore_keepsEachCheckInsOwnNote() = runBlocking {
+        val habit = HabitEntity(
+            id = "bike", name = "Bike ride", frequency = HabitFrequency.DAILY,
+            timesPerDay = 3, createdAt = now, colorValue = 0,
+        )
+        source.habitRepository.insertHabit(habit)
+        val notes = listOf("Outdoor, to the lake", "", "Indoor trainer")
+        notes.forEachIndexed { i, note ->
+            source.habitRepository.insertCompletion(
+                HabitCompletionEntity(habitId = habit.id, completionDate = now.plusSeconds(i * 60L), note = note)
+            )
+        }
+
+        target.backupService.importFromUri(exportFrom(source)).getOrThrow()
+
+        assertEquals(notes, target.habitRepository.allCompletions.first().sortedBy { it.completionDate }.map { it.note })
+    }
+
+    @Test
+    fun restoreBackupWithoutNotes_restoresEmptyNotes() = runBlocking {
+        seedOneOfEverything(source)
+        val full = JSONObject(exportFrom(source).readText())
+        full.getJSONArray("habits").getJSONObject(0).remove("completionNotes")
+        val sessions = full.getJSONObject("focus").getJSONArray("sessions")
+        (0 until sessions.length()).forEach { sessions.getJSONObject(it).remove("note") }
+
+        target.backupService.importFromJson(full).getOrThrow()
+
+        assertEquals("", target.habitRepository.allCompletions.first().single().note)
+        assertTrue(target.focusRepository.allSessions.first().all { it.note.isEmpty() })
+    }
+
+    @Test
     fun backupThenRestore_keepsTheFormSwitches_overANewInstallsPreset() = runBlocking {
         // An empty "on" list is the extreme: every input off must survive the JSON file too.
         TaskInput.entries.forEach { source.settingsRepository.setTaskInputOn(it, false) }
@@ -492,7 +525,7 @@ class BackupRoundTripTest {
             // The reorder feature's column, dropped by an earlier version of the exporter.
             sortOrder = 7,
         )
-        val habitCompletion = HabitCompletionEntity(habitId = habit.id, completionDate = now)
+        val habitCompletion = HabitCompletionEntity(habitId = habit.id, completionDate = now, note = "On the train")
         container.habitRepository.insertHabit(habit)
         container.habitRepository.insertCompletion(habitCompletion)
 
@@ -596,6 +629,7 @@ class BackupRoundTripTest {
             targetType = FocusTargetType.TASK,
             targetId = task.id,
             targetLabel = task.title,
+            note = "Outline done, intro left",
         )
         container.focusRepository.insertSession(session)
 

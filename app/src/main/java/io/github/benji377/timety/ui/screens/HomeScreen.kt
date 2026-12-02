@@ -158,7 +158,7 @@ fun HomeScreen(
 
     val todayLocalDate = LocalDate.now()
     val showMoodCard = isMoodCardDue(moodViewModel, todayLocalDate)
-    val habitCheckIn = rememberHabitCheckIn(habitViewModel)
+    val habitCheckIn = rememberHabitCheckIn(habitViewModel, settingsViewModel)
     val focusTargetToday = dailyFocusTarget.minutesOn(todayLocalDate)
     // Same count as the Focus screen: a session crossing midnight is split between the days.
     val focusMinsToday = remember(sessions, todayLocalDate) {

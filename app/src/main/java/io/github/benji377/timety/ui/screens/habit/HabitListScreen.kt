@@ -274,6 +274,7 @@ fun HabitListScreen(
                                     lock = lock,
                                     isReorderMode = isReorderMode,
                                     viewModel = viewModel,
+                                    settingsViewModel = settingsViewModel,
                                     use24HourFormat = use24HourFormat,
                                     tags = habitTags[habit.habit.id].orEmpty(),
                                     onNavigateToHabitDetail = onNavigateToHabitDetail,
@@ -346,6 +347,7 @@ private fun HabitTileWrapper(
     lock: StackLock,
     isReorderMode: Boolean,
     viewModel: HabitViewModel,
+    settingsViewModel: SettingsViewModel,
     use24HourFormat: Boolean,
     tags: List<TagEntity>,
     onNavigateToHabitDetail: (String?) -> Unit,
@@ -372,7 +374,7 @@ private fun HabitTileWrapper(
         completionsThisPeriod.toFloat() / (habit.targetCount ?: 1).toFloat()
     } else null
 
-    val checkIn = rememberHabitCheckIn(viewModel)
+    val checkIn = rememberHabitCheckIn(viewModel, settingsViewModel)
     HabitListTile(
         habit = habit,
         isCompleted = isDone,

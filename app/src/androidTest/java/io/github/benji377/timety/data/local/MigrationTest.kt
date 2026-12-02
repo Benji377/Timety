@@ -462,6 +462,40 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate8To9_givesExistingCheckInsAndSessionsAnEmptyNote() {
+        val dbName = "migration-test-8-9-notes"
+
+        helper.createDatabase(dbName, 8).apply {
+            execSQL(
+                "INSERT INTO habits (id, name, frequency, timesPerDay, createdAt, colorValue, sortOrder) " +
+                    "VALUES ('bike', 'Bike ride', 'DAILY', 1, 0, 0, 0)"
+            )
+            execSQL("INSERT INTO habit_completions (habitId, completionDate) VALUES ('bike', 100)")
+            execSQL("INSERT INTO focus_modes (id, name, type, isSystem) VALUES ('mode-1', 'Deep work', 'CUSTOM', 0)")
+            execSQL(
+                "INSERT INTO focus_sessions (id, modeId, startTime, endTime, totalSecondsFocused, isCompleted, targetType) " +
+                    "VALUES ('session-1', 'mode-1', 0, 1500000, 1500, 1, 'TAG')"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
+
+        db.query("SELECT habitId, completionDate, note FROM habit_completions").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("bike", cursor.getString(0))
+            assertEquals(100L, cursor.getLong(1))
+            assertEquals("", cursor.getString(2))
+        }
+        db.query("SELECT totalSecondsFocused, note FROM focus_sessions").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1500, cursor.getInt(0))
+            assertEquals("", cursor.getString(1))
+        }
+        db.close()
+    }
+
+    @Test
     fun migrate8To9_turnsRatingsIntoCheckIns_andKeepsOnlyTheNameOfTheProfile() {
         val dbName = "migration-test-8-9"
 

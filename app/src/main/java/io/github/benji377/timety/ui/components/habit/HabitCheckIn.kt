@@ -2,48 +2,47 @@ package io.github.benji377.timety.ui.components.habit
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.repository.CheckInChange
+import io.github.benji377.timety.ui.components.common.NeoAlertDialog
+import io.github.benji377.timety.ui.components.common.NeoButton
+import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoSegmentedProgressBar
+import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import io.github.benji377.timety.ui.components.common.NeoAlertDialog
-import io.github.benji377.timety.ui.components.common.NeoButton
-import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
-import io.github.benji377.timety.ui.components.common.NeoTextButton
-import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
-import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -53,10 +52,7 @@ import kotlinx.coroutines.launch
  * [HabitCheckInNoteHost].
  */
 @Composable
-fun rememberHabitCheckIn(
-    viewModel: HabitViewModel,
-    settingsViewModel: SettingsViewModel = activityScopedViewModel(),
-): (HabitEntity) -> Unit {
+fun rememberHabitCheckIn(viewModel: HabitViewModel, settingsViewModel: SettingsViewModel): (HabitEntity) -> Unit {
     val offerUndo = rememberCheckInUndo(viewModel)
     val askForNote by settingsViewModel.askHabitCheckInNote.collectAsState()
     // Read through a snapshot holder so the returned lambda stays stable across setting changes.
@@ -166,24 +162,11 @@ fun CheckInNoteDialog(
  */
 @Composable
 fun rememberHabitCheckInRemover(viewModel: HabitViewModel): (HabitEntity, HabitCompletionEntity, Int) -> Unit {
-    val snackbarHostState = LocalSnackbarHostState.current
-    val scope = rememberCoroutineScope()
-    val undoLabel = stringResource(R.string.commonLabelUndo)
-    val template = stringResource(R.string.habitCheckInSnackbar)
-    return remember(viewModel, snackbarHostState, undoLabel, template) {
+    val offerUndo = rememberCheckInUndo(viewModel)
+    return remember(viewModel, offerUndo) {
         { habit, completion, countAfter ->
             viewModel.deleteCompletion(completion)
-            scope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                val result = snackbarHostState.showSnackbar(
-                    message = template.format(habit.name, countAfter, habit.timesPerDay),
-                    actionLabel = undoLabel,
-                    duration = SnackbarDuration.Short,
-                )
-                if (result == SnackbarResult.ActionPerformed) {
-                    viewModel.undoCheckIn(CheckInChange.Removed(completion, countAfter))
-                }
-            }
+            offerUndo(habit, CheckInChange.Removed(completion, countAfter))
         }
     }
 }
