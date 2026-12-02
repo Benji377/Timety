@@ -8,6 +8,7 @@ import io.github.benji377.timety.testutil.CappedAlarmManager
 import io.github.benji377.timety.testutil.Fixtures
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.allAlarms
+import io.github.benji377.timety.testutil.intent
 import io.github.benji377.timety.testutil.armedReminder
 import io.github.benji377.timety.testutil.armedReminderIds
 import io.github.benji377.timety.testutil.armedReminders
@@ -50,7 +51,7 @@ class ResyncAllTest {
     /** What the system has after a reboot: no alarms at all. */
     private fun wipeAlarms() {
         val manager = app.getSystemService(AlarmManager::class.java)
-        app.allAlarms().forEach { alarm -> alarm.operation?.let(manager::cancel) }
+        app.allAlarms().forEach { alarm -> manager.cancel(alarm.operation) }
         assertTrue(app.allAlarms().isEmpty())
     }
 
@@ -207,7 +208,5 @@ class ResyncAllTest {
         assertEquals(LocalTime.of(0, 0, 30), trigger.toLocalTime())
     }
 
-    private fun isMidnightRefreshArmed() = app.allAlarms().any {
-        shadowOf(it.operation ?: return@any false).savedIntent.action == MidnightWidgetRefresh.ACTION
-    }
+    private fun isMidnightRefreshArmed() = app.allAlarms().any { it.intent.action == MidnightWidgetRefresh.ACTION }
 }

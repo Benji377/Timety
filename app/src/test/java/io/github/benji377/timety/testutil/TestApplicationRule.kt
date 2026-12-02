@@ -41,10 +41,7 @@ class TestApplicationRule : ExternalResource() {
         container.close()
     }
 
-    private fun isMidnightRefreshArmed(): Boolean =
-        shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.any {
-            shadowOf(it.operation ?: return@any false).savedIntent.action == MidnightWidgetRefresh.ACTION
-        }
+    private fun isMidnightRefreshArmed(): Boolean = app.allAlarms().any { it.intent.action == MidnightWidgetRefresh.ACTION }
 
     private companion object {
         const val STARTUP_TIMEOUT_MS = 10_000L

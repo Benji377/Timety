@@ -4,17 +4,16 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
-import org.robolectric.shadows.ShadowAlarmManager
 
 /**
  * An [AlarmManager] that refuses new alarms past [cap] pending ones, like Android's per-app limit
  * of 500. Use with `@Config(shadows = [CappedAlarmManager::class])`.
  */
 @Implements(AlarmManager::class)
-class CappedAlarmManager : ShadowAlarmManager() {
+class CappedAlarmManager : RecordingAlarmManager() {
     private fun checkCap(operation: PendingIntent?) {
-        val replacing = scheduledAlarms.any { it.operation == operation }
-        check(replacing || scheduledAlarms.size < cap) { "Maximum limit of concurrent alarms $cap reached" }
+        val replacing = armed.any { it.operation == operation }
+        check(replacing || armed.size < cap) { "Maximum limit of concurrent alarms $cap reached" }
     }
 
     @Implementation

@@ -3,6 +3,8 @@ package io.github.benji377.timety.services
 import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import io.github.benji377.timety.testutil.allAlarms
+import io.github.benji377.timety.testutil.intent
 import io.github.benji377.timety.testutil.loadSettingsStore
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -131,13 +133,8 @@ class FocusTimerServiceTest {
         assertTrue(isStoppedBySelf())
     }
 
-    private fun chimeAlarm() = shadowOf(
-        ApplicationProvider.getApplicationContext<android.content.Context>()
-            .getSystemService(android.app.AlarmManager::class.java),
-    ).scheduledAlarms.firstOrNull {
-        shadowOf(it.operation ?: return@firstOrNull false).savedIntent.component?.className ==
-            TimerSoundReceiver::class.java.name
-    }
+    private fun chimeAlarm() = ApplicationProvider.getApplicationContext<android.content.Context>().allAlarms()
+        .firstOrNull { it.intent.component?.className == TimerSoundReceiver::class.java.name }
 
     private fun startCommand(intent: Intent?, startId: Int) {
         controller.get().onStartCommand(intent, 0, startId)

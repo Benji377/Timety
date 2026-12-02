@@ -123,19 +123,19 @@ class ViewModelLogicTest {
         vm.createTag("work", 2) { second = it }
         assertTrue(awaitTrue { second != null })
         assertEquals("the same name, any case, is the same tag", first!!.id, second!!.id)
-        assertEquals("Work", first!!.name)
+        assertEquals("Work", first.name)
 
         val task = Fixtures.task()
         runBlocking {
             container.taskRepository.insertTask(task)
-            container.tagRepository.setItemTags(TaggedItemType.TASK, task.id, setOf(first!!.id))
+            container.tagRepository.setItemTags(TaggedItemType.TASK, task.id, setOf(first.id))
         }
-        assertTrue(awaitTrue { vm.usageCounts.value[first!!.id] == 1 })
+        assertTrue(awaitTrue { vm.usageCounts.value[first.id] == 1 })
 
-        vm.updateTag(first!!.copy(name = " Office  "))
+        vm.updateTag(first.copy(name = " Office  "))
         assertTrue(awaitTrue { container.tagRepository.allTags.value().single().name == "Office" })
 
-        vm.deleteTag(first!!)
+        vm.deleteTag(first)
         assertTrue(awaitTrue { container.tagRepository.allTags.value().isEmpty() })
         assertTrue(tagsOf(TaggedItemType.TASK, task.id).isEmpty())
     }
@@ -319,12 +319,12 @@ class ViewModelLogicTest {
 
         vm.askForNote(habit, change!!)
         assertEquals(habit.id, vm.pendingNote.value!!.habit.id)
-        vm.setCompletionNote(change!!.completion, "Felt good")
+        vm.setCompletionNote(change.completion, "Felt good")
         assertTrue(awaitTrue { completions(habit.id).singleOrNull()?.note == "Felt good" })
         vm.clearPendingNote()
         assertNull(vm.pendingNote.value)
 
-        vm.undoCheckIn(change!!)
+        vm.undoCheckIn(change)
         assertTrue(awaitTrue { completions(habit.id).isEmpty() })
 
         vm.markCompletionOnDate(habit.id, Instant.now().minus(Duration.ofDays(3)))

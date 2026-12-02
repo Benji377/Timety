@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import io.github.benji377.timety.services.NotificationService
 import io.github.benji377.timety.services.ReminderReceiver
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowAlarmManager
 import java.time.Instant
 
@@ -25,14 +26,16 @@ data class ArmedReminder(
     val repeat: String? get() = intent.getStringExtra(NotificationService.EXTRA_REPEAT)
 }
 
-private fun Context.alarmManager() = shadowOf(getSystemService(AlarmManager::class.java))
-
 /** Every pending alarm of the app, whatever receiver it goes to. */
-fun Context.allAlarms(): List<ShadowAlarmManager.ScheduledAlarm> = alarmManager().scheduledAlarms
+fun Context.allAlarms(): List<ArmedAlarm> =
+    Shadow.extract<RecordingAlarmManager>(getSystemService(AlarmManager::class.java)).armed
+
+/** What the alarm sends when it rings. */
+val ArmedAlarm.intent: Intent get() = shadowOf(operation).savedIntent
 
 /** The pending alarms that go to [ReminderReceiver]. */
 fun Context.armedReminders(): List<ArmedReminder> = allAlarms().mapNotNull { alarm ->
-    val operation = shadowOf(alarm.operation ?: return@mapNotNull null)
+    val operation = shadowOf(alarm.operation)
     val intent = operation.savedIntent
     if (intent.component?.className != ReminderReceiver::class.java.name) return@mapNotNull null
     ArmedReminder(
@@ -71,6 +74,6 @@ val Notification.contentText: String?
 /** Drops the pending reminder with this request code, as if it had rung and gone. */
 fun Context.dropReminder(requestCode: Int) {
     val manager = getSystemService(AlarmManager::class.java)
-    allAlarms().filter { alarm -> alarm.operation?.let { shadowOf(it).requestCode } == requestCode }
-        .forEach { alarm -> alarm.operation?.let(manager::cancel) }
+    allAlarms().filter { alarm -> shadowOf(alarm.operation).requestCode == requestCode }
+        .forEach { alarm -> manager.cancel(alarm.operation) }
 }

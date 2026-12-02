@@ -251,4 +251,7 @@ interface ScreenRobot {
     }
 }
 
-private tailrec fun topOf(node: SemanticsNode): SemanticsNode = node.parent?.let { topOf(it) } ?: node
+private tailrec fun topOf(node: SemanticsNode): SemanticsNode {
+    val parent = node.parent ?: return node
+    return topOf(parent)
+}
