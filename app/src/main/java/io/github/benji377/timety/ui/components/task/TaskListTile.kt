@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.tag.TagEntity
@@ -43,25 +41,20 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
-import io.github.benji377.timety.ui.theme.forText
-import io.github.benji377.timety.ui.utils.AppUtils
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
-import io.github.benji377.timety.ui.utils.showsPriorityEffort
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.task.Due
 import java.time.LocalDate
 import java.time.ZoneId
 
-/**
- * Card row for a single task: checkbox, title/description, optional subtask progress and due date,
- * and a size/priority trailing indicator. Border color reflects completion, overdue, and due-today
- * state. When [enableDismissible] and [onDelete] are set, swiping end-to-start asks for confirmation
- * before deleting.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 /** Test tag for a task's completion checkbox; its description is the title, which needn't be unique. */
 fun taskCheckboxTag(taskId: String): String = "taskCheckbox_$taskId"
 
+/**
+ * Card row for a single task: checkbox, title/description, optional subtask progress, priority and
+ * effort chips and tags, with the due date and time in the top-right corner. Border color reflects
+ * completion, overdue, and due-today state. When [enableDismissible] and [onDelete] are set,
+ * swiping end-to-start asks for confirmation before deleting.
+ */
 @Composable
 fun TaskListTile(
     task: TaskEntity,
@@ -72,8 +65,6 @@ fun TaskListTile(
     isOverdue: Boolean = false,
     enableDismissible: Boolean = true,
     showDescription: Boolean = true,
-    showDueDate: Boolean = true,
-    showTrailing: Boolean = true,
     subtasksCompleted: Int = 0,
     subtasksTotal: Int = 0,
     tags: List<TagEntity> = emptyList(),
@@ -82,7 +73,6 @@ fun TaskListTile(
     margin: PaddingValues = AppTheme.listTileScreenMargin,
 ) {
     val borderColor = getBorderColor(task, isOverdue)
-    val hasSubtasks = subtasksTotal > 0
 
     val card = @Composable {
         NeoListTile(
@@ -137,50 +127,31 @@ fun TaskListTile(
                         )
                     }
 
-                    if (hasSubtasks) {
-                        SubtaskProgressRow(
-                            completed = subtasksCompleted,
-                            total = subtasksTotal,
-                            barColor = if (task.isCompleted) SuccessColor else borderColor,
-                        )
-                    }
-
-                    if (showDueDate && task.dueDate != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = AppIcons.Schedule,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = borderColor,
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = AppDateFormatUtils.formatDue(
-                                    Due(task.dueDate, task.hasDueTime),
-                                    dateFormatCode,
-                                    use24HourFormat,
-                                ),
-                                fontSize = AppTheme.fsLabel,
-                                color = borderColor.forText(),
-                                fontWeight = AppTheme.fwMedium,
-                            )
-                        }
-                    }
+                    TaskStatusLine(
+                        priority = task.priority,
+                        size = task.size,
+                        subtasksCompleted = subtasksCompleted,
+                        subtasksTotal = subtasksTotal,
+                        barColor = if (task.isCompleted) SuccessColor else borderColor,
+                    )
 
                     if (tags.isNotEmpty()) {
                         Spacer(Modifier.height(AppTheme.spaceXSmall))
                         TagChips(tags)
                     }
                 }
-                if (showTrailing && showsPriorityEffort(task.priority, task.size)) {
-                    Spacer(Modifier.width(AppTheme.spaceLarge))
-                    Text(text = AppUtils.getSizeEmoji(task.size), fontSize = 18.sp)
-                    Spacer(Modifier.width(AppTheme.listTileTrailingSpacing))
-                    // Bare glyph, matching the size label immediately to its left: the two are a
-                    // matched pair of at-a-glance task attributes, so giving only one of them a
-                    // bordered container made them read as different tiers of information.
-                    AppUtils.PriorityIcon(priority = task.priority)
+                val dueDate = task.dueDate
+                if (dueDate != null) {
+                    Spacer(Modifier.width(AppTheme.spaceMedium))
+                    TaskDueCorner(
+                        due = Due(dueDate, task.hasDueTime),
+                        color = borderColor,
+                        dateFormatCode = dateFormatCode,
+                        use24HourFormat = use24HourFormat,
+                        modifier = Modifier
+                            .align(Alignment.Top)
+                            .padding(top = AppTheme.spaceXSmall),
+                    )
                 }
             }
         }
@@ -203,10 +174,26 @@ fun TaskListTile(
     }
 }
 
-/** A tile's checklist line: "2/5" and a thin bar; [total] must be above zero. */
+/** A tile's checklist progress: "2/5" and a thin bar; [total] must be above zero. */
 @Composable
-internal fun SubtaskProgressRow(completed: Int, total: Int, barColor: Color) {
-    Spacer(Modifier.height(6.dp))
+internal fun SubtaskProgressRow(completed: Int, total: Int, barColor: Color, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        SubtaskCount(completed, total)
+        Spacer(Modifier.width(8.dp))
+        NeoProgressBar(
+            progress = { completed.toFloat() / total.toFloat() },
+            modifier = Modifier
+                .weight(1f)
+                .height(4.dp),
+            color = barColor,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        )
+    }
+}
+
+/** The checklist icon and "2/5", in the muted label style of a tile's secondary details. */
+@Composable
+internal fun SubtaskCount(completed: Int, total: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = AppIcons.Checklist,
@@ -220,15 +207,6 @@ internal fun SubtaskProgressRow(completed: Int, total: Int, barColor: Color) {
             fontSize = AppTheme.fsLabel,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = AppTheme.fwMedium,
-        )
-        Spacer(Modifier.width(8.dp))
-        NeoProgressBar(
-            progress = { completed.toFloat() / total.toFloat() },
-            modifier = Modifier
-                .weight(1f)
-                .height(4.dp),
-            color = barColor,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
     }
 }
