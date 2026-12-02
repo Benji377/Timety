@@ -263,6 +263,13 @@
     <string name="habitTodayCheckIn">打卡</string>
     <string name="habitTodayHistory">历史记录</string>
     <string name="habitHistoryCompletedAt">完成于 %1$s</string>
+    <string name="habitHistoryAddNote">Add note</string>
+    <string name="habitHistoryEditNote">Edit note</string>
+    <string name="habitCheckInNoteTitle">%1$s done</string>
+    <string name="habitCheckInNoteSkip">Skip</string>
+    <string name="checkInNoteLabel">Note</string>
+    <string name="habitCheckInNoteHint">Where, how, or what for?</string>
+    <string name="focusSessionNoteHint">What did you work on?</string>
     <string name="habitHistoryEmpty">暂无历史记录。</string>
     <string name="habitHistoryRemoveCompletion">移除 %1$s 的完成记录？</string>
     <string name="habitHistoryRemoveTitle">移除完成记录？</string>
@@ -590,6 +597,8 @@
     <string name="settingsFormsChecklistInfo">可勾选的子任务。定期任务每一轮都从全新的清单开始</string>
     <string name="settingsFormsWindowInfo">仅限定期任务：每一轮提前多久出现在列表中，替代“设置 › 任务”中的默认值</string>
     <string name="settingsFormsNotesInfo">你养成这个习惯的原因，或其他想记住的事</string>
+    <string name="settingsFormsCheckInNote">Note on check-in</string>
+    <string name="settingsFormsCheckInNoteInfo">After each check-in, ask for a short note. Notes show in the habit\'s history</string>
     <string name="settingsFormsStackInfo">将习惯组合成一套日常流程。在习惯列表中，堆叠上的编辑按钮可设置是否按顺序解锁</string>
     <string name="settingsFormsIconInfo">显示在习惯旁边的符号</string>
     <string name="settingsFormsColorInfo">为列表中的习惯着色。关闭后，新习惯为紫色</string>
