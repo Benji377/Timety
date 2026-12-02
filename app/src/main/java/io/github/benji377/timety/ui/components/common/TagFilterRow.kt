@@ -2,12 +2,10 @@ package io.github.benji377.timety.ui.components.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -25,7 +23,7 @@ import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.ui.theme.AppTheme
 
 /** How many tags a list row names before summing up the rest as "+N". */
-private const val MAX_ROW_TAGS = 2
+private const val MAX_ROW_TAGS = 3
 
 /**
  * Filter pills for the [tags] used on a screen. Several can be selected, narrowing the list, and
@@ -69,11 +67,19 @@ fun TagFilterRow(
     }
 }
 
-/** A list row's tags: the first two as small chips, then "+N" for any others. */
+/**
+ * A list row's tags: the first three as small chips, then "+N" for any others. The chips wrap
+ * onto a second line instead of shrinking, so each name stays readable up to its width cap.
+ */
 @Composable
 fun TagChips(tags: List<TagEntity>, modifier: Modifier = Modifier) {
     if (tags.isEmpty()) return
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceXSmall),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spaceXSmall),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         tags.take(MAX_ROW_TAGS).forEach { tag ->
             Text(
                 text = tag.name,
@@ -83,12 +89,10 @@ fun TagChips(tags: List<TagEntity>, modifier: Modifier = Modifier) {
                 fontWeight = AppTheme.fwMedium,
                 color = Color.White,
                 modifier = Modifier
-                    .weight(1f, fill = false)
                     .widthIn(max = 120.dp)
                     .background(Color(tag.colorValue), AppTheme.brSmall)
                     .padding(horizontal = AppTheme.spaceSmall, vertical = 2.dp),
             )
-            Spacer(Modifier.width(AppTheme.spaceXSmall))
         }
         if (tags.size > MAX_ROW_TAGS) {
             Text(

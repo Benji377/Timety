@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.Priority
@@ -40,19 +41,26 @@ object AppUtils {
         }
     }
 
+    /** A priority's severity color: blue for low, amber for medium, red for high and above. */
+    fun priorityColor(priority: Priority): Color = when (priority) {
+        Priority.LOW -> TaskColor
+        Priority.MEDIUM -> WarningColor
+        Priority.HIGH, Priority.VERY_HIGH -> ErrorColor
+    }
+
     /**
-     * Icon indicating a task's priority level, colored by severity by default. Pass [tint] to
-     * override that color - e.g. a selected segment on a solid severity-colored fill needs a
+     * Icon indicating a task's priority level, colored by [priorityColor] by default. Pass [tint]
+     * to override that color - e.g. a selected segment on a solid severity-colored fill needs a
      * single readable content color instead of clashing with its own background.
      */
     @Composable
-    fun PriorityIcon(priority: Priority, tint: Color? = null) {
-        val (icon, severityColor) = when (priority) {
-            Priority.LOW -> AppIcons.KeyboardArrowDown to TaskColor
-            Priority.MEDIUM -> AppIcons.DragHandle to WarningColor
-            Priority.HIGH -> AppIcons.KeyboardArrowUp to ErrorColor
-            Priority.VERY_HIGH -> AppIcons.KeyboardDoubleArrowUp to ErrorColor
+    fun PriorityIcon(priority: Priority, modifier: Modifier = Modifier, tint: Color? = null) {
+        val icon = when (priority) {
+            Priority.LOW -> AppIcons.KeyboardArrowDown
+            Priority.MEDIUM -> AppIcons.DragHandle
+            Priority.HIGH -> AppIcons.KeyboardArrowUp
+            Priority.VERY_HIGH -> AppIcons.KeyboardDoubleArrowUp
         }
-        Icon(imageVector = icon, contentDescription = null, tint = tint ?: severityColor)
+        Icon(imageVector = icon, contentDescription = null, modifier = modifier, tint = tint ?: priorityColor(priority))
     }
 }
