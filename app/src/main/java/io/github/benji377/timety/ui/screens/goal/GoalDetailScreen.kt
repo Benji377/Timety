@@ -1,6 +1,5 @@
 package io.github.benji377.timety.ui.screens.goal
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +44,7 @@ import io.github.benji377.timety.ui.components.common.IconPickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDatePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
+import io.github.benji377.timety.ui.components.common.PickerTapTarget
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagPicker
 import io.github.benji377.timety.ui.components.common.detailFieldColors
@@ -296,18 +296,20 @@ fun GoalDetailScreen(
 
             // Deadline.
             item {
-                Box(modifier = Modifier.clickable(enabled = isEditing) { showDatePicker = true }) {
+                val deadlineLabel = stringResource(R.string.goalDetailLabelDeadline)
+                Box {
                     NeoOutlinedTextField(
                         value = AppDateFormatUtils.formatDate(targetDate, dateFmt.dateFormatCode),
                         onValueChange = {},
                         readOnly = true,
                         enabled = false,
-                        label = { Text(stringResource(R.string.goalDetailLabelDeadline)) },
+                        label = { Text(deadlineLabel) },
                         leadingIcon = { Icon(AppIcons.EventFilled, null) },
                         trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = detailFieldColors(isEditing),
                     )
+                    PickerTapTarget(label = deadlineLabel, enabled = isEditing, onClick = { showDatePicker = true })
                 }
             }
 

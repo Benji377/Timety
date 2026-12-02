@@ -3,7 +3,6 @@ package io.github.benji377.timety.ui.screens.goal
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +53,7 @@ import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
+import io.github.benji377.timety.ui.components.common.PickerTapTarget
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
@@ -443,7 +443,8 @@ private fun GoalEntryDialog(
                         .focusRequester(rememberAutoFocus()),
                 )
                 Spacer(Modifier.height(AppTheme.spaceLarge))
-                Box(modifier = Modifier.clickable { showDateTimePicker = true }) {
+                val dateLabel = stringResource(R.string.goalEntryDialogLabelDate)
+                Box {
                     NeoOutlinedTextField(
                         value = AppDateFormatUtils.formatDateTime(
                             timestamp,
@@ -453,11 +454,12 @@ private fun GoalEntryDialog(
                         onValueChange = {},
                         readOnly = true,
                         enabled = false,
-                        label = { Text(stringResource(R.string.goalEntryDialogLabelDate)) },
+                        label = { Text(dateLabel) },
                         trailingIcon = { Icon(AppIcons.EditFilled, null) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = detailFieldColors(isEditing = true),
                     )
+                    PickerTapTarget(label = dateLabel, enabled = true, onClick = { showDateTimePicker = true })
                 }
             }
         },

@@ -1,6 +1,5 @@
 package io.github.benji377.timety.ui.components.task
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoFilterChip
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
+import io.github.benji377.timety.ui.components.common.PickerTapTarget
 import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.common.rememberFullHeightSheetState
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -77,11 +77,10 @@ fun ReminderField(
     if (!isEditing && entries.isEmpty()) return
     var showSheet by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = isEditing) { showSheet = true }
-    ) {
+    val fieldLabel = stringResource(
+        if (entries.isEmpty()) R.string.reminderFieldAdd else R.string.reminderFieldLabel
+    )
+    Box(modifier = Modifier.fillMaxWidth()) {
         NeoOutlinedTextField(
             value = when (entries.size) {
                 0 -> ""
@@ -93,18 +92,12 @@ fun ReminderField(
             onValueChange = {},
             enabled = false,
             modifier = Modifier.fillMaxWidth(),
-            label = {
-                Text(
-                    stringResource(
-                        if (entries.isEmpty()) R.string.reminderFieldAdd
-                        else R.string.reminderFieldLabel
-                    )
-                )
-            },
+            label = { Text(fieldLabel) },
             leadingIcon = { Icon(AppIcons.NotificationsFilled, null) },
             trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
             colors = detailFieldColors(isEditing),
         )
+        PickerTapTarget(label = fieldLabel, enabled = isEditing, onClick = { showSheet = true })
     }
 
     // The field names a lone reminder itself; the list only spells out several.
