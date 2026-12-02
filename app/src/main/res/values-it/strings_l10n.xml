@@ -271,6 +271,13 @@
     <string name="habitTodayCheckIn">Completa</string>
     <string name="habitTodayHistory">Cronologia</string>
     <string name="habitHistoryCompletedAt">Completato alle %1$s</string>
+    <string name="habitHistoryAddNote">Add note</string>
+    <string name="habitHistoryEditNote">Edit note</string>
+    <string name="habitCheckInNoteTitle">%1$s done</string>
+    <string name="habitCheckInNoteSkip">Skip</string>
+    <string name="checkInNoteLabel">Note</string>
+    <string name="habitCheckInNoteHint">Where, how, or what for?</string>
+    <string name="focusSessionNoteHint">What did you work on?</string>
     <string name="habitHistoryEmpty">Nessuna cronologia ancora.</string>
     <string name="habitHistoryRemoveCompletion">Rimuovere il completamento per il %1$s?</string>
     <string name="habitHistoryRemoveTitle">Rimuovere completamento?</string>
@@ -607,6 +614,8 @@
     <string name="settingsFormsChecklistInfo">Sotto-attività da spuntare. Le attività ricorrenti iniziano ogni ripetizione con una lista di controllo nuova</string>
     <string name="settingsFormsWindowInfo">Solo attività ricorrenti: con quanto anticipo ogni ripetizione compare nelle liste, invece del valore predefinito in Impostazioni › Attività</string>
     <string name="settingsFormsNotesInfo">Perché stai costruendo l\'abitudine, o qualsiasi altra cosa da ricordare</string>
+    <string name="settingsFormsCheckInNote">Note on check-in</string>
+    <string name="settingsFormsCheckInNoteInfo">After each check-in, ask for a short note. Notes show in the habit\'s history</string>
     <string name="settingsFormsStackInfo">Raggruppa le abitudini in una routine. Il pulsante di modifica di una sequenza nell\'elenco Abitudini stabilisce se si sbloccano in ordine</string>
     <string name="settingsFormsIconInfo">Un simbolo mostrato accanto all\'abitudine</string>
     <string name="settingsFormsColorInfo">Colora l\'abitudine nelle liste. Se disattivato, le nuove abitudini sono viola</string>
