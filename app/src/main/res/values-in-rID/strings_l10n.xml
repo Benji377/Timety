@@ -263,6 +263,13 @@
     <string name="habitTodayCheckIn">Check-in</string>
     <string name="habitTodayHistory">Riwayat</string>
     <string name="habitHistoryCompletedAt">Selesai pada %1$s</string>
+    <string name="habitHistoryAddNote">Add note</string>
+    <string name="habitHistoryEditNote">Edit note</string>
+    <string name="habitCheckInNoteTitle">%1$s done</string>
+    <string name="habitCheckInNoteSkip">Skip</string>
+    <string name="checkInNoteLabel">Note</string>
+    <string name="habitCheckInNoteHint">Where, how, or what for?</string>
+    <string name="focusSessionNoteHint">What did you work on?</string>
     <string name="habitHistoryEmpty">Belum ada riwayat.</string>
     <string name="habitHistoryRemoveCompletion">Hapus penyelesaian untuk %1$s?</string>
     <string name="habitHistoryRemoveTitle">Hapus penyelesaian?</string>
@@ -590,6 +597,8 @@
     <string name="settingsFormsChecklistInfo">Subtugas untuk dicentang. Tugas berulang memulai setiap putaran dengan daftar periksa baru</string>
     <string name="settingsFormsWindowInfo">Khusus tugas berulang: seberapa awal setiap putaran muncul di daftarmu, menggantikan bawaan di Pengaturan › Tugas</string>
     <string name="settingsFormsNotesInfo">Alasan kamu membangun kebiasaan ini, atau hal lain yang perlu diingat</string>
+    <string name="settingsFormsCheckInNote">Note on check-in</string>
+    <string name="settingsFormsCheckInNoteInfo">After each check-in, ask for a short note. Notes show in the habit\'s history</string>
     <string name="settingsFormsStackInfo">Kelompokkan kebiasaan menjadi rutinitas. Tombol edit pada rangkaian di daftar Kebiasaan mengatur apakah kebiasaan terbuka berurutan</string>
     <string name="settingsFormsIconInfo">Simbol yang tampil di samping kebiasaan</string>
     <string name="settingsFormsColorInfo">Mewarnai kebiasaan di daftarmu. Jika dimatikan, kebiasaan baru berwarna ungu</string>
