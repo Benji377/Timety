@@ -87,8 +87,8 @@ android {
     }
     // Screen helpers used by both the JVM sweep and the device journeys.
     sourceSets {
-        getByName("test").kotlin.srcDir("src/sharedTest/java")
-        getByName("androidTest").kotlin.srcDir("src/sharedTest/java")
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/java")
     }
     testOptions {
         // Journeys tap through real screens; transitions only slow them down and make them flaky.
