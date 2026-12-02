@@ -47,6 +47,7 @@ import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
+import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitListTile
 import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
 import io.github.benji377.timety.ui.components.mood.MoodCheckInCard
@@ -157,7 +158,7 @@ fun HomeScreen(
 
     val todayLocalDate = LocalDate.now()
     val showMoodCard = isMoodCardDue(moodViewModel, todayLocalDate)
-    val habitCheckIn = rememberHabitCheckIn(habitViewModel)
+    val habitCheckIn = rememberHabitCheckIn(habitViewModel, settingsViewModel)
     val focusTargetToday = dailyFocusTarget.minutesOn(todayLocalDate)
     // Same count as the Focus screen: a session crossing midnight is split between the days.
     val focusMinsToday = remember(sessions, todayLocalDate) {
@@ -243,6 +244,7 @@ fun HomeScreen(
         (oneOff + recurring).sortedBy { it.second }.map { it.first }
     }
 
+    HabitCheckInNoteHost(habitViewModel)
     Scaffold(
         topBar = {
             NeoTopBar(

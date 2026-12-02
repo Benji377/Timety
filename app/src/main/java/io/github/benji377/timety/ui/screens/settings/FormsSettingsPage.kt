@@ -79,6 +79,7 @@ internal fun FormsSettings(settingsViewModel: SettingsViewModel = activityScoped
     var tab by rememberSaveable { mutableStateOf(FormTab.TASKS) }
     val taskSkeleton by settingsViewModel.taskSkeleton.collectAsState()
     val habitSkeleton by settingsViewModel.habitSkeleton.collectAsState()
+    val askHabitCheckInNote by settingsViewModel.askHabitCheckInNote.collectAsState()
 
     Text(
         stringResource(R.string.settingsFormsHint),
@@ -107,12 +108,21 @@ internal fun FormsSettings(settingsViewModel: SettingsViewModel = activityScoped
                 onCheckedChange = { settingsViewModel.setTaskInputOn(input, it) },
             )
         }
-        FormTab.HABITS -> HabitInput.entries.forEach { input ->
+        FormTab.HABITS -> {
+            HabitInput.entries.forEach { input ->
+                InputSwitch(
+                    row = input.row(),
+                    color = tab.color,
+                    checked = habitSkeleton.isOn(input),
+                    onCheckedChange = { settingsViewModel.setHabitInputOn(input, it) },
+                )
+            }
+            SettingsGroupDivider()
             InputSwitch(
-                row = input.row(),
+                row = InputRow(R.string.settingsFormsCheckInNote, R.string.settingsFormsCheckInNoteInfo, AppIcons.EditNote),
                 color = tab.color,
-                checked = habitSkeleton.isOn(input),
-                onCheckedChange = { settingsViewModel.setHabitInputOn(input, it) },
+                checked = askHabitCheckInNote,
+                onCheckedChange = { settingsViewModel.setAskHabitCheckInNote(it) },
             )
         }
     }

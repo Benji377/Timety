@@ -271,6 +271,13 @@
     <string name="habitTodayCheckIn">Check in</string>
     <string name="habitTodayHistory">History</string>
     <string name="habitHistoryCompletedAt">Completed at %1$s</string>
+    <string name="habitHistoryAddNote">Add note</string>
+    <string name="habitHistoryEditNote">Edit note</string>
+    <string name="habitCheckInNoteTitle">%1$s done</string>
+    <string name="habitCheckInNoteSkip">Skip</string>
+    <string name="checkInNoteLabel">Note</string>
+    <string name="habitCheckInNoteHint">Where, how, or what for?</string>
+    <string name="focusSessionNoteHint">What did you work on?</string>
     <string name="habitHistoryEmpty">No history yet.</string>
     <string name="habitHistoryRemoveCompletion">Remove completion for %1$s?</string>
     <string name="habitHistoryRemoveTitle">Remove completion?</string>
@@ -607,6 +614,8 @@
     <string name="settingsFormsChecklistInfo">Subtasks to tick off. Recurring tasks start each round with a fresh checklist</string>
     <string name="settingsFormsWindowInfo">Recurring tasks only: how early each round shows up in your lists, instead of the default in Settings › Tasks</string>
     <string name="settingsFormsNotesInfo">Why you are building the habit, or anything else to remember</string>
+    <string name="settingsFormsCheckInNote">Note on check-in</string>
+    <string name="settingsFormsCheckInNoteInfo">After each check-in, ask for a short note. Notes show in the habit\'s history</string>
     <string name="settingsFormsStackInfo">Group habits into a routine. The edit button on a stack in the Habits list sets whether they unlock in order</string>
     <string name="settingsFormsIconInfo">A symbol shown next to the habit</string>
     <string name="settingsFormsColorInfo">Colors the habit in your lists. Switched off, new habits are purple</string>

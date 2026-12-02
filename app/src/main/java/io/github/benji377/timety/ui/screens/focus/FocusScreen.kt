@@ -607,8 +607,8 @@ fun FocusScreen(
             modes = allModes,
             initialTarget = selectedTarget,
             onDismiss = { showTimeMachine = false },
-            onSave = { mode, start, end, target ->
-                focusViewModel.logPastSession(mode, start, end, target)
+            onSave = { mode, start, end, target, note ->
+                focusViewModel.logPastSession(mode, start, end, target, note)
                 showTimeMachine = false
                 scope.launch {
                     snackbarHostState.showSnackbar(dialogTimeMachineSuccessStr)

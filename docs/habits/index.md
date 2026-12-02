@@ -48,9 +48,19 @@ Some habits happen more than once a day, like brushing your teeth. Switch on **T
 
 To see or remove a single check-in, open the habit. Its **Today** card lists today's check-ins with their time.
 
+### Add a note
+
+Want to remember how it went, like where you rode or what you drew? Switch on **Note on check-in** in **Settings › Forms**, on the **Habits** tab. It's off unless you switch it on.
+
+- When you check in on Home, the Habits tab or the habit's page, Timety asks for a short note. Type it and tap **Save**, or tap **Skip**.
+- Unchecking a habit never asks, and neither do the [widget](../widgets.md), the [calendar](../calendar.md) or filling in a past day.
+- To add or change a note later, open the habit's **Habit History** and tap the note button next to the check-in.
+
+Notes show under their check-in in **Habit History** and on the habit's **Today** card.
+
 ### Fill in a past day
 
-Forgot to check in yesterday? Tap the history button on the habit (**Mark past completion**). **Habit History** shows a calendar of the days you've done it. Tap a past day to add it, and enter the time you did it. To remove an entry, tap the delete button next to it in the list.
+Forgot to check in yesterday? Tap the history button on the habit (**Mark past completion**). **Habit History** shows a calendar of the days you've done it. Tap a past day to add it, and enter the time you did it. To remove an entry, tap the delete button next to it in the list, or tap the note button to [add a note](#add-a-note).
 
 You can also check off habits for past days in the [calendar](../calendar.md). Future days can't be checked off.
 

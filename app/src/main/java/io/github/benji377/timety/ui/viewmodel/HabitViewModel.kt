@@ -14,8 +14,10 @@ import io.github.benji377.timety.services.ReminderScheduler
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.spliceOrder
 import io.github.benji377.timety.widget.HabitWidget
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -25,6 +27,9 @@ import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+
+/** A check-in tap that added [change] to [habit] and now asks for a note. */
+data class PendingCheckInNote(val habit: HabitEntity, val change: CheckInChange)
 
 /** Exposes habits and their completions, and applies reminder/widget side effects for changes to them. */
 class HabitViewModel(
@@ -193,6 +198,24 @@ class HabitViewModel(
             refreshHabitReminder(completion.habitId)
             updateWidgets()
         }
+    }
+
+    private val _pendingNote = MutableStateFlow<PendingCheckInNote?>(null)
+
+    /** A check-in waiting for its note pop-up; held here so it outlives the row that was tapped. */
+    val pendingNote: StateFlow<PendingCheckInNote?> = _pendingNote.asStateFlow()
+
+    fun askForNote(habit: HabitEntity, change: CheckInChange) {
+        _pendingNote.value = PendingCheckInNote(habit, change)
+    }
+
+    fun clearPendingNote() {
+        _pendingNote.value = null
+    }
+
+    /** Sets the note on one check-in. */
+    fun setCompletionNote(completion: HabitCompletionEntity, note: String) {
+        viewModelScope.launch { habitRepository.setCompletionNote(completion.id, note) }
     }
 
     /** Reverts a [toggleCompletionToday] tap. */

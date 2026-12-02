@@ -26,7 +26,7 @@ Tap a day to see its **Habits**, **Tasks** and **Focus Sessions** below the mont
 
 - Check off tasks and recurring tasks right from the list, or tap one to open it.
 - Check off habits for that day. This is the quickest way to fill in a habit you forgot yesterday. Future days can't be checked off, since a habit is done on the day itself.
-- Focus sessions show their mode, time and target.
+- Focus sessions show their mode, time, target and note. Tap one to edit it.
 
 ## Mood
 

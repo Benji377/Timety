@@ -30,6 +30,7 @@ import io.github.benji377.timety.data.model.focus.color
 import io.github.benji377.timety.data.model.focus.icon
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.ui.components.common.AccentBadge
+import io.github.benji377.timety.ui.components.common.NoteText
 import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
@@ -100,6 +101,7 @@ internal fun SessionRow(
             if (showTags && session.targetType != FocusTargetType.TAG) {
                 TagChips(tags, modifier = Modifier.padding(top = AppTheme.spaceXSmall))
             }
+            NoteText(session.note, modifier = Modifier.padding(top = AppTheme.spaceXSmall))
         }
         Icon(
             AppIcons.EditFilled,

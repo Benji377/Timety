@@ -47,6 +47,7 @@ class SettingsViewModel(
     val dateFormat = repository.dateFormatFlow.asState(SettingsRepository.DEFAULT_DATE_FORMAT)
     val autoCompleteFocus = repository.autoCompleteFocusFlow.asState(false)
     val askFocusOnTaskComplete = repository.askFocusOnTaskCompleteFlow.asState(true)
+    val askHabitCheckInNote = repository.askHabitCheckInNoteFlow.asState(false)
     val showHomeGreeting = repository.showHomeGreetingFlow.asState(true)
     val moodCheckIns = repository.moodCheckInsFlow.asState(true)
     /** Null until loaded, so no defaults flash up as if they were the user's. */
@@ -125,6 +126,9 @@ class SettingsViewModel(
 
     fun setAskFocusOnTaskComplete(ask: Boolean) =
         viewModelScope.launch { repository.saveAskFocusOnTaskComplete(ask) }
+
+    fun setAskHabitCheckInNote(ask: Boolean) =
+        viewModelScope.launch { repository.saveAskHabitCheckInNote(ask) }
 
     fun setShowHomeGreeting(show: Boolean) =
         viewModelScope.launch { repository.saveShowHomeGreeting(show) }

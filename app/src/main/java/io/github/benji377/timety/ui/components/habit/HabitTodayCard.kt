@@ -24,23 +24,26 @@ import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.components.common.NoteText
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
+import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import java.time.LocalDate
 import java.time.ZoneId
 
 /**
  * Today's check-ins of a habit done more than once a day, on its view page: progress, each
- * check-in with its time and a remove button, a check-in button, and a link to the full history.
+ * check-in with its time, note and a remove button, a check-in button, and a link to the full history.
  */
 @Composable
 fun HabitTodayCard(
     habitWithCompletions: HabitWithCompletions,
     color: Color,
     viewModel: HabitViewModel,
+    settingsViewModel: SettingsViewModel,
     onOpenHistory: () -> Unit,
 ) {
     val habit = habitWithCompletions.habit
@@ -49,7 +52,7 @@ fun HabitTodayCard(
     val todays = habitWithCompletions.completions
         .filter { it.completionDate.atZone(zone).toLocalDate() == today }
         .sortedBy { it.completionDate }
-    val checkIn = rememberHabitCheckIn(viewModel)
+    val checkIn = rememberHabitCheckIn(viewModel, settingsViewModel)
     val remove = rememberHabitCheckInRemover(viewModel)
     val use24Hour = LocalDateFormatSettings.current.use24HourFormat
 
@@ -63,10 +66,10 @@ fun HabitTodayCard(
                     modifier = Modifier.fillMaxWidth().padding(top = AppTheme.spaceSmall),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = AppDateFormatUtils.formatTime(completion.completionDate, use24Hour),
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(AppDateFormatUtils.formatTime(completion.completionDate, use24Hour))
+                        NoteText(completion.note, maxLines = 1)
+                    }
                     NeoIconButton(
                         onClick = { remove(habit, completion, todays.size - 1) },
                         icon = AppIcons.Close,

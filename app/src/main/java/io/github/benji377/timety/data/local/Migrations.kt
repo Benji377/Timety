@@ -407,7 +407,8 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
 /**
  * Replaces `day_ratings` (one per day) with `mood_checkins` (any number per day, #273): every rating
  * becomes one check-in. Also drops the avatar and creation date from `user_profile` (SQLite on
- * API 26 cannot drop a column, so the table is rebuilt).
+ * API 26 cannot drop a column, so the table is rebuilt), and adds notes to habit check-ins and
+ * focus sessions (#293).
  */
 val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -434,6 +435,8 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("INSERT INTO `user_profile_new` SELECT `id`, `name` FROM `user_profile`")
         db.execSQL("DROP TABLE `user_profile`")
         db.execSQL("ALTER TABLE `user_profile_new` RENAME TO `user_profile`")
+        db.execSQL("ALTER TABLE `habit_completions` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `focus_sessions` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''")
     }
 }
 

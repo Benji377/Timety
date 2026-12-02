@@ -347,7 +347,7 @@ class FocusAutoCompleteTest {
             container.tagRepository.setItemTags(TaggedItemType.TASK, task.id, setOf(work.id))
         }
 
-        focusViewModel.logSessionForTask(mode, now.minusSeconds(600), now, task.id, task.title)
+        focusViewModel.logSessionForTask(mode, now.minusSeconds(600), now, task.id, task.title, note = "")
 
         val session = awaitSingleSession()
         assertTrue("the task's tags are copied", awaitTrue { sessionTagIds(session.id) == setOf(work.id) })
