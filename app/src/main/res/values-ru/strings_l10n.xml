@@ -287,6 +287,13 @@
     <string name="habitTodayCheckIn">Отметить</string>
     <string name="habitTodayHistory">История</string>
     <string name="habitHistoryCompletedAt">Выполнено в %1$s</string>
+    <string name="habitHistoryAddNote">Add note</string>
+    <string name="habitHistoryEditNote">Edit note</string>
+    <string name="habitCheckInNoteTitle">%1$s done</string>
+    <string name="habitCheckInNoteSkip">Skip</string>
+    <string name="checkInNoteLabel">Note</string>
+    <string name="habitCheckInNoteHint">Where, how, or what for?</string>
+    <string name="focusSessionNoteHint">What did you work on?</string>
     <string name="habitHistoryEmpty">Истории пока нет.</string>
     <string name="habitHistoryRemoveCompletion">Удалить отметку за %1$s?</string>
     <string name="habitHistoryRemoveTitle">Удалить отметку?</string>
@@ -641,6 +648,8 @@
     <string name="settingsFormsChecklistInfo">Подзадачи, которые нужно отметить. У повторяющихся задач каждый повтор начинается с чистого чек-листа</string>
     <string name="settingsFormsWindowInfo">Только для повторяющихся задач: как рано каждый повтор появляется в списках вместо значения по умолчанию в Настройки › Задачи</string>
     <string name="settingsFormsNotesInfo">Зачем вы формируете привычку или что-то ещё, что стоит помнить</string>
+    <string name="settingsFormsCheckInNote">Note on check-in</string>
+    <string name="settingsFormsCheckInNoteInfo">After each check-in, ask for a short note. Notes show in the habit\'s history</string>
     <string name="settingsFormsStackInfo">Объединяйте привычки в распорядок. Кнопка изменения у цепочки в списке привычек задаёт, открываются ли они по порядку</string>
     <string name="settingsFormsIconInfo">Символ рядом с привычкой</string>
     <string name="settingsFormsColorInfo">Цвет привычки в списках. Если выключено, новые привычки фиолетовые</string>
