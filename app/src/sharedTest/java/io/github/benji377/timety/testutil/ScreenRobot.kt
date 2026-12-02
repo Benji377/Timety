@@ -3,6 +3,7 @@ package io.github.benji377.timety.testutil
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -206,10 +208,16 @@ interface ScreenRobot {
 
     /** Scrolls the first scrollable container that holds a node like [matcher] to it. */
     fun scrollTo(matcher: SemanticsMatcher) {
-        val scrollables = compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes()
+        // Only what's on top can be scrolled, as for a user: with a sheet or dialog open, the
+        // screen behind stays put. Searching it would scroll away the row that opened the sheet,
+        // and the sheet with it.
+        val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+        val onTop = SemanticsMatcher("in the top window") { node -> topOf(node).id == roots.last().id }
+        val scrollable = hasScrollToNodeAction() and onTop
+        val scrollables = compose.onAllNodes(scrollable).fetchSemanticsNodes()
         for (index in scrollables.indices) {
             val scrolled = runCatching {
-                compose.onAllNodes(hasScrollToNodeAction())[index].performScrollToNode(matcher)
+                compose.onAllNodes(scrollable)[index].performScrollToNode(matcher)
             }.isSuccess
             if (scrolled) return
         }
@@ -242,3 +250,5 @@ interface ScreenRobot {
         const val SELECT_HOUR = "Select hour"
     }
 }
+
+private tailrec fun topOf(node: SemanticsNode): SemanticsNode = node.parent?.let { topOf(it) } ?: node

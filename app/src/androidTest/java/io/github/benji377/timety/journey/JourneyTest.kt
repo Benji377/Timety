@@ -20,6 +20,10 @@ import org.json.JSONObject
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.RuleChain
+import java.io.FileInputStream
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * Base of the user journeys: the real [MainActivity] on the real application container, on a
@@ -51,6 +55,7 @@ abstract class JourneyTest : ScreenRobot {
 
     @Before
     fun startFresh() {
+        setClock()
         FocusTimerManager.stopTimer(discard = true)
         wipe()
         runBlocking {
@@ -77,6 +82,21 @@ abstract class JourneyTest : ScreenRobot {
             .getOrThrow()
     }
 
+    // Every journey starts at the same moment, on CI as here, so a run never depends on the hour:
+    // a weekday morning with the day ahead. The test emulator is a debug build, which lets the
+    // shell's root set the clock; the device stops correcting it from the network first.
+    private fun setClock() {
+        shell("settings put global auto_time 0")
+        shell("su 0 date ${START.format(DATE_COMMAND)}")
+        val now = LocalDateTime.now()
+        check(Duration.between(START, now).abs() < Duration.ofMinutes(1)) { "The clock stayed at $now" }
+    }
+
+    private fun shell(command: String) {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+            .use { output -> FileInputStream(output.fileDescriptor).use { it.readBytes() } }
+    }
+
     private fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.dismissExactAlarmPrompt()
@@ -101,5 +121,11 @@ abstract class JourneyTest : ScreenRobot {
     private companion object {
         // Port 9 is "discard": nothing listens there, so a search fails at once.
         const val UNREACHABLE_ENDPOINT = "http://127.0.0.1:9/api"
+
+        /** When every journey starts, in the device's time zone. */
+        val START: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
+
+        // The shell's date command takes MMDDhhmmYYYY.ss.
+        val DATE_COMMAND: DateTimeFormatter = DateTimeFormatter.ofPattern("MMddHHmmyyyy.ss")
     }
 }

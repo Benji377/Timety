@@ -27,6 +27,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,7 +108,11 @@ class ReceiverTest {
 
     @Test
     fun habitReminder_forAHabitDoneToday_staysQuiet() {
-        val habit = Fixtures.habit(reminderMinutes = listOf(Fixtures.minuteOfDay(LocalTime.now().plusHours(1).truncatedTo(ChronoUnit.MINUTES))))
+        // The reminder has to ring today, the day the habit is done, so it can't pass midnight.
+        val now = LocalTime.now().truncatedTo(ChronoUnit.MINUTES)
+        assumeTrue("no minute left today to ring in", now < LAST_MINUTE)
+        val ringsAt = if (now.isBefore(LAST_MINUTE.minusHours(1))) now.plusHours(1) else LAST_MINUTE
+        val habit = Fixtures.habit(reminderMinutes = listOf(Fixtures.minuteOfDay(ringsAt)))
         runBlocking {
             container.habitRepository.insertHabit(habit)
             ReminderScheduler.refreshHabitReminder(app, habit.id)
@@ -302,5 +307,9 @@ class ReceiverTest {
         } finally {
             FocusTimerManager.stopTimer(discard = true)
         }
+    }
+
+    private companion object {
+        val LAST_MINUTE: LocalTime = LocalTime.of(23, 59)
     }
 }
