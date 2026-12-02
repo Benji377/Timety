@@ -23,6 +23,8 @@ import kotlinx.coroutines.runBlocking
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * A small fixed data set with one of everything a screen shows a row, chart or dialog for: what
@@ -46,13 +48,22 @@ data class SampleData(val tag: TagEntity?) {
         const val QUICK_HABIT = "Posture check"
         const val GOAL = "Read books"
         const val SESSION_NOTE = "Deep work"
+        private val LATE_TODAY = LocalTime.of(23, 59)
 
         fun empty() = SampleData(tag = null)
 
         fun seed(container: AppContainer): SampleData = runBlocking {
             val tag = container.tagRepository.getOrCreateTag(TagEntity(Fixtures.id(), TAG, 0xFF1E88E5.toInt()))
 
-            val today = Fixtures.task(TASK_TODAY, dueDate = Fixtures.inHours(2), reminders = listOf(Fixtures.inHours(1)), description = "For the week")
+            // Late today and early today, so "today" holds at whatever hour the tests run.
+            val lateToday = LocalDate.now().atTime(LATE_TODAY).atZone(ZoneId.systemDefault()).toInstant()
+            val earlyToday = maxOf(Fixtures.startOfDay(0).plus(Duration.ofMinutes(1)), Instant.now().minus(Duration.ofHours(1)))
+            val today = Fixtures.task(
+                TASK_TODAY,
+                dueDate = lateToday,
+                reminders = listOf(lateToday.minus(Duration.ofMinutes(30))),
+                description = "For the week",
+            )
             listOf(
                 today,
                 Fixtures.task(TASK_OVERDUE, dueDate = Fixtures.inDays(-2)),
@@ -93,7 +104,7 @@ data class SampleData(val tag: TagEntity?) {
                 listOf(SessionPhaseEntity(modeId = FocusModeEntity.SYSTEM_STOPWATCH_ID, type = PhaseType.FOCUS, durationMinutes = 0, orderIndex = 0)),
             )
             (0L..4L).forEach { daysAgo ->
-                val start = Instant.now().minus(Duration.ofDays(daysAgo)).minus(Duration.ofHours(1))
+                val start = earlyToday.minus(Duration.ofDays(daysAgo))
                 val session = FocusSessionEntity(
                     id = Fixtures.id(),
                     modeId = FocusModeEntity.SYSTEM_STOPWATCH_ID,

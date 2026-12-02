@@ -140,13 +140,21 @@ interface ScreenRobot {
         scrollTo(matcher)
         awaitMatch(matcher)
         compose.onAllNodes(matcher).onFirst().performTextReplacement(text)
-        compose.waitForIdle()
+        hideKeyboard()
     }
 
     /** Types [text] into the [index]th text field on screen, for a field whose label sits outside it. */
     fun typeIntoField(index: Int, text: String) {
         awaitMatch(hasSetTextAction())
         compose.onAllNodes(hasSetTextAction())[index].performTextReplacement(text)
+        hideKeyboard()
+    }
+
+    // As a user does after typing: on a device the keyboard would otherwise cover the bottom of
+    // the screen and catch the next tap meant for what's underneath.
+    private fun hideKeyboard() {
+        compose.waitForIdle()
+        Espresso.closeSoftKeyboard()
         compose.waitForIdle()
     }
 
