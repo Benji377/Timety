@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.benji377.timety"
         minSdk = 26
         targetSdk = 37
-        versionCode = 250
-        versionName = "3.2.0"
+        versionCode = 251
+        versionName = "3.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
