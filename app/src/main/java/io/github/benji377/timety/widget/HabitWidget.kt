@@ -37,6 +37,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
 import io.github.benji377.timety.TimetyApplication
+import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.ui.navigation.AppRoute
@@ -51,7 +52,7 @@ import java.time.LocalDate
 import java.util.Locale
 
 /** A single flattened row in the widget's habit list: a stack header/footer or a habit entry. */
-private sealed interface HabitWidgetRow {
+internal sealed interface HabitWidgetRow {
     data class StackHeader(val name: String, val completed: Int, val total: Int) : HabitWidgetRow
     data class Habit(
         val id: String,
@@ -66,94 +67,128 @@ private sealed interface HabitWidgetRow {
     data object StackFooter : HabitWidgetRow
 }
 
-/** Home-screen widget showing today's due habits, including stacked-habit lock state. */
-class HabitWidget : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appContainer = (context.applicationContext as TimetyApplication).container
-        val habitRepository = appContainer.habitRepository
+/** The habit widget's content: how many habits are due today, and their rows. */
+internal data class HabitWidgetContent(val dueCount: Int, val rows: List<HabitWidgetRow>)
 
-        val today = LocalDate.now()
-        // Due-today/completed-today checks only look at the current Monday-based week, so a
-        // week-bounded query is enough (padded a day for zone-edge completions).
-        val weekCutoff = AppDateUtils.startOfWeekMonday(today)
-            .minusDays(1)
-            .atStartOfDay(java.time.ZoneId.systemDefault())
-            .toInstant()
-        val habits = habitRepository.allHabits.first()
-        val completionsByHabit = habitRepository.getCompletionsSince(weekCutoff)
-            .groupBy { it.habitId }
-        val habitsWithCompletions = habits.map { habit ->
-            HabitWithCompletions(
-                habit = habit,
-                completions = completionsByHabit[habit.id].orEmpty()
-            )
-        }
-
-        val todayHabits = habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it) }
-        val unorderedStacks = habitRepository.getStacks().filter { !it.inOrder }.mapTo(mutableSetOf()) { it.name }
-        val rows = buildRows(context, todayHabits, today, unorderedStacks)
-
-        provideContent {
-            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, todayHabits.size, rows) }
-        }
+/** Today's due habits as the widget lists them, with each stacked habit's lock. */
+internal suspend fun loadHabitWidgetContent(context: Context, appContainer: AppContainer): HabitWidgetContent {
+    val habitRepository = appContainer.habitRepository
+    val today = LocalDate.now()
+    // Due-today/completed-today checks only look at the current Monday-based week, so a
+    // week-bounded query is enough (padded a day for zone-edge completions).
+    val weekCutoff = AppDateUtils.startOfWeekMonday(today)
+        .minusDays(1)
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+    val habits = habitRepository.allHabits.first()
+    val completionsByHabit = habitRepository.getCompletionsSince(weekCutoff)
+        .groupBy { it.habitId }
+    val habitsWithCompletions = habits.map { habit ->
+        HabitWithCompletions(
+            habit = habit,
+            completions = completionsByHabit[habit.id].orEmpty()
+        )
     }
 
-    /** Stacks first, each with a header and its habits in unlock order, then standalone habits. */
-    private fun buildRows(
-        context: Context,
-        todayHabits: List<HabitWithCompletions>,
-        today: LocalDate,
-        unorderedStacks: Set<String>,
-    ): List<HabitWidgetRow> {
-        val completionStatus =
-            todayHabits.associate { it.habit.id to HabitUtils.isCompletedOn(it, today) }
+    val todayHabits = habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it) }
+    val unorderedStacks = habitRepository.getStacks().filter { !it.inOrder }.mapTo(mutableSetOf()) { it.name }
+    return HabitWidgetContent(todayHabits.size, buildRows(context, todayHabits, today, unorderedStacks))
+}
 
-        val grouped = todayHabits
-            .filter { !it.habit.stackName?.trim().isNullOrEmpty() }
-            .groupBy { it.habit.stackName!!.trim() }
-        val standalone = todayHabits.filter { it.habit.stackName?.trim().isNullOrEmpty() }
+/** Stacks first, each with a header and its habits in unlock order, then standalone habits. */
+private fun buildRows(
+    context: Context,
+    todayHabits: List<HabitWithCompletions>,
+    today: LocalDate,
+    unorderedStacks: Set<String>,
+): List<HabitWidgetRow> {
+    val completionStatus =
+        todayHabits.associate { it.habit.id to HabitUtils.isCompletedOn(it, today) }
 
-        return buildList {
-            for ((stackName, stackHabitsList) in grouped) {
-                // Locks follow the stack order, whatever order the rows are shown in.
-                val locks = HabitUtils.stackLocksOn(stackHabitsList, today, stackName !in unorderedStacks)
-                // Incomplete habits sort before completed ones within a stack, so completed items
-                // sink to the bottom as they're checked off; ties break on the stored stack order.
-                val stackHabits = stackHabitsList.sortedWith(
-                    compareBy<HabitWithCompletions> { completionStatus[it.habit.id] == true }
-                        .thenBy { it.habit.stackOrder ?: 99 }
-                )
-                val completedInStack = stackHabits.count { completionStatus[it.habit.id] == true }
-                add(HabitWidgetRow.StackHeader(stackName, completedInStack, stackHabits.size))
-                stackHabits.forEach { hwc ->
-                    val isDone = completionStatus[hwc.habit.id] ?: false
-                    add(
-                        HabitWidgetRow.Habit(
-                            id = hwc.habit.id,
-                            name = hwc.habit.name,
-                            subtitle = frequencySubtitle(context, hwc),
-                            isDone = isDone,
-                            lock = locks[hwc.habit.id] ?: StackLock.NONE,
-                            isStacked = true,
-                            color = Color(hwc.habit.colorValue),
-                        )
-                    )
-                }
-                add(HabitWidgetRow.StackFooter)
-            }
-            standalone.forEach { hwc ->
+    val grouped = todayHabits
+        .filter { !it.habit.stackName?.trim().isNullOrEmpty() }
+        .groupBy { it.habit.stackName!!.trim() }
+    val standalone = todayHabits.filter { it.habit.stackName?.trim().isNullOrEmpty() }
+
+    return buildList {
+        for ((stackName, stackHabitsList) in grouped) {
+            // Locks follow the stack order, whatever order the rows are shown in.
+            val locks = HabitUtils.stackLocksOn(stackHabitsList, today, stackName !in unorderedStacks)
+            // Incomplete habits sort before completed ones within a stack, so completed items
+            // sink to the bottom as they're checked off; ties break on the stored stack order.
+            val stackHabits = stackHabitsList.sortedWith(
+                compareBy<HabitWithCompletions> { completionStatus[it.habit.id] == true }
+                    .thenBy { it.habit.stackOrder ?: 99 }
+            )
+            val completedInStack = stackHabits.count { completionStatus[it.habit.id] == true }
+            add(HabitWidgetRow.StackHeader(stackName, completedInStack, stackHabits.size))
+            stackHabits.forEach { hwc ->
+                val isDone = completionStatus[hwc.habit.id] ?: false
                 add(
                     HabitWidgetRow.Habit(
                         id = hwc.habit.id,
                         name = hwc.habit.name,
                         subtitle = frequencySubtitle(context, hwc),
-                        isDone = completionStatus[hwc.habit.id] ?: false,
-                        lock = StackLock.NONE,
-                        isStacked = false,
+                        isDone = isDone,
+                        lock = locks[hwc.habit.id] ?: StackLock.NONE,
+                        isStacked = true,
                         color = Color(hwc.habit.colorValue),
                     )
                 )
             }
+            add(HabitWidgetRow.StackFooter)
+        }
+        standalone.forEach { hwc ->
+            add(
+                HabitWidgetRow.Habit(
+                    id = hwc.habit.id,
+                    name = hwc.habit.name,
+                    subtitle = frequencySubtitle(context, hwc),
+                    isDone = completionStatus[hwc.habit.id] ?: false,
+                    lock = StackLock.NONE,
+                    isStacked = false,
+                    color = Color(hwc.habit.colorValue),
+                )
+            )
+        }
+    }
+}
+
+/** The habit's schedule, or today's count for a habit done more than once a day. */
+private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions): String =
+    if (hwc.habit.timesPerDay > 1) {
+        "${HabitUtils.countOn(hwc, LocalDate.now()).coerceAtMost(hwc.habit.timesPerDay)}/${hwc.habit.timesPerDay}"
+    } else when (hwc.habit.frequency) {
+        HabitFrequency.DAILY -> context.getString(R.string.habitFreqDaily)
+        HabitFrequency.WEEKLY_EXACT -> {
+            val days = HabitUtils.parseWeekdays(hwc.habit.targetWeekdays)
+                .sorted()
+                .joinToString(", ") {
+                    AppDateUtils.weekdayToStringShort(Locale.getDefault(), it)
+                }
+            context.getString(R.string.habitFreqWeekly, days)
+        }
+
+        HabitFrequency.WEEKLY_FLEXIBLE -> context.getString(
+            R.string.habitFreqFlexible,
+            HabitUtils.getCompletionsThisPeriod(hwc),
+            hwc.habit.targetCount ?: 0
+        )
+
+        HabitFrequency.MONTHLY_FLEXIBLE -> context.getString(
+            R.string.habitFreqFlexibleMonth,
+            HabitUtils.getCompletionsThisPeriod(hwc),
+            hwc.habit.targetCount ?: 0
+        )
+    }
+
+/** Home-screen widget showing today's due habits, see [loadHabitWidgetContent]. */
+class HabitWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appContainer = (context.applicationContext as TimetyApplication).container
+        val content = loadHabitWidgetContent(context, appContainer)
+        provideContent {
+            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, content.dueCount, content.rows) }
         }
     }
 
@@ -365,32 +400,4 @@ class HabitWidget : GlanceAppWidget() {
             )
         }
     }
-
-    // Habits done more than once a day show today's count instead of their schedule.
-    private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions): String =
-        if (hwc.habit.timesPerDay > 1) {
-            "${HabitUtils.countOn(hwc, LocalDate.now()).coerceAtMost(hwc.habit.timesPerDay)}/${hwc.habit.timesPerDay}"
-        } else when (hwc.habit.frequency) {
-            HabitFrequency.DAILY -> context.getString(R.string.habitFreqDaily)
-            HabitFrequency.WEEKLY_EXACT -> {
-                val days = HabitUtils.parseWeekdays(hwc.habit.targetWeekdays)
-                    .sorted()
-                    .joinToString(", ") {
-                        AppDateUtils.weekdayToStringShort(Locale.getDefault(), it)
-                    }
-                context.getString(R.string.habitFreqWeekly, days)
-            }
-
-            HabitFrequency.WEEKLY_FLEXIBLE -> context.getString(
-                R.string.habitFreqFlexible,
-                HabitUtils.getCompletionsThisPeriod(hwc),
-                hwc.habit.targetCount ?: 0
-            )
-
-            HabitFrequency.MONTHLY_FLEXIBLE -> context.getString(
-                R.string.habitFreqFlexibleMonth,
-                HabitUtils.getCompletionsThisPeriod(hwc),
-                hwc.habit.targetCount ?: 0
-            )
-        }
 }

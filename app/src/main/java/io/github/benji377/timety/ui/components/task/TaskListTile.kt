@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,9 +44,6 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.task.Due
 import java.time.LocalDate
 import java.time.ZoneId
-
-/** Test tag for a task's completion checkbox; its description is the title, which needn't be unique. */
-fun taskCheckboxTag(taskId: String): String = "taskCheckbox_$taskId"
 
 /**
  * Card row for a single task: checkbox, title/description, optional subtask progress, priority and
@@ -95,9 +91,7 @@ fun TaskListTile(
                     checked = task.isCompleted,
                     onCheckedChange = { onToggleCompleted() },
                     // Material3's Checkbox takes no content description, so the title is set here.
-                    modifier = Modifier
-                        .testTag(taskCheckboxTag(task.id))
-                        .semantics { contentDescription = task.title },
+                    modifier = Modifier.semantics { contentDescription = task.title },
                     colors = CheckboxDefaults.colors(
                         checkedColor = SuccessColor,
                         uncheckedColor = TaskColor,

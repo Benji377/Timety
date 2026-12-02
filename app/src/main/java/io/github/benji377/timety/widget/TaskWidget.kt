@@ -35,6 +35,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
 import io.github.benji377.timety.TimetyApplication
+import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
@@ -55,7 +56,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** One row of the task widget: a plain or recurring task with its tap route and check action. */
-private data class TaskWidgetRow(
+internal data class TaskWidgetRow(
     val id: String,
     val isRecurring: Boolean,
     val title: String,
@@ -66,78 +67,109 @@ private data class TaskWidgetRow(
     val isOverdue: Boolean,
 )
 
+/** The task widget's two lists, each sorted by due instant like Home's. */
+internal data class TaskWidgetRows(val due: List<TaskWidgetRow>, val upcoming: List<TaskWidgetRow>)
+
 /**
- * Home-screen widget mirroring the Home screen's task lists: everything due today or earlier,
- * plus tasks (including recurring ones) inside the upcoming-task-window setting. Rows complete
- * directly via their checkbox and deep-link into the matching detail screen on tap.
+ * Everything due today or earlier, plus the open tasks (recurring ones included) inside the
+ * upcoming-task-window setting.
+ */
+internal suspend fun loadTaskWidgetRows(
+    appContainer: AppContainer,
+    now: Instant = Instant.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): TaskWidgetRows {
+    val today = now.atZone(zone).toLocalDate()
+    // The app's own time-format setting, not the device's, so the widget matches the app.
+    val use24Hour = appContainer.settingsRepository.use24HourFormatFlow.first()
+    val horizonDays = appContainer.settingsRepository.upcomingTasksHorizonFlow.first()
+
+    // Exclusive cutoff after the horizon window; one query covers overdue + due + upcoming.
+    val windowEnd = today.plusDays(horizonDays.toLong() + 1).atStartOfDay(zone).toInstant()
+    val openTasks = appContainer.taskRepository.getOpenTasksDueBefore(windowEnd)
+    val (duePlain, upcomingPlain) = openTasks.partition { task ->
+        val dueDay = task.dueDate?.atZone(zone)?.toLocalDate()
+        dueDay != null && !dueDay.isAfter(today)
+    }
+
+    val recurringByStatus = appContainer.recurringTaskRepository.getAllTasks()
+        .groupBy { RecurrenceUtils.statusOf(it, now, horizonDays) }
+    val dueRecurring = recurringByStatus[RecurringStatus.OVERDUE].orEmpty() +
+            recurringByStatus[RecurringStatus.DUE_TODAY].orEmpty()
+    val upcomingRecurring = recurringByStatus[RecurringStatus.UPCOMING].orEmpty()
+
+    fun TaskEntity.toRow(): TaskWidgetRow {
+        val isOverdue = due?.isOverdue(now, zone) == true
+        return TaskWidgetRow(
+            id = id,
+            isRecurring = false,
+            title = title,
+            priorityColor = priorityColor(priority),
+            statusColor = when {
+                isOverdue -> ErrorColor
+                due?.date(zone) == today -> WarningColor
+                else -> TaskColor
+            },
+            dueLabel = dueLabel(due, today, zone, use24Hour),
+            isOverdue = isOverdue,
+        )
+    }
+
+    fun RecurringTaskEntity.toRow(): TaskWidgetRow {
+        val status = RecurrenceUtils.statusOf(this, now, horizonDays)
+        return TaskWidgetRow(
+            id = id,
+            isRecurring = true,
+            title = title,
+            priorityColor = TaskColor,
+            statusColor = recurringStatusColor(status),
+            dueLabel = dueLabel(due, today, zone, use24Hour),
+            isOverdue = status == RecurringStatus.OVERDUE,
+        )
+    }
+
+    val dueSorted = (duePlain.map { it.dueDate to it.toRow() } +
+            dueRecurring.map { it.dueDate as Instant? to it.toRow() })
+        .sortedBy { it.first }
+        .map { it.second }
+    val upcomingSorted = (upcomingPlain.map { it.dueDate to it.toRow() } +
+            upcomingRecurring.map { it.dueDate as Instant? to it.toRow() })
+        .sortedBy { it.first }
+        .map { it.second }
+    return TaskWidgetRows(dueSorted, upcomingSorted)
+}
+
+/**
+ * Time of day for tasks due today, a short date otherwise; empty when there is no due date or it
+ * is due all day today.
+ */
+private fun dueLabel(due: Due?, today: LocalDate, zone: ZoneId, use24Hour: Boolean): String {
+    if (due == null) return ""
+    val dueDay = due.date(zone)
+    return when {
+        dueDay != today -> AppDateFormatUtils.formatShortDate(dueDay)
+        due.hasTime -> AppDateFormatUtils.formatTime(due.at, use24Hour, zone)
+        else -> ""
+    }
+}
+
+/** The accent of a task row, by its priority. */
+private fun priorityColor(priority: Priority) = when (priority) {
+    Priority.LOW -> TaskColor
+    Priority.MEDIUM -> WarningColor
+    Priority.HIGH, Priority.VERY_HIGH -> ErrorColor
+}
+
+/**
+ * Home-screen widget mirroring the Home screen's task lists, see [loadTaskWidgetRows]. Rows
+ * complete directly via their checkbox and deep-link into the matching detail screen on tap.
  */
 class TaskWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appContainer = (context.applicationContext as TimetyApplication).container
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now()
-        val now = Instant.now()
-        // The app's own time-format setting, not the device's, so the widget matches the app.
-        val use24Hour = appContainer.settingsRepository.use24HourFormatFlow.first()
-        val horizonDays = appContainer.settingsRepository.upcomingTasksHorizonFlow.first()
-
-        // Exclusive cutoff after the horizon window; one query covers overdue + due + upcoming.
-        val windowEnd = today.plusDays(horizonDays.toLong() + 1).atStartOfDay(zone).toInstant()
-        val openTasks = appContainer.taskRepository.getOpenTasksDueBefore(windowEnd)
-        val (duePlain, upcomingPlain) = openTasks.partition { task ->
-            val dueDay = task.dueDate?.atZone(zone)?.toLocalDate()
-            dueDay != null && !dueDay.isAfter(today)
-        }
-
-        val recurringByStatus = appContainer.recurringTaskRepository.getAllTasks()
-            .groupBy { RecurrenceUtils.statusOf(it, now, horizonDays) }
-        val dueRecurring = recurringByStatus[RecurringStatus.OVERDUE].orEmpty() +
-                recurringByStatus[RecurringStatus.DUE_TODAY].orEmpty()
-        val upcomingRecurring = recurringByStatus[RecurringStatus.UPCOMING].orEmpty()
-
-        // this.id: the enclosing provideGlance's GlanceId parameter shadows the entity property.
-        fun TaskEntity.toRow(): TaskWidgetRow {
-            val isOverdue = due?.isOverdue(now, zone) == true
-            return TaskWidgetRow(
-                id = this.id,
-                isRecurring = false,
-                title = title,
-                priorityColor = priorityColor(priority),
-                statusColor = when {
-                    isOverdue -> ErrorColor
-                    due?.date(zone) == today -> WarningColor
-                    else -> TaskColor
-                },
-                dueLabel = dueLabel(due, today, zone, use24Hour),
-                isOverdue = isOverdue,
-            )
-        }
-
-        fun RecurringTaskEntity.toRow(): TaskWidgetRow {
-            val status = RecurrenceUtils.statusOf(this, now, horizonDays)
-            return TaskWidgetRow(
-                id = this.id,
-                isRecurring = true,
-                title = title,
-                priorityColor = TaskColor,
-                statusColor = recurringStatusColor(status),
-                dueLabel = dueLabel(due, today, zone, use24Hour),
-                isOverdue = status == RecurringStatus.OVERDUE,
-            )
-        }
-
-        // Each section sorts by the actual due instant, like the Home screen's lists.
-        val dueSorted = (duePlain.map { it.dueDate to it.toRow() } +
-                dueRecurring.map { it.dueDate as Instant? to it.toRow() })
-            .sortedBy { it.first }
-            .map { it.second }
-        val upcomingSorted = (upcomingPlain.map { it.dueDate to it.toRow() } +
-                upcomingRecurring.map { it.dueDate as Instant? to it.toRow() })
-            .sortedBy { it.first }
-            .map { it.second }
-
+        val rows = loadTaskWidgetRows(appContainer)
         provideContent {
-            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, dueSorted, upcomingSorted) }
+            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, rows.due, rows.upcoming) }
         }
     }
 
@@ -288,30 +320,5 @@ class TaskWidget : GlanceAppWidget() {
             }
             Spacer(modifier = GlanceModifier.height(6.dp))
         }
-    }
-
-    /**
-     * Time of day for tasks due today, a short date otherwise; empty when there is no due date or
-     * it is due all day today.
-     */
-    private fun dueLabel(
-        due: Due?,
-        today: LocalDate,
-        zone: ZoneId,
-        use24Hour: Boolean
-    ): String {
-        if (due == null) return ""
-        val dueDay = due.date(zone)
-        return when {
-            dueDay != today -> AppDateFormatUtils.formatShortDate(dueDay)
-            due.hasTime -> AppDateFormatUtils.formatTime(due.at, use24Hour)
-            else -> ""
-        }
-    }
-
-    private fun priorityColor(priority: Priority) = when (priority) {
-        Priority.LOW -> TaskColor
-        Priority.MEDIUM -> WarningColor
-        Priority.HIGH, Priority.VERY_HIGH -> ErrorColor
     }
 }

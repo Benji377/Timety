@@ -5,6 +5,7 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -96,6 +97,7 @@ jobs:
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       checks: write
@@ -142,3 +144,77 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
+
+  # The on-device suite: user journeys through the real activity, Room migrations and
+  # notifications. It runs on a Gradle Managed Device, the same task as locally, and only once
+  # the cheaper jobs pass, since it's the slowest.
+  instrumented:
+    name: Instrumented Tests
+    needs: [ detekt, lint, unit-tests ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      checks: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Hardware acceleration for the emulator.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'jetbrains'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # The runner sets ANDROID_HOME for the shell only; the cache step below reads it from env.
+      - name: Expose the SDK path
+        run: echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      # The managed device's system image, which Gradle downloads on first use, and the device
+      # it creates from it. Both depend only on the API level and image, set in app/build.gradle.kts.
+      - name: Cache managed device
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/system-images/android-34/aosp_atd
+            ~/.android/avd/gradle-managed
+          key: gmd-api34-aosp-atd-${{ runner.os }}
+
+      # ScreenshotTest generates the store screenshots and isn't a check. The runner has no GPU,
+      # so the emulator renders in software.
+      - name: Run instrumented tests
+        run: >
+          ./gradlew :app:atdApi34DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testInstrumentationRunnerArguments.notClass=io.github.benji377.timety.ScreenshotTest
+
+      - name: Publish test results
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: 'app/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml'
+          detailed_summary: true
+          include_passed: true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: instrumented-test-reports
+          path: |
+            app/build/reports/androidTests/managedDevice/
+            app/build/outputs/androidTest-results/managedDevice/

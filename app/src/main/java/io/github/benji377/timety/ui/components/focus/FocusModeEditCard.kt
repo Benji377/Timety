@@ -330,7 +330,7 @@ private fun EditorView(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(AppIcons.Add, contentDescription = null, tint = WifiOffColor)
+            Icon(AppIcons.Add, contentDescription = stringResource(R.string.focusPhasesTitleAdd), tint = WifiOffColor)
         }
     }
 

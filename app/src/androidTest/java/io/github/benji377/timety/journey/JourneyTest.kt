@@ -1,0 +1,97 @@
+package io.github.benji377.timety.journey
+
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Context
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import io.github.benji377.timety.MainActivity
+import io.github.benji377.timety.TimetyApplication
+import io.github.benji377.timety.di.AppContainer
+import io.github.benji377.timety.services.FocusTimerManager
+import io.github.benji377.timety.testutil.ScreenRobot
+import io.github.benji377.timety.testutil.dismissExactAlarmPrompt
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.rules.RuleChain
+
+/**
+ * Base of the user journeys: the real [MainActivity] on the real application container, on a
+ * device. Before and after each journey the app is wiped the way a restore of an empty backup
+ * does it (every table, every setting, every alarm), so journeys never see each other's data.
+ */
+abstract class JourneyTest : ScreenRobot {
+    override val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    protected val app get() = context.applicationContext as TimetyApplication
+    protected val container: AppContainer get() = app.container
+    protected val settings get() = container.settingsRepository
+
+    private val permission: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+    override val compose: ComposeTestRule = createEmptyComposeRule()
+
+    // The notification permission has to be in place before the activity starts, or its prompt
+    // covers the screen and swallows the first taps.
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(permission).around(compose)
+
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    /** Settings a journey runs under, applied after the wipe and before the app starts. */
+    protected open suspend fun configure() = Unit
+
+    @Before
+    fun startFresh() {
+        FocusTimerManager.stopTimer(discard = true)
+        wipe()
+        runBlocking {
+            // A new install's short forms, which the wipe alone doesn't bring back.
+            settings.applyNewInstallFormPreset()
+            // The location search must never reach a real server from a test.
+            settings.saveLocationApiEndpoint(UNREACHABLE_ENDPOINT)
+            configure()
+        }
+        launch()
+    }
+
+    @After
+    fun cleanUp() {
+        scenario?.close()
+        FocusTimerManager.stopTimer(discard = true)
+        wipe()
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+    }
+
+    /** Clears every table, setting and alarm, as a restore of an empty backup does. */
+    protected fun wipe() {
+        runBlocking { container.backupService.importFromJson(JSONObject().put("payloadType", "user_data")) }
+            .getOrThrow()
+    }
+
+    private fun launch() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.dismissExactAlarmPrompt()
+        compose.waitForIdle()
+    }
+
+    /** Closes the app and opens it again, as after swiping it away. */
+    protected fun relaunch() {
+        scenario?.close()
+        launch()
+    }
+
+    override fun pressBack() {
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    private companion object {
+        // Port 9 is "discard": nothing listens there, so a search fails at once.
+        const val UNREACHABLE_ENDPOINT = "http://127.0.0.1:9/api"
+    }
+}
