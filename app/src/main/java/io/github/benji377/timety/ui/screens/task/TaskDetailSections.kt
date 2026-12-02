@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -59,6 +58,7 @@ import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.ui.components.common.FieldLabel
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
+import io.github.benji377.timety.ui.components.common.PickerTapTarget
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.task.ReminderEntry
@@ -364,11 +364,7 @@ private fun PickerField(
     modifier: Modifier = Modifier,
     errorText: String? = null,
 ) {
-    Box(
-        modifier = modifier
-            .clickable(enabled = isEditing, role = Role.Button, onClick = onPick)
-            .semantics { contentDescription = label }
-    ) {
+    Box(modifier = modifier) {
         NeoOutlinedTextField(
             value = value,
             onValueChange = {},
@@ -395,6 +391,12 @@ private fun PickerField(
                 disabledIndicatorColor = MaterialTheme.colorScheme.error,
                 disabledLabelColor = MaterialTheme.colorScheme.error,
             ),
+        )
+        PickerTapTarget(
+            label = label,
+            enabled = isEditing,
+            onClick = onPick,
+            endInset = if (isEditing && onClear != null) PickerIconSlot else 0.dp,
         )
     }
 }
