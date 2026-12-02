@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
@@ -109,8 +111,7 @@ interface ScreenRobot {
         val clickable = compose.onAllNodes(matcher and hasClickAction())
         val target = if (clickable.fetchSemanticsNodes().isNotEmpty()) clickable.onFirst()
         else compose.onAllNodes(matcher, useUnmergedTree = true).onFirst()
-        target.performClick()
-        compose.waitForIdle()
+        clickInView(target)
     }
 
     /** Taps the last clickable node showing [text]: in a dialog, the button rather than the screen behind. */
@@ -130,6 +131,14 @@ interface ScreenRobot {
         val candidates = if (clickable.fetchSemanticsNodes().isNotEmpty()) clickable
         else compose.onAllNodes(matcher, useUnmergedTree = true)
         val target = if (last) candidates.onLast() else candidates.onFirst()
+        clickInView(target)
+    }
+
+    // A tap lands where the node is drawn, so a node only partly on screen is brought fully into
+    // view first; a node outside any scrolling list is tapped where it is.
+    private fun clickInView(target: SemanticsNodeInteraction) {
+        runCatching { target.performScrollTo() }
+        compose.waitForIdle()
         target.performClick()
         compose.waitForIdle()
     }

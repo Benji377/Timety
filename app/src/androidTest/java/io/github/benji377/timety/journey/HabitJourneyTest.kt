@@ -83,7 +83,7 @@ class HabitJourneyTest(private val askForNote: Boolean) : JourneyTest() {
         tapDesc(str(R.string.commonLabelAdd))
         typeInto(str(R.string.habitDetailLabelName), "Brush teeth")
         setSlider(2f)
-        tap(str(R.string.reminderFieldAdd))
+        tapDesc(str(R.string.reminderFieldAdd))
         tap(str(R.string.habitDetailReminderAddTime))
         pickTime(reminderTime, use24Hour = true)
         if (exists(str(R.string.commonLabelClose))) tap(str(R.string.commonLabelClose))
