@@ -103,8 +103,6 @@ object AppTheme {
     val listSectionIconSize = iconSizeXSmall
     val listTileSwipeIconSize = iconSizeLarge
 
-    val listTileTrailingSpacing = 8.dp
-
     // Nothing carries Material elevation; fill and border alone separate a surface from the page.
     val flatCardElevation: CardElevation
         @Composable get() = CardDefaults.cardElevation(defaultElevation = 0.dp)

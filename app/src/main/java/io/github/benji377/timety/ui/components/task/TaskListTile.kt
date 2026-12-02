@@ -65,7 +65,6 @@ fun TaskListTile(
     isOverdue: Boolean = false,
     enableDismissible: Boolean = true,
     showDescription: Boolean = true,
-    showDueDate: Boolean = true,
     subtasksCompleted: Int = 0,
     subtasksTotal: Int = 0,
     tags: List<TagEntity> = emptyList(),
@@ -142,7 +141,7 @@ fun TaskListTile(
                     }
                 }
                 val dueDate = task.dueDate
-                if (showDueDate && dueDate != null) {
+                if (dueDate != null) {
                     Spacer(Modifier.width(AppTheme.spaceMedium))
                     TaskDueCorner(
                         due = Due(dueDate, task.hasDueTime),
