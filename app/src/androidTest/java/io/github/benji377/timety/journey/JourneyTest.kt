@@ -3,6 +3,7 @@ package io.github.benji377.timety.journey
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -16,7 +17,6 @@ import io.github.benji377.timety.testutil.ScreenRobot
 import io.github.benji377.timety.testutil.dismissExactAlarmPrompt
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.RuleChain
@@ -35,10 +35,14 @@ abstract class JourneyTest : ScreenRobot {
     private val permission: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
     override val compose: ComposeTestRule = createEmptyComposeRule()
 
+    private var lastTap: Offset? = null
+    private val failureCapture = FailureCapture({ lastTap }, { screenText() }, ::cleanUp)
+
     // The notification permission has to be in place before the activity starts, or its prompt
-    // covers the screen and swallows the first taps.
+    // covers the screen and swallows the first taps. A failure is captured inside the compose
+    // rule, while the screen is still there.
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(permission).around(compose)
+    val rules: RuleChain = RuleChain.outerRule(permission).around(compose).around(failureCapture)
 
     private var scenario: ActivityScenario<MainActivity>? = null
 
@@ -59,8 +63,8 @@ abstract class JourneyTest : ScreenRobot {
         launch()
     }
 
-    @After
-    fun cleanUp() {
+    // Run by failureCapture after each journey, pass or fail.
+    private fun cleanUp() {
         scenario?.close()
         FocusTimerManager.stopTimer(discard = true)
         wipe()
@@ -83,6 +87,10 @@ abstract class JourneyTest : ScreenRobot {
     protected fun relaunch() {
         scenario?.close()
         launch()
+    }
+
+    override fun onTap(at: Offset) {
+        lastTap = at
     }
 
     override fun pressBack() {

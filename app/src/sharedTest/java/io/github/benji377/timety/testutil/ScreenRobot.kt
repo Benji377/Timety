@@ -1,6 +1,7 @@
 package io.github.benji377.timety.testutil
 
 import android.content.Context
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -39,13 +40,16 @@ interface ScreenRobot {
     /** Back as the system back button does it, for navigation; [dismiss] closes dialogs. */
     fun pressBack()
 
+    /** Told where on the screen each tap lands, so a failure can show it; ignored by default. */
+    fun onTap(at: Offset) = Unit
+
     fun str(resId: Int, vararg args: Any): String = context.getString(resId, *args)
 
     fun openTab(item: BottomNavItem) {
         // The bar's items are selectable tabs; a settings row or screen title with the same words isn't.
         val label = str(item.titleRes)
         try {
-            compose.onAllNodes(hasText(label) and isSelectable()).onFirst().performClick()
+            clickInView(compose.onAllNodes(hasText(label) and isSelectable()).onFirst())
         } catch (e: AssertionError) {
             val matches = compose.onAllNodes(hasText(label) and isSelectable())
                 .fetchSemanticsNodes().map { "${it.boundsInRoot} ${it.config}" }
@@ -118,8 +122,7 @@ interface ScreenRobot {
     fun tapLast(text: String) {
         val matcher = hasText(text) and hasClickAction()
         awaitMatch(matcher)
-        compose.onAllNodes(matcher).onLast().performClick()
-        compose.waitForIdle()
+        clickInView(compose.onAllNodes(matcher).onLast())
     }
 
     /** Taps the node labelled [description] for accessibility; with [last], the last of several. */
@@ -139,6 +142,8 @@ interface ScreenRobot {
     private fun clickInView(target: SemanticsNodeInteraction) {
         runCatching { target.performScrollTo() }
         compose.waitForIdle()
+        val node = target.fetchSemanticsNode()
+        onTap(node.positionOnScreen + Offset(node.size.width / 2f, node.size.height / 2f))
         target.performClick()
         compose.waitForIdle()
     }
@@ -173,8 +178,7 @@ interface ScreenRobot {
             it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label == label
         }
         awaitMatch(matcher)
-        compose.onAllNodes(matcher).onFirst().performClick()
-        compose.waitForIdle()
+        clickInView(compose.onAllNodes(matcher).onFirst())
     }
 
     /** Ticks the checkbox of the task tile titled [title]. */
@@ -182,8 +186,7 @@ interface ScreenRobot {
         val matcher = hasContentDescription(title) and isToggleable()
         scrollTo(matcher)
         awaitMatch(matcher)
-        compose.onAllNodes(matcher).onFirst().performClick()
-        compose.waitForIdle()
+        clickInView(compose.onAllNodes(matcher).onFirst())
     }
 
     /** Scrolls every list on screen through each of its items, so all of them get composed. */
