@@ -40,6 +40,7 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.NeoListTile
+import io.github.benji377.timety.ui.components.common.NoteText
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.focus.EditSessionDialog
 import io.github.benji377.timety.ui.components.focus.localizedFocusModeName
@@ -374,6 +375,7 @@ internal fun FocusSessionsAccordion(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
+                            NoteText(session.note, modifier = Modifier.padding(top = 4.dp))
                         }
                         Text(
                             text = stringResource(R.string.focusMinutes, focusMins),

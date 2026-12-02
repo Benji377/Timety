@@ -176,6 +176,7 @@ fun FocusHistoryScreen(
                     session.displayName(tags),
                     tags.joinToString(" ") { it.name },
                     modeNames[session.modeId],
+                    session.note,
                 ).joinToString(" ")
             }
             HistoryContent(

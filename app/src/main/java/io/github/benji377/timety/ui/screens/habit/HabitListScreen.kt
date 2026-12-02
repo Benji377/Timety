@@ -41,6 +41,7 @@ import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagFilterRow
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
+import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitListTile
 import io.github.benji377.timety.ui.components.habit.StackSettingsDialog
@@ -115,6 +116,7 @@ fun HabitListScreen(
         }
     }
 
+    HabitCheckInNoteHost(viewModel)
     Scaffold(
         topBar = {
             NeoTopBar(

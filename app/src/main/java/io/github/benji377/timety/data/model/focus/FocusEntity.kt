@@ -104,7 +104,8 @@ data class FocusSessionEntity(
     val isCompleted: Boolean = false,
     val targetType: FocusTargetType = FocusTargetType.TAG,
     val targetId: String? = null,
-    val targetLabel: String? = null
+    val targetLabel: String? = null,
+    val note: String = "",
 )
 
 /** A logged interruption during a focus session. */

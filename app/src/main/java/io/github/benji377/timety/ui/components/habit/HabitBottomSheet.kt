@@ -47,6 +47,7 @@ import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
+import io.github.benji377.timety.ui.components.common.NoteText
 import io.github.benji377.timety.ui.components.common.rememberFullHeightSheetState
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
@@ -63,7 +64,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** [HabitBottomSheet] wired to [viewModel]'s backfill and delete actions. */
+/** [HabitBottomSheet] wired to [viewModel]'s backfill, delete and note actions. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitHistorySheet(
@@ -78,13 +79,14 @@ fun HabitHistorySheet(
         onDateSelected = { viewModel.markCompletionOnDate(habitId, it) },
         onDateDeselected = { viewModel.unmarkCompletionOnDate(habitId, it) },
         onDeleteCompletion = { viewModel.deleteCompletion(it) },
+        onSaveNote = { completion, note -> viewModel.setCompletionNote(completion, note) },
     )
 }
 
 /**
  * Bottom sheet showing a habit's completion history: stat summary, a month calendar, and a
  * chronological timeline. Tapping a past date adds a check-in, or removes the latest once the
- * day reached its target; the timeline deletes single check-ins.
+ * day reached its target; the timeline deletes single check-ins and adds or edits their notes.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +96,7 @@ fun HabitBottomSheet(
     onDateSelected: (Instant) -> Unit,
     onDateDeselected: (LocalDate) -> Unit,
     onDeleteCompletion: (HabitCompletionEntity) -> Unit,
+    onSaveNote: (HabitCompletionEntity, String) -> Unit,
     sheetState: SheetState = rememberFullHeightSheetState(),
 ) {
     ModalBottomSheet(
@@ -107,6 +110,7 @@ fun HabitBottomSheet(
                 onDateSelected = onDateSelected,
                 onDateDeselected = onDateDeselected,
                 onDeleteCompletion = onDeleteCompletion,
+                onSaveNote = onSaveNote,
             )
         }
     }
@@ -119,6 +123,7 @@ private fun UnifiedCalendarSheetContent(
     onDateSelected: (Instant) -> Unit,
     onDateDeselected: (LocalDate) -> Unit,
     onDeleteCompletion: (HabitCompletionEntity) -> Unit,
+    onSaveNote: (HabitCompletionEntity, String) -> Unit,
 ) {
     val today = remember { LocalDate.now() }
     var displayedMonth by remember { mutableStateOf(YearMonth.from(today)) }
@@ -141,6 +146,7 @@ private fun UnifiedCalendarSheetContent(
 
     var dateForRemoval by remember { mutableStateOf<LocalDate?>(null) }
     var dateForAdd by remember { mutableStateOf<LocalDate?>(null) }
+    var noteTarget by remember { mutableStateOf<HabitCompletionEntity?>(null) }
 
     Column(
         modifier = Modifier
@@ -349,6 +355,7 @@ private fun UnifiedCalendarSheetContent(
                         completion = completion,
                         isLast = isLast,
                         onDelete = { onDeleteCompletion(completion) },
+                        onEditNote = { noteTarget = completion },
                     )
                 }
             }
@@ -373,6 +380,22 @@ private fun UnifiedCalendarSheetContent(
                 dateForRemoval = null
             },
             onDismiss = { dateForRemoval = null },
+        )
+    }
+
+    noteTarget?.let { completion ->
+        CheckInNoteDialog(
+            title = stringResource(
+                if (completion.note.isBlank()) R.string.habitHistoryAddNote else R.string.habitHistoryEditNote,
+            ),
+            hint = stringResource(R.string.habitCheckInNoteHint),
+            dismissLabel = stringResource(R.string.commonLabelCancel),
+            initialNote = completion.note,
+            onSave = { note ->
+                onSaveNote(completion, note)
+                noteTarget = null
+            },
+            onDismiss = { noteTarget = null },
         )
     }
 
@@ -421,6 +444,7 @@ private fun TimelineItem(
     completion: HabitCompletionEntity,
     isLast: Boolean,
     onDelete: () -> Unit,
+    onEditNote: () -> Unit,
 ) {
     val dfs = LocalDateFormatSettings.current
     val dateLabel = AppDateFormatUtils.formatDate(
@@ -478,6 +502,17 @@ private fun TimelineItem(
                     text = stringResource(R.string.habitHistoryCompletedAt, timeLabel),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
+                )
+                NoteText(completion.note, modifier = Modifier.padding(top = AppTheme.spaceXSmall))
+            }
+            IconButton(onClick = onEditNote) {
+                Icon(
+                    imageVector = AppIcons.EditNote,
+                    contentDescription = stringResource(
+                        if (completion.note.isBlank()) R.string.habitHistoryAddNote else R.string.habitHistoryEditNote,
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(AppTheme.iconSizeMedium),
                 )
             }
             IconButton(onClick = onDelete) {

@@ -71,8 +71,8 @@ fun rememberTaskCompletionToggle(
                 pendingTask = null
                 offerUndo(task)
             },
-            onSave = { mode, start, end, _ ->
-                focusViewModel.logSessionForTask(mode, start, end, task.id, task.title)
+            onSave = { mode, start, end, _, note ->
+                focusViewModel.logSessionForTask(mode, start, end, task.id, task.title, note)
                 pendingTask = null
                 scope.launch { snackbarHostState.showSnackbar(loggedMessage) }
             },

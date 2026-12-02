@@ -133,6 +133,9 @@ object AppIcons {
     val EditFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_edit_filled)
 
+    val EditNote: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_edit_note)
+
     val EmojiFoodBeverageFilled: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_emoji_food_beverage_filled)
 

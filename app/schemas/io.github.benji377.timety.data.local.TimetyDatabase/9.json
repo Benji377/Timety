@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "8786d8b5cdd464f12581f767cdfc0c2f",
+    "identityHash": "cb8fba800456970d764ea077b9525f72",
     "entities": [
       {
         "tableName": "tasks",
@@ -542,7 +542,7 @@
       },
       {
         "tableName": "focus_sessions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `modeId` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER, `totalSecondsFocused` INTEGER NOT NULL, `isCompleted` INTEGER NOT NULL, `targetType` TEXT NOT NULL, `targetId` TEXT, `targetLabel` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`modeId`) REFERENCES `focus_modes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `modeId` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER, `totalSecondsFocused` INTEGER NOT NULL, `isCompleted` INTEGER NOT NULL, `targetType` TEXT NOT NULL, `targetId` TEXT, `targetLabel` TEXT, `note` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`modeId`) REFERENCES `focus_modes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "id",
@@ -594,6 +594,12 @@
             "fieldPath": "targetLabel",
             "columnName": "targetLabel",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -789,7 +795,7 @@
       },
       {
         "tableName": "habit_completions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `habitId` TEXT NOT NULL, `completionDate` INTEGER NOT NULL, FOREIGN KEY(`habitId`) REFERENCES `habits`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `habitId` TEXT NOT NULL, `completionDate` INTEGER NOT NULL, `note` TEXT NOT NULL, FOREIGN KEY(`habitId`) REFERENCES `habits`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -807,6 +813,12 @@
             "fieldPath": "completionDate",
             "columnName": "completionDate",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -1467,7 +1479,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8786d8b5cdd464f12581f767cdfc0c2f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cb8fba800456970d764ea077b9525f72')"
     ]
   }
 }

@@ -81,6 +81,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val DATE_FORMAT = stringPreferencesKey("dateFormat")
         val AUTO_COMPLETE_FOCUS = booleanPreferencesKey("autoCompleteFocus")
         val ASK_FOCUS_ON_TASK_COMPLETE = booleanPreferencesKey("askFocusOnTaskComplete")
+        val ASK_HABIT_CHECK_IN_NOTE = booleanPreferencesKey("askHabitCheckInNote")
         val SHOW_HOME_GREETING = booleanPreferencesKey("showHomeGreeting")
         val DAILY_GOAL_MINS = intPreferencesKey("dailyGoalMins")
         val DAILY_GOAL_WEEKDAYS = stringPreferencesKey("dailyGoalWeekdays")
@@ -123,7 +124,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val RESTORABLE_BOOLEAN_KEYS = listOf(
             USE_24_HOUR_FORMAT, AUTO_COMPLETE_FOCUS, ASK_FOCUS_ON_TASK_COMPLETE, SHOW_HOME_GREETING,
             KEEP_SCREEN_ON_DURING_FOCUS, AUTO_DND_ENABLED, AUTO_DND_LIFT_DURING_BREAKS,
-            BLOCK_SCREEN_CAPTURE, MOOD_CHECK_INS,
+            BLOCK_SCREEN_CAPTURE, MOOD_CHECK_INS, ASK_HABIT_CHECK_IN_NOTE,
         )
         private val RESTORABLE_INT_KEYS = listOf(
             DAILY_GOAL_MINS, MAX_STOPWATCH_MINS, MAX_NODE_MINS, UPCOMING_TASKS_HORIZON,
@@ -144,6 +145,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.data.map { it[AUTO_COMPLETE_FOCUS] ?: false }
     val askFocusOnTaskCompleteFlow: Flow<Boolean> =
         dataStore.data.map { it[ASK_FOCUS_ON_TASK_COMPLETE] ?: true }
+    val askHabitCheckInNoteFlow: Flow<Boolean> =
+        dataStore.data.map { it[ASK_HABIT_CHECK_IN_NOTE] ?: false }
     val moodCheckInsFlow: Flow<Boolean> = dataStore.data.map { it[MOOD_CHECK_INS] ?: true }
     val moodFrequencyFlow: Flow<MoodFrequency> =
         dataStore.data.map { MoodFrequency.fromStorage(it[MOOD_FREQUENCY]) }
@@ -263,6 +266,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun saveAskFocusOnTaskComplete(ask: Boolean) {
         dataStore.edit { it[ASK_FOCUS_ON_TASK_COMPLETE] = ask }
+    }
+
+    suspend fun saveAskHabitCheckInNote(ask: Boolean) {
+        dataStore.edit { it[ASK_HABIT_CHECK_IN_NOTE] = ask }
     }
 
     suspend fun saveShowHomeGreeting(show: Boolean) {

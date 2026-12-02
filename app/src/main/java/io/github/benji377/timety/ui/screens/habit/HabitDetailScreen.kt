@@ -63,6 +63,7 @@ import io.github.benji377.timety.ui.components.common.TagPicker
 import io.github.benji377.timety.ui.components.common.TextInputDialog
 import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
+import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitTodayCard
 import io.github.benji377.timety.ui.components.task.ReminderEntry
@@ -276,6 +277,7 @@ fun HabitDetailScreen(
         onNavigateBack()
     }
 
+    HabitCheckInNoteHost(habitViewModel)
     Scaffold(
         topBar = {
             NeoTopBar(

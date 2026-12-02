@@ -73,7 +73,7 @@ private const val MAX_SESSION_MINUTES = 24 * 60
 /**
  * Dialog for logging or editing a focus session: pick a mode, a tag or item target, a start date
  * and time,
- * and a duration, then call [onSave] with the end derived as start + duration. The duration is capped
+ * a duration and an optional note, then call [onSave] with the end derived as start + duration. The duration is capped
  * at 24 hours, which is why there is no end-time field - an editable end let a mistyped date log a
  * multi-day session that broke the statistics page. A session may still span midnight (e.g. 10pm
  * to 2am); it just cannot run longer than a day.
@@ -93,12 +93,14 @@ fun SessionEditorDialog(
         startTime: Instant,
         endTime: Instant,
         target: FocusTargetSelection?,
+        note: String,
     ) -> Unit,
     icon: ImageVector = AppIcons.History,
     initialModeId: String? = null,
     initialTarget: FocusTargetSelection? = null,
     initialStartTime: Instant? = null,
     initialEndTime: Instant? = null,
+    initialNote: String = "",
     fixedTargetLabel: String? = null,
     onDelete: (() -> Unit)? = null,
     dismissLabel: String = stringResource(R.string.commonLabelCancel),
@@ -108,6 +110,7 @@ fun SessionEditorDialog(
     var selectedModeId by remember(initialModeId) { mutableStateOf(initialModeId) }
     val selectedMode = modes.firstOrNull { it.id == selectedModeId } ?: modes.firstOrNull()
     var selectedTarget by remember { mutableStateOf(initialTarget) }
+    var note by remember { mutableStateOf(initialNote) }
     // Proposed times are truncated to the minute: the pickers only offer whole minutes, so a
     // proposal carrying seconds would make an untouched field and an edited one disagree by up
     // to a minute in the logged duration.
@@ -224,6 +227,18 @@ fun SessionEditorDialog(
                         fontSize = AppTheme.fsLabel,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+
+                    Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
+                    NeoOutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text(stringResource(R.string.checkInNoteLabel)) },
+                        placeholder = { Text(stringResource(R.string.focusSessionNoteHint)) },
+                        leadingIcon = { Icon(AppIcons.Notes, null) },
+                        minLines = 2,
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             },
             dismissButton = {
@@ -239,7 +254,13 @@ fun SessionEditorDialog(
             confirmButton = {
                 NeoButton(onClick = {
                     val mode = selectedMode ?: return@NeoButton
-                    onSave(mode, startDateTime, initialEndTime?.takeIf { timesUntouched } ?: endDateTime, selectedTarget)
+                    onSave(
+                        mode,
+                        startDateTime,
+                        initialEndTime?.takeIf { timesUntouched } ?: endDateTime,
+                        selectedTarget,
+                        note,
+                    )
                 }) { Text(stringResource(R.string.commonLabelSave)) }
             },
         )
@@ -323,14 +344,15 @@ fun EditSessionDialog(
         // A session left open-ended has no end to prefill; the editor then proposes a duration
         // running up to now - exactly the correction the user opened it for.
         initialEndTime = session.endTime,
+        initialNote = session.note,
         onDelete = {
             focusViewModel.deleteSession(session)
             onDismiss()
             scope.launch { snackbarHostState.showSnackbar(deletedMessage) }
         },
         onDismiss = onDismiss,
-        onSave = { mode, start, end, target ->
-            focusViewModel.updateSession(session, mode, start, end, target)
+        onSave = { mode, start, end, target, note ->
+            focusViewModel.updateSession(session, mode, start, end, target, note)
             onDismiss()
             scope.launch { snackbarHostState.showSnackbar(updatedMessage) }
         },
