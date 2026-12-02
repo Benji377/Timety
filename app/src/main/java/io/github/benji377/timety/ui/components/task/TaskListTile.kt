@@ -42,7 +42,6 @@ import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
-import io.github.benji377.timety.ui.utils.showsPriorityEffort
 import io.github.benji377.timety.util.task.Due
 import java.time.LocalDate
 import java.time.ZoneId
