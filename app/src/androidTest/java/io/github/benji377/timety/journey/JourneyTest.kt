@@ -94,7 +94,7 @@ abstract class JourneyTest : ScreenRobot {
 
     private fun shell(command: String) {
         InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-            .use { output -> FileInputStream(output.fileDescriptor).use { it.readBytes() } }
+            .use { output -> FileInputStream(output.fileDescriptor).use { val _ = it.readBytes() } }
     }
 
     private fun launch() {

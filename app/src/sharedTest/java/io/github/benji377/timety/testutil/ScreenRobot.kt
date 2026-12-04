@@ -142,7 +142,7 @@ interface ScreenRobot {
     // A tap lands where the node is drawn, so a node only partly on screen is brought fully into
     // view first; a node outside any scrolling list is tapped where it is.
     private fun clickInView(target: SemanticsNodeInteraction) {
-        runCatching { target.performScrollTo() }
+        val _ = runCatching { target.performScrollTo() }
         compose.waitForIdle()
         val node = target.fetchSemanticsNode()
         onTap(node.positionOnScreen + Offset(node.size.width / 2f, node.size.height / 2f))

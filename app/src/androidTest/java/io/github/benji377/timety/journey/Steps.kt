@@ -40,7 +40,7 @@ private fun ScreenRobot.shownMonth(): YearMonth {
 /** Moves the slider on screen to [value]. */
 fun ScreenRobot.setSlider(value: Float) {
     compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).onFirst()
-        .performSemanticsAction(SemanticsActions.SetProgress) { it(value) }
+        .performSemanticsAction(SemanticsActions.SetProgress) { check(it(value)) { "The slider refused $value" } }
     compose.waitForIdle()
 }
 

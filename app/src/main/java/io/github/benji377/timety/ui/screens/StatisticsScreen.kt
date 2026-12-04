@@ -385,7 +385,9 @@ private fun MoodSparkline(values: List<Int?>) {
             )
             return@Canvas
         }
-        rated.zipWithNext { (fromIndex, from), (toIndex, to) ->
+        for ((start, end) in rated.zipWithNext()) {
+            val (fromIndex, from) = start
+            val (toIndex, to) = end
             if (toIndex - fromIndex == 1) {
                 drawLine(brush, from, to, strokeWidth = stroke, cap = StrokeCap.Round)
             } else {
@@ -412,7 +414,7 @@ private fun Sparkline(values: List<Int>, color: Color) {
                 size.height - stroke - value / max * (size.height - 2 * stroke),
             )
         }
-        points.zipWithNext { from, to ->
+        for ((from, to) in points.zipWithNext()) {
             drawLine(color, from, to, strokeWidth = stroke, cap = StrokeCap.Round)
         }
     }
