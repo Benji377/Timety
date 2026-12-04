@@ -198,19 +198,8 @@ jobs:
           validate-wrappers: true
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      # The runner sets ANDROID_HOME for the shell only; the cache step below reads it from env.
-      - name: Expose the SDK path
-        run: echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-
-      # The managed device's system image, which Gradle downloads on first use. It depends only on
-      # the API level and image, set in app/build.gradle.kts. The device Gradle creates from it
-      # (~/.android/avd/gradle-managed) must not be cached: restoring it broke atdApi34Setup.
-      - name: Cache system image
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.ANDROID_HOME }}/system-images/android-34/aosp_atd
-          key: gmd-image-api34-aosp-atd-${{ runner.os }}
-
+      # The system image is not cached: Gradle downloads it on every run (about a minute). With a
+      # restored image, :app:atdApi34Setup fails with "Cannot query the value of this property".
       # ScreenshotTest generates the store screenshots and isn't a check. The runner has no GPU,
       # so the emulator renders in software.
       - name: Run instrumented tests
