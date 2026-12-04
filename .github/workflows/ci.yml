@@ -125,8 +125,27 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
 
+      # A healthy run takes about 5 minutes. A run that hangs gets the stack of every thread in
+      # the test processes printed after 12, to show what is stuck, and then fails.
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: |
+          ./gradlew testDebugUnitTest &
+          gradle=$!
+          (
+            sleep 720
+            echo "::error::Unit tests still running after 12 minutes; thread dumps follow"
+            for pid in $(jps -l | awk '/GradleWorkerMain/ { print $1 }'); do
+              echo "::group::Threads of test process $pid"
+              jcmd "$pid" Thread.print
+              echo "::endgroup::"
+            done
+            kill "$gradle"
+          ) &
+          watchdog=$!
+          status=0
+          wait "$gradle" || status=$?
+          kill "$watchdog" 2>/dev/null || true
+          exit "$status"
 
       - name: Publish test results
         if: always()
