@@ -120,7 +120,7 @@ class FocusTimerManagerTest {
     fun stopResetsStateAndEmitsElapsedFocusSeconds() = runBlocking {
         FocusTimerManager.setMode("Focus", 300, isRestPhase = false)
         FocusTimerManager.startTimer()
-        Thread.sleep(2200)
+        withTimeout(5000) { FocusTimerManager.timerState.first { it.secondsRemaining < 300 } }
 
         val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
         FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
@@ -153,7 +153,7 @@ class FocusTimerManagerTest {
     fun stopwatchCountsUpAndReportsElapsedOnStop() = runBlocking {
         FocusTimerManager.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true)
         FocusTimerManager.startTimer()
-        Thread.sleep(2200)
+        withTimeout(5000) { FocusTimerManager.timerState.first { it.elapsedSeconds >= 1 } }
 
         val running = FocusTimerManager.timerState.value
         assertTrue(running.isRunning)
@@ -212,7 +212,8 @@ class FocusTimerManagerTest {
         // reset to its default) must not change the phase or the time it banks.
         FocusTimerManager.setMode("Flexible", 600, isRestPhase = false)
         FocusTimerManager.startTimer()
-        Thread.sleep(1200)
+        // At least one tick, however busy the machine is.
+        withTimeout(5000) { FocusTimerManager.timerState.first { it.secondsRemaining < 600 } }
         FocusTimerManager.pauseTimer()
         val paused = FocusTimerManager.timerState.value
 

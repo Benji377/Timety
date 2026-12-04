@@ -14,6 +14,7 @@ import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.repository.SettingsRepository
+import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -143,8 +144,6 @@ class MoodPromptNotificationTest {
 
     private fun shown(): StatusBarNotification? =
         manager.activeNotifications.find { it.id == NotificationService.MOOD_PROMPT_ID }
-
-    private fun awaitTrue(condition: () -> Boolean): Boolean = await { true.takeIf { condition() } } == true
 
     private fun <T : Any> await(block: () -> T?): T? {
         repeat(50) {

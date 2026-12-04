@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.tag.TagEntity
@@ -87,6 +88,9 @@ fun HabitListScreen(
     val isDoneExpanded by settingsViewModel.accordionExpanded(AccordionKey.HABITS_DONE)
         .collectAsState()
     var historySheetFor by remember { mutableStateOf<HabitWithCompletions?>(null) }
+    // Remembered once for the screen: a habit that finishes its day moves to the Done section, and
+    // a per-row scope would leave with the row and take the Undo snackbar along.
+    val checkIn = rememberHabitCheckIn(viewModel, settingsViewModel)
     var searchQuery by remember { mutableStateOf("") }
     var reorderMode by remember { mutableStateOf(false) }
     val unorderedStacks by viewModel.unorderedStacks.collectAsState()
@@ -274,7 +278,7 @@ fun HabitListScreen(
                                     lock = lock,
                                     isReorderMode = isReorderMode,
                                     viewModel = viewModel,
-                                    settingsViewModel = settingsViewModel,
+                                    onCheckIn = checkIn,
                                     use24HourFormat = use24HourFormat,
                                     tags = habitTags[habit.habit.id].orEmpty(),
                                     onNavigateToHabitDetail = onNavigateToHabitDetail,
@@ -347,7 +351,7 @@ private fun HabitTileWrapper(
     lock: StackLock,
     isReorderMode: Boolean,
     viewModel: HabitViewModel,
-    settingsViewModel: SettingsViewModel,
+    onCheckIn: (HabitEntity) -> Unit,
     use24HourFormat: Boolean,
     tags: List<TagEntity>,
     onNavigateToHabitDetail: (String?) -> Unit,
@@ -374,7 +378,6 @@ private fun HabitTileWrapper(
         completionsThisPeriod.toFloat() / (habit.targetCount ?: 1).toFloat()
     } else null
 
-    val checkIn = rememberHabitCheckIn(viewModel, settingsViewModel)
     HabitListTile(
         habit = habit,
         isCompleted = isDone,
@@ -385,7 +388,7 @@ private fun HabitTileWrapper(
         subtitleText = subtitleText,
         tags = tags,
         progressValue = progressValue,
-        onToggleCompleted = { checkIn(habit) },
+        onToggleCompleted = { onCheckIn(habit) },
         onMarkPastCompletion = onOpenHistory,
         onTap = { onNavigateToHabitDetail(habit.id) },
         onDelete = { viewModel.deleteHabit(habit) },

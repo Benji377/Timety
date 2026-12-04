@@ -6,6 +6,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
+/** Kept while phones updating from 3.2 or older can still have the profile picture on disk. */
 class LegacyAvatarTest {
     @get:Rule
     val folder = TemporaryFolder()

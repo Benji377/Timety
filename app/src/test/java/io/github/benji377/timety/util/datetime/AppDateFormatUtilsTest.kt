@@ -2,7 +2,9 @@ package io.github.benji377.timety.util.datetime
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import io.github.benji377.timety.util.task.Due
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 
 class AppDateFormatUtilsTest {
@@ -41,6 +43,27 @@ class AppDateFormatUtilsTest {
         val date = LocalDate.of(2026, 7, 5)
         assertEquals("05/07/2026", AppDateFormatUtils.formatDate(date, "dd/MM/yyyy", Locale.US))
         assertEquals("2026-07-05", AppDateFormatUtils.formatDate(date, "yyyy-MM-dd", Locale.US))
+    }
+
+    @Test
+    fun timesFollowThe12Or24HourSetting() {
+        val instant = LocalDate.of(2026, 7, 5).atTime(15, 4, 9).atZone(ZoneOffset.UTC).toInstant()
+        assertEquals("15:04:09", AppDateFormatUtils.formatTimeWithSeconds(instant, true, ZoneOffset.UTC, Locale.US))
+        assertEquals("3:04:09 PM", AppDateFormatUtils.formatTimeWithSeconds(instant, false, ZoneOffset.UTC, Locale.US))
+        assertEquals("3:04 PM", AppDateFormatUtils.formatTime(instant, false, ZoneOffset.UTC, Locale.US))
+        assertEquals("07:30", AppDateFormatUtils.formatTimeOfDay("07:30", use24Hour = true, locale = Locale.US))
+        assertEquals("7:30 AM", AppDateFormatUtils.formatTimeOfDay("07:30", use24Hour = false, locale = Locale.US))
+    }
+
+    @Test
+    fun dueDates_showTheirTimeOnlyWhenTheyHaveOne() {
+        val day = LocalDate.of(2026, 7, 5)
+        val timed = Due(day.atTime(9, 15).atZone(ZoneOffset.UTC).toInstant(), hasTime = true)
+        val allDay = Due(day.atStartOfDay(ZoneOffset.UTC).toInstant(), hasTime = false)
+
+        assertEquals("05.07.2026 09:15", AppDateFormatUtils.formatDue(timed, "dd.MM.yyyy", true, ZoneOffset.UTC, Locale.US))
+        assertEquals("05.07.2026", AppDateFormatUtils.formatDue(allDay, "dd.MM.yyyy", true, ZoneOffset.UTC, Locale.US))
+        assertEquals("7/5/26 9:15 AM", AppDateFormatUtils.formatDateTime(timed.at, "System", false, ZoneOffset.UTC, Locale.US))
     }
 
     @Test

@@ -5,6 +5,7 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -96,6 +97,7 @@ jobs:
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       checks: write
@@ -123,8 +125,27 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
 
+      # A healthy run takes about 5 minutes. A run that hangs gets the stack of every thread in
+      # the test processes printed after 12, to show what is stuck, and then fails.
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: |
+          ./gradlew testDebugUnitTest &
+          gradle=$!
+          (
+            sleep 720
+            echo "::error::Unit tests still running after 12 minutes; thread dumps follow"
+            for pid in $(jps -l | awk '/GradleWorkerMain/ { print $1 }'); do
+              echo "::group::Threads of test process $pid"
+              jcmd "$pid" Thread.print
+              echo "::endgroup::"
+            done
+            kill "$gradle"
+          ) &
+          watchdog=$!
+          status=0
+          wait "$gradle" || status=$?
+          kill "$watchdog" 2>/dev/null || true
+          exit "$status"
 
       - name: Publish test results
         if: always()
@@ -142,3 +163,65 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
+
+  # The on-device suite: user journeys through the real activity, Room migrations and
+  # notifications. It runs on a Gradle Managed Device, the same task as locally. It's the slowest
+  # job, so it starts alongside the others instead of waiting for them.
+  instrumented:
+    name: Instrumented Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      checks: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Hardware acceleration for the emulator.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'jetbrains'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # The system image is not cached: Gradle downloads it on every run (about a minute). With a
+      # restored image, :app:atdApi34Setup fails with "Cannot query the value of this property".
+      # ScreenshotTest generates the store screenshots and isn't a check. The runner has no GPU,
+      # so the emulator renders in software.
+      - name: Run instrumented tests
+        run: >
+          ./gradlew :app:atdApi34DebugAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testInstrumentationRunnerArguments.notClass=io.github.benji377.timety.ScreenshotTest
+
+      - name: Publish test results
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: 'app/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml'
+          detailed_summary: true
+          include_passed: true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: instrumented-test-reports
+          path: |
+            app/build/reports/androidTests/managedDevice/
+            app/build/outputs/androidTest-results/managedDevice/
+            app/build/outputs/managed_device_android_test_additional_output/

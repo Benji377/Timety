@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.UUID
 
@@ -54,6 +56,11 @@ class TestAppContainer(context: Context) : AppContainer {
         scope = dataStoreScope,
         produceFile = { dataStoreFile },
     )
+
+    init {
+        // Its first read, too, must not land on the main looper; see loadSettingsStore.
+        runBlocking { testDataStore.data.first() }
+    }
 
     override val taskRepository = TaskRepository(database.taskDao())
     override val recurringTaskRepository = RecurringTaskRepository(database.recurringTaskDao())

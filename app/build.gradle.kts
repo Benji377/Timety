@@ -85,13 +85,35 @@ android {
     buildFeatures {
         compose = true
     }
+    // Screen helpers used by both the JVM sweep and the device journeys.
+    sourceSets {
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/java")
+    }
     testOptions {
+        // Journeys tap through real screens; transitions only slow them down and make them flaky.
+        animationsDisabled = true
+        managedDevices {
+            // The emulator for the instrumented suite, locally and in CI: an ATD image boots fast
+            // and runs headless. Run with ./gradlew atdApi34DebugAndroidTest; it leaves your own
+            // emulators and their data alone.
+            localDevices {
+                create("atdApi34") {
+                    device = "Pixel 6"
+                    apiLevel = 34
+                    systemImageSource = "aosp-atd"
+                    testedAbi = "x86_64"
+                }
+            }
+        }
         unitTests {
             // Robolectric reads the merged resources and manifest.
             isIncludeAndroidResources = true
             all {
                 // Robolectric's FileDescriptor shim reaches into JDK internals.
                 it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+                // Each Robolectric test class boots a whole app; spread the classes over half the cores.
+                it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
                 // Robolectric loads app classes through its own class loader; JaCoCo has to see them.
                 it.extensions.configure<JacocoTaskExtension> {
                     isIncludeNoLocationClasses = true
@@ -211,9 +233,11 @@ dependencies {
     testImplementation(libs.androidx.junit)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.espresso.intents)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.tooling)

@@ -3,10 +3,13 @@ package io.github.benji377.timety.services
 import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import io.github.benji377.timety.testutil.allAlarms
+import io.github.benji377.timety.testutil.intent
 import io.github.benji377.timety.testutil.loadSettingsStore
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -81,6 +84,57 @@ class FocusTimerServiceTest {
 
         assertTrue(isStoppedBySelf())
     }
+
+    @Test
+    fun aCountdown_armsItsPhaseEndChime_andPausingCancelsIt() {
+        FocusTimerManager.setMode("Focus", totalPhaseSeconds = 25 * 60, isRestPhase = false)
+        controller.create()
+        startCommand(Intent().setAction(FocusTimerService.ACTION_START), 1)
+        idleMainLooperUntil { chimeAlarm() != null }
+
+        val chime = chimeAlarm()
+        assertNotNull("the phase end rings", chime)
+        val inMs = chime!!.triggerAtMs - System.currentTimeMillis()
+        assertTrue("about 25 minutes ahead: $inMs", inMs in (24 * 60_000L)..(25 * 60_000L + 1_000))
+        assertNotNull(shadowOf(controller.get()).lastForegroundNotification)
+
+        startCommand(Intent().setAction(FocusTimerService.ACTION_PAUSE), 2)
+        idleMainLooperFor(SETTLE_MS)
+        assertTrue(FocusTimerManager.timerState.value.isPaused)
+        assertNull("a paused phase doesn't ring", chimeAlarm())
+    }
+
+    @Test
+    fun swipingTheAppAway_endsTheSession_withoutLoggingIt() {
+        FocusTimerManager.setMode("Focus", totalPhaseSeconds = 60, isRestPhase = false)
+        controller.create()
+        startCommand(Intent().setAction(FocusTimerService.ACTION_START), 1)
+        idleMainLooperFor(SETTLE_MS)
+
+        controller.get().onTaskRemoved(null)
+        idleMainLooperUntil { isStoppedBySelf() }
+
+        assertFalse(FocusTimerManager.timerState.value.isSessionActive)
+        assertNull(chimeAlarm())
+        assertTrue(isStoppedBySelf())
+    }
+
+    @Test
+    fun aStopFromTheNotification_endsTheSession() {
+        FocusTimerManager.setMode("Focus", totalPhaseSeconds = 60, isRestPhase = false)
+        controller.create()
+        startCommand(Intent().setAction(FocusTimerService.ACTION_START), 1)
+        idleMainLooperFor(SETTLE_MS)
+
+        startCommand(Intent().setAction(FocusTimerService.ACTION_STOP), 2)
+        idleMainLooperUntil { isStoppedBySelf() }
+
+        assertFalse(FocusTimerManager.timerState.value.isSessionActive)
+        assertTrue(isStoppedBySelf())
+    }
+
+    private fun chimeAlarm() = ApplicationProvider.getApplicationContext<android.content.Context>().allAlarms()
+        .firstOrNull { it.intent.component?.className == TimerSoundReceiver::class.java.name }
 
     private fun startCommand(intent: Intent?, startId: Int) {
         controller.get().onStartCommand(intent, 0, startId)
