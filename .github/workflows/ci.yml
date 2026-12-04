@@ -165,11 +165,10 @@ jobs:
             app/build/test-results/testDebugUnitTest/
 
   # The on-device suite: user journeys through the real activity, Room migrations and
-  # notifications. It runs on a Gradle Managed Device, the same task as locally, and only once
-  # the cheaper jobs pass, since it's the slowest.
+  # notifications. It runs on a Gradle Managed Device, the same task as locally. It's the slowest
+  # job, so it starts alongside the others instead of waiting for them.
   instrumented:
     name: Instrumented Tests
-    needs: [ detekt, lint, unit-tests ]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -203,15 +202,14 @@ jobs:
       - name: Expose the SDK path
         run: echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
-      # The managed device's system image, which Gradle downloads on first use, and the device
-      # it creates from it. Both depend only on the API level and image, set in app/build.gradle.kts.
-      - name: Cache managed device
+      # The managed device's system image, which Gradle downloads on first use. It depends only on
+      # the API level and image, set in app/build.gradle.kts. The device Gradle creates from it
+      # (~/.android/avd/gradle-managed) must not be cached: restoring it broke atdApi34Setup.
+      - name: Cache system image
         uses: actions/cache@v6
         with:
-          path: |
-            ${{ env.ANDROID_HOME }}/system-images/android-34/aosp_atd
-            ~/.android/avd/gradle-managed
-          key: gmd-api34-aosp-atd-${{ runner.os }}
+          path: ${{ env.ANDROID_HOME }}/system-images/android-34/aosp_atd
+          key: gmd-image-api34-aosp-atd-${{ runner.os }}
 
       # ScreenshotTest generates the store screenshots and isn't a check. The runner has no GPU,
       # so the emulator renders in software.
