@@ -4,7 +4,7 @@ kotlin = "2.5.0"
 ksp = "2.3.15"
 detekt = "1.23.8"
 # The last compose-rules line built for detekt 1.23; 0.5 and later need detekt 2.
-composeRules = "0.4.23"
+composeRules = "0.6.10"
 
 coreKtx = "1.19.1"
 lifecycleRuntimeKtx = "2.11.1"
