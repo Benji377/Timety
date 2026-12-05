@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,10 +58,9 @@ import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.ui.components.common.FieldLabel
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
-import io.github.benji377.timety.ui.components.common.PickerTapTarget
+import io.github.benji377.timety.ui.components.common.NeoPickerField
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.common.TagPicker
-import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
@@ -77,13 +75,13 @@ import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.AppUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.location.LocationApi
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.ReminderPreset
 import io.github.benji377.timety.util.task.ReminderUtils
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 
 /**
@@ -350,7 +348,7 @@ internal fun DueDateTimeFields(
         }
     }
     val dateField = @Composable { modifier: Modifier ->
-        PickerField(
+        DuePartField(
             value = dateText,
             label = dateLabel,
             icon = AppIcons.EventFilled,
@@ -362,7 +360,7 @@ internal fun DueDateTimeFields(
         )
     }
     val timeField = @Composable { modifier: Modifier, text: String ->
-        PickerField(
+        DuePartField(
             value = text,
             label = stringResource(R.string.taskDetailsLabelDueTime),
             icon = AppIcons.Schedule,
@@ -406,7 +404,7 @@ private val PickerEndPadding = 16.dp
 
 /** A read-only field that opens a picker, with a clear button when [onClear] is set. */
 @Composable
-private fun PickerField(
+private fun DuePartField(
     value: String,
     label: String,
     icon: ImageVector,
@@ -416,41 +414,27 @@ private fun PickerField(
     modifier: Modifier = Modifier,
     errorText: String? = null,
 ) {
-    Box(modifier = modifier) {
-        NeoOutlinedTextField(
-            value = value,
-            onValueChange = {},
-            enabled = false,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(label, maxLines = 1) },
-            errorText = errorText,
-            leadingIcon = { Icon(icon, null) },
-            // No slot at all in view mode: an empty one still takes 48dp from the value.
-            trailingIcon = if (!isEditing) null else {
-                {
-                    if (onClear != null) {
-                        IconButton(onClick = onClear) {
-                            Icon(AppIcons.Close, contentDescription = stringResource(R.string.commonClear))
-                        }
-                    } else {
-                        Icon(AppIcons.EditFilled, null)
+    NeoPickerField(
+        value = value,
+        label = label,
+        onClick = onPick,
+        enabled = isEditing,
+        modifier = modifier,
+        errorText = errorText,
+        leadingIcon = { Icon(icon, null) },
+        // No slot at all in view mode: an empty one still takes 48dp from the value.
+        trailingIcon = if (!isEditing) null else {
+            {
+                if (onClear != null) {
+                    IconButton(onClick = onClear) {
+                        Icon(AppIcons.Close, contentDescription = stringResource(R.string.commonClear))
                     }
+                } else {
+                    Icon(AppIcons.EditFilled, null)
                 }
-            },
-            // A picker field is never typed into, so it is disabled and needs the error look spelled out.
-            colors = if (errorText == null) detailFieldColors(isEditing) else detailFieldColors(isEditing).copy(
-                disabledIndicatorColor = MaterialTheme.colorScheme.error,
-                disabledLabelColor = MaterialTheme.colorScheme.error,
-            ),
-        )
-        PickerTapTarget(
-            label = label,
-            enabled = isEditing,
-            onClick = onPick,
-            endInset = if (isEditing && onClear != null) PickerIconSlot else 0.dp,
-        )
-    }
+            }
+        },
+    )
 }
 
 /** The task's reminders: presets relative to [due] plus custom times. */

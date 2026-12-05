@@ -3,8 +3,8 @@ package io.github.benji377.timety.data.model.focus
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -49,9 +49,9 @@ data class FocusTargetSelection(
 
         /** What a logged [session] with these [tags] is logged against, or null when nothing. */
         fun fromSession(session: FocusSessionEntity, tags: List<TagEntity>): FocusTargetSelection? {
-            if (session.targetType == FocusTargetType.TAG) return tags.firstOrNull()?.let { tag(it) }
+            val type = session.targetType ?: return tags.firstOrNull()?.let { tag(it) }
             val id = session.targetId ?: return null
-            return of(session.targetType, id, session.targetLabel.orEmpty())
+            return of(type, id, session.targetLabel.orEmpty())
         }
     }
 }
@@ -61,7 +61,7 @@ data class FocusTargetSelection(
  * when it has neither.
  */
 fun FocusSessionEntity.displayName(tags: List<TagEntity>): String? =
-    targetLabel?.trim()?.takeIf { it.isNotEmpty() && targetType != FocusTargetType.TAG }
+    targetLabel?.trim()?.takeIf { it.isNotEmpty() && targetType != null }
         ?: tags.joinToString(", ") { it.name }.ifEmpty { null }
 
 /** Icon shown next to a focus target of this type. */

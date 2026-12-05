@@ -60,3 +60,42 @@ style:
     ignoreAnnotated: ['Preview']
   UnusedImports:
     active: true
+
+# compose-rules (https://mrmans0n.github.io/compose-rules/): only the rules that catch bugs. The
+# naming, ordering and API-shape rules are meant for published libraries, and the Compose lint
+# checks already cover most of them.
+Compose:
+  ComposableAnnotationNaming:
+    active: false
+  ComposableNaming:
+    active: false
+  ComposableParamOrder:
+    active: false
+  CompositionLocalAllowlist:
+    active: false
+  CompositionLocalNaming:
+    active: false
+  ContentTrailingLambda:
+    active: false
+  DefaultsVisibility:
+    active: false
+  LambdaParameterEventTrailing:
+    active: false
+  ModifierMissing:
+    active: false
+  ModifierNaming:
+    active: false
+  ModifierWithoutDefault:
+    active: false
+  MultipleEmitters:
+    active: false
+  ParameterNaming:
+    active: false
+  PreviewAnnotationNaming:
+    active: false
+  PreviewPublic:
+    active: false
+  ViewModelForwarding:
+    active: false
+  ViewModelInjection:
+    active: false

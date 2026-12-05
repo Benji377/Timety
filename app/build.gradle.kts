@@ -242,6 +242,8 @@ dependencies {
 
     // Slack's Compose rules for the lint task.
     lintChecks(libs.compose.lint.checks)
+    // Compose anti-patterns in detekt too; which rules run is set in config/detekt/detekt.yml.
+    detektPlugins(libs.compose.rules.detekt)
 
     // Testing
     testImplementation(libs.junit)

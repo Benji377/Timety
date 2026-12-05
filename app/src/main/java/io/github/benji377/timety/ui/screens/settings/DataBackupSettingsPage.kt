@@ -31,13 +31,13 @@ import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.viewmodel.RestoreOutcome
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -55,7 +55,7 @@ internal fun DataBackupSettings(
     val backupExportSubjectStr = stringResource(R.string.backupExportSubject)
     val backupShareFailureRaw = stringResource(R.string.backupShareFailure)
     val scope = rememberCoroutineScope()
-    val snackbarHostState = LocalSnackbarHostState.current
+    val snackbars = LocalSnackbars.current
     val backupService = remember {
         context.appContainer.backupService
     }
@@ -76,7 +76,7 @@ internal fun DataBackupSettings(
             } else {
                 backupExportFailureRaw.format(result.exceptionOrNull()?.message ?: "")
             }
-            snackbarHostState.showSnackbar(msg)
+            snackbars.show(msg)
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
@@ -153,9 +153,7 @@ internal fun DataBackupSettings(
                                         )
                                     },
                                     onFailure = { e ->
-                                        snackbarHostState.showSnackbar(
-                                            backupShareFailureRaw.format(e.message ?: "")
-                                        )
+                                        snackbars.show(backupShareFailureRaw.format(e.message ?: ""))
                                     }
                                 )
                             }

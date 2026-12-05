@@ -6,11 +6,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.testutil.TestApplicationRule
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
+import io.github.benji377.timety.util.task.due
 import kotlinx.coroutines.flow.first
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,7 +51,7 @@ class UpcomingHorizonTest {
                 TaskEntity(
                     id = "task-1",
                     title = "Renew passport",
-                    dueDate = dueInTenDays,
+                    dueAt = dueInTenDays,
                     createdAt = clock.instant(),
                 ),
             )
@@ -78,7 +79,7 @@ class UpcomingHorizonTest {
             assertEquals(
                 "the horizon setting should have been persisted",
                 14,
-                container.settingsRepository.upcomingTasksHorizonFlow.first(),
+                container.settingsRepository.upcomingTasksHorizon.get(),
             )
             assertTrue(
                 "widening the horizon to 14 days should bring the task into view",
@@ -107,7 +108,7 @@ class UpcomingHorizonTest {
                 id = "task-today",
                 title = "Call the dentist",
                 // Late today rather than "in an hour", which is tomorrow when the test runs after 23:00.
-                dueDate = today.atTime(23, 59).atZone(zone).toInstant(),
+                dueAt = today.atTime(23, 59).atZone(zone).toInstant(),
                 createdAt = clock.instant(),
             ),
         )
@@ -115,7 +116,7 @@ class UpcomingHorizonTest {
         val windowEnd = today.plusDays(8).atStartOfDay(zone).toInstant()
         val open = container.taskRepository.getOpenTasksDueBefore(windowEnd)
         val (due, upcoming) = open.partition { task ->
-            val dueDay = task.dueDate?.atZone(zone)?.toLocalDate()
+            val dueDay = task.due?.date(zone)
             dueDay != null && !dueDay.isAfter(today)
         }
 

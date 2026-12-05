@@ -46,19 +46,20 @@ import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.datetime.CalendarUtils
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
-import io.github.benji377.timety.ui.utils.LocalClock
+import io.github.benji377.timety.util.task.due
 import java.time.LocalDate
 import java.time.ZoneId
 
 @Composable
 internal fun CalendarGrid(
     focusedMonth: LocalDate,
-    selectedDate: LocalDate?,
+    selectedDate: LocalDate,
     tasks: List<TaskWithSubtasks>,
     sessions: List<FocusSessionEntity>,
     habitsWithCompletions: List<HabitWithCompletions>,
@@ -75,8 +76,7 @@ internal fun CalendarGrid(
     // Pre-compute sets of dates with activity for O(1) lookup during grid generation.
     // Recurring tasks mark their next due day and every completed occurrence's day.
     val taskDates = remember(tasks, recurringItems) {
-        val taskDays = tasks.mapNotNull { it.task.dueDate }
-            .map { it.atZone(zone).toLocalDate() }
+        val taskDays = tasks.mapNotNull { it.task.due?.date(zone) }
         val recurringDays = recurringItems.flatMap { item ->
             item.completed.map { it.completedAt } + item.task.dueDate
         }.map { it.atZone(zone).toLocalDate() }

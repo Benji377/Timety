@@ -1,28 +1,24 @@
 package io.github.benji377.timety.ui.components.task
 
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.focus.SessionEditorDialog
 import io.github.benji377.timety.ui.theme.AppIcons
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import kotlinx.coroutines.launch
 
 /**
  * The completion toggle shared by every surface with a task checkbox: it flips the task through
@@ -39,8 +35,7 @@ fun rememberTaskCompletionToggle(
 ): (TaskEntity) -> Unit {
     val askToLogFocus by settingsViewModel.askFocusOnTaskComplete.collectAsState()
     val modes by focusViewModel.allModes.collectAsState()
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = LocalSnackbarHostState.current
+    val snackbars = LocalSnackbars.current
     val loggedMessage = stringResource(R.string.taskFocusLogSnackbar)
     val completedMessage = stringResource(R.string.taskCompletedSnackbar)
     val undoLabel = stringResource(R.string.commonLabelUndo)
@@ -48,14 +43,7 @@ fun rememberTaskCompletionToggle(
 
     // [task] is the entity as it was before checking it off, so undoing writes it back unchanged.
     fun offerUndo(task: TaskEntity) {
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = completedMessage.format(task.title),
-                actionLabel = undoLabel,
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed) taskViewModel.updateTask(task)
-        }
+        snackbars.offerUndo(completedMessage.format(task.title), undoLabel) { taskViewModel.updateTask(task) }
     }
 
     pendingTask?.let { task ->
@@ -74,7 +62,7 @@ fun rememberTaskCompletionToggle(
             onSave = { mode, start, end, _, note ->
                 focusViewModel.logSessionForTask(mode, start, end, task.id, task.title, note)
                 pendingTask = null
-                scope.launch { snackbarHostState.showSnackbar(loggedMessage) }
+                snackbars.show(loggedMessage)
             },
         )
     }

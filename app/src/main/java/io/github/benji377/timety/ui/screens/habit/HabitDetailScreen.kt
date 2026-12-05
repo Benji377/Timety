@@ -44,6 +44,8 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
+import io.github.benji377.timety.data.model.habit.withSchedule
 import io.github.benji377.timety.ui.components.common.AppearanceFields
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.ColorPickerDialog
@@ -74,17 +76,19 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.PickerPalette
 import io.github.benji377.timety.ui.utils.ColorSaver
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.utils.rememberFormSource
+import io.github.benji377.timety.ui.utils.rememberInputsWithValue
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.habit.HabitPlacement
 import io.github.benji377.timety.util.habit.HabitUtils
-import io.github.benji377.timety.ui.utils.LocalClock
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.util.UUID
@@ -146,9 +150,7 @@ fun HabitDetailScreen(
     }
     var selectedWeekdays by rememberSaveable(formHabit) {
         mutableStateOf(
-            existingHabit?.targetWeekdays?.let { HabitUtils.parseWeekdays(it) }
-                ?.takeIf { it.isNotEmpty() }
-                ?: setOf(1, 3, 5)
+            existingHabit?.targetWeekdays?.takeIf { it.isNotEmpty() } ?: setOf(1, 3, 5)
         )
     }
 
@@ -164,19 +166,16 @@ fun HabitDetailScreen(
     // the habit as it was when editing began, so clearing a field mid-edit doesn't hide it. View
     // mode follows the same rule, so an input that's off doesn't show up with its default.
     val skeleton by settingsViewModel.habitSkeleton.collectAsState()
-    fun shows(input: HabitInput, hasValue: Boolean) = skeleton.shows(input, hasValue)
-    val showsTags = shows(HabitInput.TAGS, !habitTags[habitId].isNullOrEmpty())
-    val showsNotes = shows(HabitInput.NOTES, !formHabit?.notes.isNullOrBlank())
-    val showsStack = shows(HabitInput.STACK, !formHabit?.stackName.isNullOrBlank())
-    val showsIcon = shows(HabitInput.ICON, formHabit?.iconCodePoint != null)
-    // Purple is the default, so only another colour counts as a value.
-    val showsColor = shows(HabitInput.COLOR, formHabit != null && formHabit.colorValue != HabitColor.toArgb())
+    val withValue = rememberInputsWithValue(existingHabit, isEditing, ::habitInputsWithValue)
+    fun shows(input: HabitInput) = skeleton.shows(input, input in withValue)
+    val showsTags = skeleton.shows(HabitInput.TAGS, !habitTags[habitId].isNullOrEmpty())
+    val showsNotes = shows(HabitInput.NOTES)
+    val showsStack = shows(HabitInput.STACK)
+    val showsIcon = shows(HabitInput.ICON)
+    val showsColor = shows(HabitInput.COLOR)
     val showsAppearance = showsIcon || showsColor
-    val showsTimesPerDay = shows(HabitInput.TIMES_PER_DAY, (formHabit?.timesPerDay ?: 1) > 1)
-    val showsReminders = shows(
-        HabitInput.REMINDERS,
-        HabitUtils.parseReminderTimes(formHabit?.reminderTimes).isNotEmpty(),
-    )
+    val showsTimesPerDay = shows(HabitInput.TIMES_PER_DAY)
+    val showsReminders = shows(HabitInput.REMINDERS)
 
     var showIconPicker by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
@@ -215,40 +214,20 @@ fun HabitDetailScreen(
             return
         }
 
-        // Stack/standalone order is only auto-appended when a habit newly joins a stack or
-        // newly goes standalone; an unrelated edit shouldn't bump an existing habit to the end.
-        // Manual repositioning happens by dragging in the list afterward.
         val trimmedStackName = stackName.trim().ifEmpty { null }
-        val stayedInSameStack = existingHabit?.stackName?.trim() == trimmedStackName
-        val computedStackOrder = when {
-            trimmedStackName == null -> null
-            stayedInSameStack -> existingHabit?.stackOrder
-            else -> (allHabits.filter { it.stackName?.trim() == trimmedStackName }
-                .maxOfOrNull { it.stackOrder ?: -1 } ?: -1) + 1
-        }
-        val wasStandalone = existingHabit != null && existingHabit.stackName.isNullOrBlank()
-        val computedSortOrder = when {
-            // The sort order of a stack's members places the whole stack: joining keeps the stack
-            // where it is, and a new stack goes last.
-            trimmedStackName != null && stayedInSameStack -> existingHabit?.sortOrder ?: 0
-            trimmedStackName != null -> allHabits.filter { it.stackName?.trim() == trimmedStackName }
-                .minOfOrNull { it.sortOrder }
-                ?: ((allHabits.filter { !it.stackName.isNullOrBlank() }
-                    .maxOfOrNull { it.sortOrder } ?: -1) + 1)
-            wasStandalone -> existingHabit.sortOrder
-            else -> (allHabits.filter { it.stackName.isNullOrBlank() }
-                .maxOfOrNull { it.sortOrder } ?: -1) + 1
-        }
+        val placement = HabitPlacement.of(existingHabit, trimmedStackName, allHabits)
 
+        val schedule = when (frequency) {
+            HabitFrequency.DAILY -> HabitSchedule.Daily
+            HabitFrequency.WEEKLY_EXACT -> HabitSchedule.OnWeekdays(selectedWeekdays)
+            HabitFrequency.WEEKLY_FLEXIBLE -> HabitSchedule.PerWeek(targetCount)
+            HabitFrequency.MONTHLY_FLEXIBLE -> HabitSchedule.PerMonth(targetCount)
+        }
         val habitToSave = HabitEntity(
             id = habitId ?: newItemId,
             name = trimmedName,
             frequency = frequency,
-            targetCount = if (frequency.isFlexible) targetCount else null,
             timesPerDay = if (frequency.allowsTimesPerDay) timesPerDay else 1,
-            targetWeekdays = if (frequency == HabitFrequency.WEEKLY_EXACT) HabitUtils.serializeWeekdays(
-                selectedWeekdays
-            ) else null,
             // Monthly habits never remind (they have no due days), so stale times aren't kept.
             reminderTimes = if (frequency == HabitFrequency.MONTHLY_FLEXIBLE) null
             else HabitUtils.serializeReminderTimes(reminderTimes),
@@ -257,11 +236,11 @@ fun HabitDetailScreen(
             notes = notes.trim().ifEmpty { null },
             iconCodePoint = selectedIconIndex,
             stackName = trimmedStackName,
-            stackOrder = computedStackOrder,
-            sortOrder = computedSortOrder,
+            stackOrder = placement.stackOrder,
+            sortOrder = placement.sortOrder,
             // Joining a stack drops the pin; Home shows a stack as one block.
             pinnedAt = existingHabit?.pinnedAt?.takeIf { trimmedStackName == null },
-        )
+        ).withSchedule(schedule)
 
         if (isNewHabit) {
             habitViewModel.addHabit(habitToSave, pickedTagIds.orEmpty())
@@ -293,7 +272,7 @@ fun HabitDetailScreen(
                         onEdit = { isEditing = true },
                         onSave = { saveHabit() },
                         // Pinning a stacked habit would pull it out of its stack on Home.
-                        isPinned = existingHabit?.takeIf { it.stackName.isNullOrBlank() }?.let { it.pinnedAt != null },
+                        isPinned = existingHabit?.takeIf { it.stackName == null }?.let { it.pinnedAt != null },
                         onTogglePin = {
                             existingHabit?.let { habitViewModel.setPinned(it.id, it.pinnedAt == null) }
                         },
@@ -700,4 +679,15 @@ private fun TimesPerDayCard(timesPerDay: Int, onChange: (Int) -> Unit, isEditing
             )
         }
     }
+}
+
+/** The inputs [habit] has a value for, which stay on in the editor whatever Settings > Forms says. */
+private fun habitInputsWithValue(habit: HabitEntity): Set<HabitInput> = buildSet {
+    if (!habit.notes.isNullOrBlank()) add(HabitInput.NOTES)
+    if (habit.stackName != null) add(HabitInput.STACK)
+    if (habit.iconCodePoint != null) add(HabitInput.ICON)
+    // Purple is the default, so only another colour counts as a value.
+    if (habit.colorValue != HabitColor.toArgb()) add(HabitInput.COLOR)
+    if (habit.timesPerDay > 1) add(HabitInput.TIMES_PER_DAY)
+    if (HabitUtils.parseReminderTimes(habit.reminderTimes).isNotEmpty()) add(HabitInput.REMINDERS)
 }

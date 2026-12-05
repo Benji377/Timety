@@ -42,17 +42,17 @@ class SettingsFlowTest : SweepTest() {
     private fun seedTasks() = drive {
         val now = container.clock.instant()
         container.taskRepository.insertTask(
-            TaskEntity(id = "soon", title = SOON, dueDate = today.plusDays(1).atTime(18, 30).atZone(zone).toInstant(), createdAt = now),
+            TaskEntity(id = "soon", title = SOON, dueAt = today.plusDays(1).atTime(18, 30).atZone(zone).toInstant(), createdAt = now),
         )
         container.taskRepository.insertTask(
-            TaskEntity(id = "later", title = LATER, dueDate = today.plusDays(5).atTime(9, 0).atZone(zone).toInstant(), createdAt = now),
+            TaskEntity(id = "later", title = LATER, dueAt = today.plusDays(5).atTime(9, 0).atZone(zone).toInstant(), createdAt = now),
         )
     }
 
     @Test
     fun formatsShowOnTheCards_andTheGreetingSwitchHidesTheName() {
         seedTasks()
-        val use24Before = stored(settings.use24HourFormatFlow)
+        val use24Before = stored(settings.use24HourFormat.flow)
         launch(seed = false)
         expect(DEFAULT_NAME, "Home greets the user by name", substring = true)
 
@@ -61,8 +61,8 @@ class SettingsFlowTest : SweepTest() {
         tap(str(R.string.settingsLabelDateFormat))
         tap(str(R.string.settingsLabelDateFormatSystemDotDMY))
         tap(str(R.string.settingsLabelShowGreeting))
-        assertEquals("dd.MM.yyyy", stored(settings.dateFormatFlow))
-        assertFalse(stored(settings.showHomeGreetingFlow))
+        assertEquals("dd.MM.yyyy", stored(settings.dateFormat.flow))
+        assertFalse(stored(settings.showHomeGreeting.flow))
         // Leaving and coming back shows the stored value, not a reset default.
         pressBack()
         tap(str(SettingsPage.GENERAL.summaryRes))
@@ -89,7 +89,7 @@ class SettingsFlowTest : SweepTest() {
         tap(str(R.string.settingsLabelUpcomingTask))
         setSlider(3f)
         confirm()
-        assertEquals(3, stored(settings.upcomingTasksHorizonFlow))
+        assertEquals(3, stored(settings.upcomingTasksHorizon.flow))
         pressBack()
         openTab(BottomNavItem.Home)
         // The section stays open from before.
@@ -104,7 +104,7 @@ class SettingsFlowTest : SweepTest() {
         typeIntoField(0, "0")
         typeIntoField(1, "0")
         confirm()
-        assertEquals(0, stored(settings.dailyFocusTargetFlow).minutes)
+        assertEquals(0, stored(settings.dailyFocusTarget.flow).minutes)
         pressBack()
         openTab(BottomNavItem.Home)
         expectGone(str(R.string.homeFocusToday).uppercase())
@@ -132,7 +132,7 @@ class SettingsFlowTest : SweepTest() {
         openPage(SettingsPage.MOOD)
         tap(str(R.string.settingsMoodEndOfDay))
         tap(str(R.string.settingsMoodSetTimes))
-        val use24HourFormat = stored(settings.use24HourFormatFlow)
+        val use24HourFormat = stored(settings.use24HourFormat.flow)
         val labels = listOf(9, 13, 17).map { AppDateFormatUtils.formatTime(LocalTime.of(it, 0), use24HourFormat) }
         expect(labels.last())
         tap(labels[0])
@@ -159,7 +159,7 @@ class SettingsFlowTest : SweepTest() {
         assertEquals(times.distinct().sorted(), times)
     }
 
-    private fun mood(): MoodSchedule = stored(settings.moodScheduleFlow)
+    private fun mood(): MoodSchedule = stored(settings.moodSchedule.flow)
 
     private companion object {
         const val SOON = "Call the plumber"

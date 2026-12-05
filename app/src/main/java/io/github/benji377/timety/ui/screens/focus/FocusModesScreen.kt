@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,16 +23,15 @@ import io.github.benji377.timety.data.model.focus.FocusModeType
 import io.github.benji377.timety.data.model.focus.PhaseType
 import io.github.benji377.timety.data.model.focus.SessionPhaseEntity
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.common.NeoExtendedFab
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.focus.FocusModeEditCard
 import io.github.benji377.timety.ui.theme.FocusColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.ModeDeleteBlocker
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
@@ -47,12 +45,11 @@ fun FocusModesScreen(
     focusViewModel: FocusViewModel = activityScopedViewModel(),
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
 ) {
-    val modes by focusViewModel.allModes.collectAsState()
+    val modes by focusViewModel.allModesWithPhases.collectAsState()
     val maxNodeMins by settingsViewModel.maxNodeMins.collectAsState()
     var pendingMode by remember { mutableStateOf<FocusModeEntity?>(null) }
     val newModeLabel = stringResource(R.string.focusModeLabelNew)
-    val snackbarHostState = LocalSnackbarHostState.current
-    val modeSavedScope = androidx.compose.runtime.rememberCoroutineScope()
+    val snackbars = LocalSnackbars.current
     val modeSavedMessage = stringResource(R.string.focusModeSnackbarSaved)
     val modeInUseMessage = stringResource(R.string.focusModeSnackbarInUse)
     val modeRunningMessage = stringResource(R.string.focusModeSnackbarRunning)
@@ -117,21 +114,18 @@ fun FocusModesScreen(
                                 updatedMode,
                                 updatedPhases
                             )
-                            modeSavedScope.launch { snackbarHostState.showSnackbar(modeSavedMessage) }
+                            snackbars.show(modeSavedMessage)
                         },
                         onDelete = { },
                     )
                 }
             }
 
-            items(modes, key = { it.id }) { mode ->
-                var phases by remember(mode.id) { mutableStateOf<List<SessionPhaseEntity>>(emptyList()) }
-                LaunchedEffect(mode.id) {
-                    focusViewModel.getPhasesForMode(mode.id).collect { phases = it }
-                }
+            items(modes, key = { it.mode.id }) { entry ->
+                val mode = entry.mode
                 FocusModeEditCard(
                     mode = mode,
-                    phases = phases,
+                    phases = entry.phases,
                     maxNodeMins = maxNodeMins,
                     isNewMode = false,
                     onSave = { updatedMode, updatedPhases ->
@@ -139,7 +133,7 @@ fun FocusModesScreen(
                             updatedMode,
                             updatedPhases
                         )
-                        modeSavedScope.launch { snackbarHostState.showSnackbar(modeSavedMessage) }
+                        snackbars.show(modeSavedMessage)
                     },
                     onDelete = {
                         focusViewModel.deleteMode(it) { blocker ->
@@ -147,7 +141,7 @@ fun FocusModesScreen(
                                 ModeDeleteBlocker.HAS_SESSIONS -> modeInUseMessage
                                 ModeDeleteBlocker.SESSION_RUNNING -> modeRunningMessage
                             }
-                            modeSavedScope.launch { snackbarHostState.showSnackbar(message) }
+                            snackbars.show(message)
                         }
                     },
                 )

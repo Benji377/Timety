@@ -2,6 +2,7 @@ package io.github.benji377.timety.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -10,8 +11,6 @@ import androidx.glance.GlanceTheme
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CheckBox
-import androidx.compose.ui.graphics.Color
-import androidx.glance.layout.fillMaxHeight
 import androidx.glance.appwidget.CheckboxDefaults
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionRunCallback
@@ -25,6 +24,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -36,10 +36,9 @@ import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.di.appContainer
-import io.github.benji377.timety.data.model.habit.HabitFrequency
-import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.ui.navigation.AppRoute
 import io.github.benji377.timety.ui.navigation.BottomNavItem
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -47,6 +46,7 @@ import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
+import io.github.benji377.timety.util.inAppLanguage
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.util.Locale
@@ -105,10 +105,8 @@ private fun buildRows(
     val completionStatus =
         todayHabits.associate { it.habit.id to HabitUtils.isCompletedOn(it, today) }
 
-    val grouped = todayHabits
-        .filter { !it.habit.stackName?.trim().isNullOrEmpty() }
-        .groupBy { it.habit.stackName!!.trim() }
-    val standalone = todayHabits.filter { it.habit.stackName?.trim().isNullOrEmpty() }
+    val grouped = HabitUtils.stacksByName(todayHabits) { it.habit }
+    val standalone = todayHabits.filter { it.habit.stackName == null }
 
     return buildList {
         for ((stackName, stackHabitsList) in grouped) {
@@ -158,27 +156,13 @@ private fun buildRows(
 private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions, today: LocalDate): String =
     if (hwc.habit.timesPerDay > 1) {
         "${HabitUtils.countOn(hwc, today).coerceAtMost(hwc.habit.timesPerDay)}/${hwc.habit.timesPerDay}"
-    } else when (hwc.habit.frequency) {
-        HabitFrequency.DAILY -> context.getString(R.string.habitFreqDaily)
-        HabitFrequency.WEEKLY_EXACT -> {
-            val days = HabitUtils.parseWeekdays(hwc.habit.targetWeekdays)
-                .sorted()
-                .joinToString(", ") {
-                    AppDateUtils.weekdayToStringShort(Locale.getDefault(), it)
-                }
-            context.getString(R.string.habitFreqWeekly, days)
-        }
-
-        HabitFrequency.WEEKLY_FLEXIBLE -> context.getString(
-            R.string.habitFreqFlexible,
+    } else {
+        val resources = context.resources
+        HabitUtils.scheduleText(
+            resources,
+            resources.configuration.locales[0],
+            hwc.habit,
             HabitUtils.getCompletionsThisPeriod(hwc, today),
-            hwc.habit.targetCount ?: 0
-        )
-
-        HabitFrequency.MONTHLY_FLEXIBLE -> context.getString(
-            R.string.habitFreqFlexibleMonth,
-            HabitUtils.getCompletionsThisPeriod(hwc, today),
-            hwc.habit.targetCount ?: 0
         )
     }
 
@@ -186,9 +170,10 @@ private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions, today
 class HabitWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appContainer = context.appContainer
-        val content = loadHabitWidgetContent(context, appContainer)
+        val localized = context.inAppLanguage()
+        val content = loadHabitWidgetContent(localized, appContainer)
         provideContent {
-            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, content.dueCount, content.rows) }
+            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(localized, content.dueCount, content.rows) }
         }
     }
 

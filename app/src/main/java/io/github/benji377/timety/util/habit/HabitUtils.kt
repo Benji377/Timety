@@ -1,22 +1,25 @@
 package io.github.benji377.timety.util.habit
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
-import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.util.datetime.AppDateUtils
-import io.github.benji377.timety.util.habit.QuickHabitScheduling.MINUTES_PER_DAY
 import io.github.benji377.timety.util.habit.HabitUtils.parseWeekdays
+import io.github.benji377.timety.util.habit.QuickHabitScheduling.MINUTES_PER_DAY
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.Locale
 
 /** Why a habit in an in-order stack can't be toggled right now. */
 enum class StackLock {
@@ -37,7 +40,7 @@ object HabitUtils {
         return raw.removePrefix("[").removeSuffix("]")
             .split(",")
             .mapNotNull { it.trim().toIntOrNull() }
-            .toSet()
+            .filterTo(HashSet()) { it in 1..DayOfWeek.entries.size }
     }
 
     /** Serializes weekday numbers into the `"[1,3,5]"` format read by [parseWeekdays]. */
@@ -115,7 +118,7 @@ object HabitUtils {
      */
     fun getCompletionsThisPeriod(hwc: HabitWithCompletions, today: LocalDate, includeToday: Boolean = true): Int {
         val zone = ZoneId.systemDefault()
-        val (firstDay, nextFirstDay) = if (hwc.habit.frequency == HabitFrequency.MONTHLY_FLEXIBLE) {
+        val (firstDay, nextFirstDay) = if (hwc.habit.schedule is HabitSchedule.PerMonth) {
             today.withDayOfMonth(1).let { it to it.plusMonths(1) }
         } else {
             AppDateUtils.startOfWeekMonday(today).let { it to it.plusDays(7) }
@@ -140,17 +143,11 @@ object HabitUtils {
      * reminders, and the habit notifications, and are logged from the Habits screen.
      */
     fun isHabitDueToday(hwc: HabitWithCompletions, today: LocalDate): Boolean {
-        val habit = hwc.habit
-        return when (habit.frequency) {
-            HabitFrequency.DAILY -> true
-            HabitFrequency.WEEKLY_EXACT -> parseWeekdays(habit.targetWeekdays).contains(today.dayOfWeek.value)
-            HabitFrequency.WEEKLY_FLEXIBLE -> getCompletionsThisPeriod(
-                hwc,
-                today,
-                includeToday = false
-            ) < (habit.targetCount ?: 1)
-
-            HabitFrequency.MONTHLY_FLEXIBLE -> false
+        return when (val schedule = hwc.habit.schedule) {
+            HabitSchedule.Daily -> true
+            is HabitSchedule.OnWeekdays -> today.dayOfWeek.value in schedule.days
+            is HabitSchedule.PerWeek -> getCompletionsThisPeriod(hwc, today, includeToday = false) < schedule.target
+            is HabitSchedule.PerMonth -> false
         }
     }
 
@@ -170,16 +167,15 @@ object HabitUtils {
      * habits never remind.
      */
     fun nextReminderAt(hwc: HabitWithCompletions, now: ZonedDateTime): ZonedDateTime? {
-        if (hwc.habit.frequency == HabitFrequency.MONTHLY_FLEXIBLE) return null
+        val schedule = hwc.habit.schedule
+        if (schedule is HabitSchedule.PerMonth) return null
         val times = parseReminderTimes(hwc.habit.reminderTimes)
         if (times.isEmpty()) return null
-        val weekdays = parseWeekdays(hwc.habit.targetWeekdays)
         val today = now.toLocalDate()
         // Eight days, so a weekly habit whose only time today has passed finds next week's.
         for (offset in 0L..7L) {
             val day = today.plusDays(offset)
-            val canBeDue = hwc.habit.frequency != HabitFrequency.WEEKLY_EXACT ||
-                day.dayOfWeek.value in weekdays
+            val canBeDue = schedule !is HabitSchedule.OnWeekdays || day.dayOfWeek.value in schedule.days
             if (!canBeDue || (offset == 0L && !needsReminderToday(hwc, today))) continue
             // The earliest by instant, whatever the stored order or a DST gap does to the times.
             times.map { day.atTime(it / 60, it % 60).atZone(now.zone) }
@@ -192,55 +188,51 @@ object HabitUtils {
 
     /** Whether a flexible-frequency habit already met its week's or month's target before [today]. */
     fun isPeriodGoalMet(hwc: HabitWithCompletions, today: LocalDate): Boolean {
-        if (!hwc.habit.frequency.isFlexible) return false
-        val doneThisPeriod = getCompletionsThisPeriod(hwc, today, includeToday = false)
-        return doneThisPeriod >= (hwc.habit.targetCount ?: 1)
+        val target = when (val schedule = hwc.habit.schedule) {
+            is HabitSchedule.PerWeek -> schedule.target
+            is HabitSchedule.PerMonth -> schedule.target
+            HabitSchedule.Daily, is HabitSchedule.OnWeekdays -> return false
+        }
+        return getCompletionsThisPeriod(hwc, today, includeToday = false) >= target
     }
 
     /** Localized subtitle describing a habit's schedule, e.g. "Daily" or "3/5 this week". */
     @Composable
     @ReadOnlyComposable
     fun buildHabitSubtitle(habit: HabitEntity, completionsThisPeriod: Int): String {
-        val schedule = scheduleSubtitle(habit, completionsThisPeriod)
+        val resources = LocalResources.current
+        val schedule = scheduleText(resources, LocalLocale.current.platformLocale, habit, completionsThisPeriod)
         if (habit.timesPerDay <= 1) return schedule
         val times = pluralStringResource(R.plurals.habitTimesPerDay, habit.timesPerDay, habit.timesPerDay)
         return "$schedule | $times"
     }
 
-    @Composable
-    @ReadOnlyComposable
-    private fun scheduleSubtitle(habit: HabitEntity, completionsThisPeriod: Int): String {
-        return when (habit.frequency) {
-            HabitFrequency.DAILY -> stringResource(R.string.habitFreqDaily)
-            HabitFrequency.WEEKLY_EXACT -> {
-                val locale = LocalLocale.current.platformLocale
-                val weekdays = parseWeekdays(habit.targetWeekdays)
-                // All seven days reads better as one word than as a full list.
-                if (weekdays.size == DayOfWeek.entries.size) return stringResource(R.string.habitFreqDaily)
-                val days = weekdays.sorted()
-                    .joinToString(", ") { AppDateUtils.weekdayToStringShort(locale, it) }
-                stringResource(R.string.habitFreqWeekly, days)
+    /**
+     * When [habit] is due, in [resources]' language with weekday names of [locale], e.g. "Daily"
+     * or "3/5 this week" with [completionsThisPeriod] done. For the app and the widget alike.
+     */
+    fun scheduleText(resources: Resources, locale: Locale, habit: HabitEntity, completionsThisPeriod: Int): String =
+        when (val schedule = habit.schedule) {
+            HabitSchedule.Daily -> resources.getString(R.string.habitFreqDaily)
+            // All seven days reads better as one word than as a full list.
+            is HabitSchedule.OnWeekdays -> if (schedule.days.size == DayOfWeek.entries.size) {
+                resources.getString(R.string.habitFreqDaily)
+            } else {
+                val days = schedule.days.sorted().joinToString(", ") { AppDateUtils.weekdayToStringShort(locale, it) }
+                resources.getString(R.string.habitFreqWeekly, days)
             }
-
-            HabitFrequency.WEEKLY_FLEXIBLE -> {
-                val target = habit.targetCount ?: 0
-                stringResource(R.string.habitFreqFlexible, completionsThisPeriod, target)
-            }
-
-            HabitFrequency.MONTHLY_FLEXIBLE -> {
-                val target = habit.targetCount ?: 0
-                stringResource(R.string.habitFreqFlexibleMonth, completionsThisPeriod, target)
-            }
+            is HabitSchedule.PerWeek ->
+                resources.getString(R.string.habitFreqFlexible, completionsThisPeriod, schedule.target)
+            is HabitSchedule.PerMonth ->
+                resources.getString(R.string.habitFreqFlexibleMonth, completionsThisPeriod, schedule.target)
         }
-    }
 
     /**
      * Names of the stacks in [habits] whose steps on [date] (due on it, or done on it anyway) are
      * all done; a stack with no steps that day counts as finished too.
      */
     fun finishedStacksOn(habits: List<HabitWithCompletions>, date: LocalDate): Set<String> =
-        habits.filter { !it.habit.stackName.isNullOrBlank() }
-            .groupBy { it.habit.stackName!!.trim() }
+        stacksByName(habits) { it.habit }
             .filterValues { members ->
                 members.filter { isHabitDueToday(it, date) || isCompletedOn(it, date) }.all { isCompletedOn(it, date) }
             }
@@ -285,7 +277,7 @@ object HabitUtils {
 
     /** Names of the stacks in [habits], ordered by each stack's lowest member sort order. */
     fun stackNamesInOrder(habits: List<HabitEntity>): List<String> =
-        stacksByName(habits).entries
+        stacksByName(habits) { it }.entries
             .sortedBy { (_, members) -> members.minOf { it.sortOrder } }
             .map { it.key }
 
@@ -295,15 +287,16 @@ object HabitUtils {
      * orders renumbered so that each stack's members stay next to each other.
      */
     fun renumberStacks(habits: List<HabitEntity>, newVisibleOrder: List<String>): List<HabitEntity> {
-        val stacks = stacksByName(habits)
+        val stacks = stacksByName(habits) { it }
         var nextSortOrder = 0
         return spliceOrder(stackNamesInOrder(habits), { it }, newVisibleOrder)
             .flatMap { name -> stacks.getValue(name).sortedBy { it.stackOrder ?: Int.MAX_VALUE } }
             .map { it.copy(sortOrder = nextSortOrder++) }
     }
 
-    private fun stacksByName(habits: List<HabitEntity>): Map<String, List<HabitEntity>> =
-        habits.filter { !it.stackName.isNullOrBlank() }.groupBy { it.stackName!!.trim() }
+    /** The stacked ones among [items], by stack name, in first-seen order. Names are stored trimmed. */
+    fun <T> stacksByName(items: List<T>, habit: (T) -> HabitEntity): Map<String, List<T>> =
+        items.mapNotNull { item -> habit(item).stackName?.let { it to item } }.groupBy({ it.first }, { it.second })
 }
 
 /**

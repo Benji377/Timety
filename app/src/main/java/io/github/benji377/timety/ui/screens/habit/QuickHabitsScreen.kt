@@ -64,13 +64,12 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.QuickHabitViewModel
-import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.QuickHabitScheduling
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -265,10 +264,10 @@ private fun QuickHabitEditDialog(
     val intervalValue = intervalText.toIntOrNull()
     val intervalMinutes = (intervalValue ?: 0) * (if (unitIsHours) 60 else 1)
     var specificDays by remember {
-        mutableStateOf(HabitUtils.parseWeekdays(initial?.targetWeekdays).isNotEmpty())
+        mutableStateOf(initial?.targetWeekdays.orEmpty().isNotEmpty())
     }
     var selectedWeekdays by remember {
-        mutableStateOf(HabitUtils.parseWeekdays(initial?.targetWeekdays))
+        mutableStateOf(initial?.targetWeekdays.orEmpty())
     }
     // New quick habits start with daytime hours, so they don't nag through the night.
     var allDay by remember {
@@ -439,8 +438,7 @@ private fun QuickHabitEditDialog(
                             intervalMinutes = intervalMinutes,
                             startMinuteOfDay = if (allDay) null else startMinute,
                             endMinuteOfDay = if (allDay) null else endMinute,
-                            targetWeekdays = if (specificDays && selectedWeekdays.isNotEmpty())
-                                HabitUtils.serializeWeekdays(selectedWeekdays) else null,
+                            targetWeekdays = selectedWeekdays.takeIf { specificDays && it.isNotEmpty() },
                         )
                     )
                 },
@@ -544,7 +542,7 @@ private fun quickHabitSubtitle(
             formatMinuteOfDay(quickHabit.endMinuteOfDay, use24Hour, locale),
         )
     }
-    val days = HabitUtils.parseWeekdays(quickHabit.targetWeekdays)
+    val days = quickHabit.targetWeekdays.orEmpty()
     val base = stringResource(R.string.quickHabitCardSubtitle, interval, window)
     return if (days.isEmpty()) base
     else stringResource(R.string.quickHabitCardSubtitle, base, weekdaysSummary(days))

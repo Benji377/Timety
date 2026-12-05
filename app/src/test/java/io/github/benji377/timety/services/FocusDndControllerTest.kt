@@ -3,9 +3,9 @@ package io.github.benji377.timety.services
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import io.github.benji377.timety.testutil.value
-import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.TestApplicationRule
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.value
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -48,11 +48,11 @@ class FocusDndControllerTest {
         sync(active = true)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, manager.currentInterruptionFilter)
         sync(active = true)
-        assertEquals("a second sync keeps the original", NotificationManager.INTERRUPTION_FILTER_ALARMS, settings.storedInterruptionFilterFlow.value())
+        assertEquals("a second sync keeps the original", NotificationManager.INTERRUPTION_FILTER_ALARMS, settings.storedInterruptionFilter.flow.value())
 
         sync(active = false)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALARMS, manager.currentInterruptionFilter)
-        assertNull(settings.storedInterruptionFilterFlow.value())
+        assertNull(settings.storedInterruptionFilter.flow.value())
     }
 
     @Test
@@ -75,7 +75,7 @@ class FocusDndControllerTest {
         shadowOf(manager).setNotificationPolicyAccessGranted(false)
         sync(active = true)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, manager.currentInterruptionFilter)
-        assertNull(settings.storedInterruptionFilterFlow.value())
+        assertNull(settings.storedInterruptionFilter.flow.value())
     }
 
     @Test
@@ -90,6 +90,6 @@ class FocusDndControllerTest {
         sync(active = true)
         shadowOf(manager).setNotificationPolicyAccessGranted(false)
         drive { dnd.restoreIfOwned() }
-        assertNull("a stale filter is never applied later", settings.storedInterruptionFilterFlow.value())
+        assertNull("a stale filter is never applied later", settings.storedInterruptionFilter.flow.value())
     }
 }

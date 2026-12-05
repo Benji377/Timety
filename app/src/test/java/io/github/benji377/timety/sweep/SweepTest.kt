@@ -2,16 +2,17 @@ package io.github.benji377.timety.sweep
 
 import android.content.Context
 import android.content.Intent
-import io.github.benji377.timety.testutil.SampleData
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sun.net.httpserver.HttpServer
 import io.github.benji377.timety.MainActivity
+import io.github.benji377.timety.testutil.CurrentTestDispatcher
+import io.github.benji377.timety.testutil.SampleData
 import io.github.benji377.timety.testutil.ScreenRobot
 import io.github.benji377.timety.testutil.TestApplicationRule
-import io.github.benji377.timety.testutil.CurrentTestDispatcher
 import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import org.junit.After
@@ -36,7 +37,7 @@ abstract class SweepTest : ScreenRobot {
 
     // Compose runs its effects on the app's dispatcher, so waiting for the screen to settle also
     // runs the app's pending work: no test polls.
-    override val compose: ComposeTestRule = createEmptyComposeRule(effectContext = appRule.dispatcher)
+    override val compose: ComposeTestRule = createEmptyComposeRule(ComposeUiTestConfig(effectContext = appRule.dispatcher))
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(appRule).around(compose)

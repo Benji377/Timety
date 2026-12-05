@@ -1,7 +1,6 @@
 package io.github.benji377.timety.ui.components.task
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -31,9 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoFilterChip
-import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
-import io.github.benji377.timety.ui.components.common.PickerTapTarget
-import io.github.benji377.timety.ui.components.common.detailFieldColors
+import io.github.benji377.timety.ui.components.common.NeoPickerField
 import io.github.benji377.timety.ui.components.common.rememberFullHeightSheetState
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
@@ -80,25 +77,21 @@ fun ReminderField(
     val fieldLabel = stringResource(
         if (entries.isEmpty()) R.string.reminderFieldAdd else R.string.reminderFieldLabel
     )
-    Box(modifier = Modifier.fillMaxWidth()) {
-        NeoOutlinedTextField(
-            value = when (entries.size) {
-                0 -> ""
-                1 -> entries.first().let { entry -> listOfNotNull(entry.label, entry.time).joinToString(" | ") }
-                else -> pluralStringResource(
-                    R.plurals.reminderFieldCount, entries.size, entries.size
-                )
-            },
-            onValueChange = {},
-            enabled = false,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(fieldLabel) },
-            leadingIcon = { Icon(AppIcons.NotificationsFilled, null) },
-            trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
-            colors = detailFieldColors(isEditing),
-        )
-        PickerTapTarget(label = fieldLabel, enabled = isEditing, onClick = { showSheet = true })
-    }
+    NeoPickerField(
+        value = when (entries.size) {
+            0 -> ""
+            1 -> entries.first().let { entry -> listOfNotNull(entry.label, entry.time).joinToString(" | ") }
+            else -> pluralStringResource(
+                R.plurals.reminderFieldCount, entries.size, entries.size
+            )
+        },
+        label = fieldLabel,
+        onClick = { showSheet = true },
+        enabled = isEditing,
+        modifier = Modifier.fillMaxWidth(),
+        leadingIcon = { Icon(AppIcons.NotificationsFilled, null) },
+        trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
+    )
 
     // The field names a lone reminder itself; the list only spells out several.
     if (entries.size > 1) {

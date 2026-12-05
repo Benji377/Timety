@@ -65,7 +65,7 @@ fun GroupedHabitsSection(
     onStacksReordered: (stackNames: List<String>) -> Unit = {},
     habitBuilder: @Composable (habit: HabitWithCompletions, isDone: Boolean, isStacked: Boolean, lock: StackLock, isReorderMode: Boolean) -> Unit,
 ) {
-    val allStandalone = remember(habits) { habits.filter { it.habit.stackName.isNullOrBlank() } }
+    val allStandalone = remember(habits) { habits.filter { it.habit.stackName == null } }
     // With [pinnedFirst], pinned habits go above the stacks, oldest pin first. They keep their
     // sort order, so unpinning puts them back where they were. Only standalone habits can be pinned.
     val pinned = remember(allStandalone, pinnedFirst) {
@@ -74,22 +74,19 @@ fun GroupedHabitsSection(
     val standalone = remember(allStandalone, pinned) { allStandalone - pinned.toSet() }
     // Indexed once so each stack is a lookup rather than a scan of every habit.
     val globalStacks = remember(allHabitsForStacks) {
-        allHabitsForStacks.groupBy { it.habit.stackName?.trim() }
+        HabitUtils.stacksByName(allHabitsForStacks) { it.habit }
     }
     // Ordered by the whole stack, so a stack keeps its place while some members are in another section.
     val stacks = remember(habits, allHabitsForStacks) {
-        val visible = habits.filter { !it.habit.stackName.isNullOrBlank() }
-            .groupBy { it.habit.stackName!!.trim() }
+        val visible = HabitUtils.stacksByName(habits) { it.habit }
         val order = HabitUtils.stackNamesInOrder(allHabitsForStacks.map { it.habit })
         visible.toList().sortedBy { (name, _) -> order.indexOf(name) }
     }
     val editStackLabel = stringResource(R.string.habitStackEdit)
-    // Held here because reorder mode swaps the composables below, which would reset their state.
-    var expandedStacks by rememberSaveable { mutableStateOf(emptyList<String>()) }
 
     Column {
         pinned.forEach { hwc ->
-            habitBuilder(hwc, HabitUtils.isCompletedOn(hwc, targetDate), false, StackLock.NONE, false)
+            HabitRow(hwc, targetDate, isStacked = false, StackLock.NONE, isReorderMode = false, habitBuilder)
         }
         DraggableReorderColumn(
             items = stacks,
@@ -109,7 +106,7 @@ fun GroupedHabitsSection(
             val globalStack = globalStacks[stackName].orEmpty()
             val completedCount = HabitUtils.getStackCompletionCount(globalStack, targetDate)
             val allDone = HabitUtils.isStackFullyCompleted(globalStack, targetDate)
-            val isExpanded = stackName in expandedStacks
+            var isExpanded by rememberSaveable { mutableStateOf(false) }
 
             // Give the stack header the same solid-fill, hairline-bordered card treatment as every
             // other tile, rather than the alpha-faded gray pill it used to be: fills in this app
@@ -127,10 +124,7 @@ fun GroupedHabitsSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                expandedStacks = if (isExpanded) expandedStacks - stackName
-                                else expandedStacks + stackName
-                            }
+                            .clickable { isExpanded = !isExpanded }
                             .padding(AppTheme.spaceMedium),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -188,33 +182,19 @@ fun GroupedHabitsSection(
                     }
 
                     AnimatedVisibility(visible = isExpanded) {
-                        Column {
-                            if (isReorderMode) {
-                                // Reorder mode temporarily suspends the completion-lock semantics
-                                // for editing, so there's no lock/divider bookkeeping to keep live
-                                // during a drag.
-                                DraggableReorderColumn(
-                                    items = sortedStackHabits,
-                                    key = { it.habit.id },
-                                    isReorderEnabled = true,
-                                    onOrderChanged = { onStackReordered(stackName, it) },
-                                ) { hwc, _ ->
-                                    val isDone = HabitUtils.isCompletedOn(hwc, targetDate)
-                                    habitBuilder(hwc, isDone, true, StackLock.NONE, true)
-                                }
-                            } else {
-                                sortedStackHabits.forEachIndexed { index, hwc ->
-                                    val isDone = HabitUtils.isCompletedOn(hwc, targetDate)
-
-                                    if (index > 0) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(horizontal = AppTheme.spaceLarge),
-                                        )
-                                    }
-
-                                    habitBuilder(hwc, isDone, true, locks[hwc.habit.id] ?: StackLock.NONE, false)
-                                }
+                        // Reorder mode suspends the completion locks for editing, so there is no
+                        // lock or divider bookkeeping to keep live during a drag.
+                        DraggableReorderColumn(
+                            items = sortedStackHabits,
+                            key = { it.habit.id },
+                            isReorderEnabled = isReorderMode,
+                            onOrderChanged = { onStackReordered(stackName, it) },
+                        ) { hwc, _ ->
+                            if (!isReorderMode && hwc.habit.id != sortedStackHabits.first().habit.id) {
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = AppTheme.spaceLarge))
                             }
+                            val lock = if (isReorderMode) StackLock.NONE else locks[hwc.habit.id] ?: StackLock.NONE
+                            HabitRow(hwc, targetDate, isStacked = true, lock, isReorderMode, habitBuilder)
                         }
                     }
                 }
@@ -227,8 +207,23 @@ fun GroupedHabitsSection(
             isReorderEnabled = isReorderMode,
             onOrderChanged = onStandaloneReordered,
         ) { hwc, _ ->
-            val isDone = HabitUtils.isCompletedOn(hwc, targetDate)
-            habitBuilder(hwc, isDone, false, StackLock.NONE, isReorderMode)
+            HabitRow(hwc, targetDate, isStacked = false, StackLock.NONE, isReorderMode, habitBuilder)
         }
     }
+}
+
+/**
+ * One habit's row, drawn by [habitBuilder] with whether it is done on [targetDate]. The one place
+ * the slot is called, whichever section the habit is in.
+ */
+@Composable
+private fun HabitRow(
+    hwc: HabitWithCompletions,
+    targetDate: LocalDate,
+    isStacked: Boolean,
+    lock: StackLock,
+    isReorderMode: Boolean,
+    habitBuilder: @Composable (habit: HabitWithCompletions, isDone: Boolean, isStacked: Boolean, lock: StackLock, isReorderMode: Boolean) -> Unit,
+) {
+    habitBuilder(hwc, HabitUtils.isCompletedOn(hwc, targetDate), isStacked, lock, isReorderMode)
 }

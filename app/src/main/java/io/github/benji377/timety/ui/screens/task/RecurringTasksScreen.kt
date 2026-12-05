@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,20 +27,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.dp
-import io.github.benji377.timety.ui.components.common.PinnedMarker
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
-import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.tag.TagEntity
+import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.components.common.TagFilterRow
+import io.github.benji377.timety.ui.components.common.rememberSnackbars
 import io.github.benji377.timety.ui.components.task.SubtaskProgressRow
 import io.github.benji377.timety.ui.components.task.recurrenceCadenceLabel
 import io.github.benji377.timety.ui.components.task.recurringStatusColor
@@ -50,6 +50,7 @@ import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
@@ -62,7 +63,6 @@ import io.github.benji377.timety.util.tag.TagFilter
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.due
-import io.github.benji377.timety.ui.utils.LocalClock
 
 /**
  * Lists all recurring tasks with their cadence, next due date, and completion count. Recurring
@@ -91,12 +91,12 @@ fun RecurringTasksScreen(
             .sortedWith(compareBy(nullsLast()) { it.task.pinnedAt })
     }
     val horizonDays by settingsViewModel.upcomingTasksHorizon.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val completeTask = rememberRecurringCompleter(viewModel, snackbarHostState)
-    val skipTask = rememberRecurringCompleter(viewModel, snackbarHostState, OccurrenceStatus.SKIPPED)
+    val snackbars = rememberSnackbars()
+    val completeTask = rememberRecurringCompleter(viewModel, snackbars = snackbars)
+    val skipTask = rememberRecurringCompleter(viewModel, OccurrenceStatus.SKIPPED, snackbars)
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbars.hostState) },
         topBar = {
             NeoTopBar(
                 title = stringResource(R.string.recurringTasksTitle),

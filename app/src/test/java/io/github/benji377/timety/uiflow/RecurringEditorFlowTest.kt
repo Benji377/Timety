@@ -61,7 +61,7 @@ class RecurringEditorFlowTest : SweepTest() {
     private fun startNew(title: String, due: LocalDate) {
         tapDesc(str(R.string.commonLabelAdd))
         typeInto(str(R.string.taskDetailsLabelTitle), title)
-        tapDesc(str(R.string.recurringTaskLabelNextDue), substring = true)
+        tap(str(R.string.recurringTaskLabelNextDue), substring = true)
         pickDate(due)
     }
 
@@ -71,7 +71,7 @@ class RecurringEditorFlowTest : SweepTest() {
         launch(seed = false)
         openRecurringTasks()
         startNew("Water the plants", nextMonday)
-        tapDesc(str(R.string.taskDetailsLabelDueTime))
+        tap(str(R.string.taskDetailsLabelDueTime))
         pickTime(LocalTime.of(8, 0), use24Hour = true)
         tap(str(R.string.recurrenceWeekly))
         tapDesc(weekday(DayOfWeek.MONDAY))

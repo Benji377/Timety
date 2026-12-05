@@ -1,8 +1,9 @@
 package io.github.benji377.timety.util.habit
 
 import io.github.benji377.timety.data.model.habit.HabitEntity
-import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import java.time.Instant
 import java.time.LocalDate
@@ -71,17 +72,19 @@ object HabitRates {
         if (from.isAfter(to)) return HabitRate(0, 0)
 
         val doneDays = completions.filterTo(HashSet()) { it in from..to }
-        return when (habit.frequency) {
-            HabitFrequency.DAILY -> HabitRate(doneDays.size, daysBetween(from, to))
-            HabitFrequency.WEEKLY_EXACT -> exactWeekdays(habit, doneDays, from, to)
-            HabitFrequency.WEEKLY_FLEXIBLE -> flexible(
-                habit, doneDays, from, to,
+        return when (val schedule = habit.schedule) {
+            HabitSchedule.Daily -> HabitRate(doneDays.size, daysBetween(from, to))
+            // All seven days for a broken row without any, so it expects something.
+            is HabitSchedule.OnWeekdays ->
+                exactWeekdays(schedule.days.ifEmpty { (1..DAYS_PER_WEEK).toSet() }, doneDays, from, to)
+            is HabitSchedule.PerWeek -> flexible(
+                schedule.target, doneDays, from, to,
                 periodStart = AppDateUtils::startOfWeekMonday,
                 periodEnd = { it.plusDays(DAYS_PER_WEEK - 1L) },
             )
 
-            HabitFrequency.MONTHLY_FLEXIBLE -> flexible(
-                habit, doneDays, from, to,
+            is HabitSchedule.PerMonth -> flexible(
+                schedule.target, doneDays, from, to,
                 periodStart = { it.withDayOfMonth(1) },
                 periodEnd = { it.plusMonths(1).minusDays(1) },
             )
@@ -93,14 +96,11 @@ object HabitRates {
         HabitRate(rates.sumOf { it.done }, rates.sumOf { it.expected })
 
     private fun exactWeekdays(
-        habit: HabitEntity,
+        weekdays: Set<Int>,
         doneDays: Set<LocalDate>,
         from: LocalDate,
         to: LocalDate,
     ): HabitRate {
-        val weekdays = HabitUtils.parseWeekdays(habit.targetWeekdays)
-            .filterTo(HashSet()) { it in 1..DAYS_PER_WEEK }
-            .ifEmpty { (1..DAYS_PER_WEEK).toSet() }
         val expected = generateSequence(from) { it.plusDays(1) }
             .takeWhile { !it.isAfter(to) }
             .count { it.dayOfWeek.value in weekdays }
@@ -110,14 +110,13 @@ object HabitRates {
     // Each week or month expects its target in proportion to the days of it in the range, which
     // also covers a week split by a month's edge. Early check-ins never read above 100%.
     private fun flexible(
-        habit: HabitEntity,
+        target: Int,
         doneDays: Set<LocalDate>,
         from: LocalDate,
         to: LocalDate,
         periodStart: (LocalDate) -> LocalDate,
         periodEnd: (LocalDate) -> LocalDate,
     ): HabitRate {
-        val target = habit.targetCount ?: 1
         var expected = 0.0
         var done = 0
         var start = periodStart(from)

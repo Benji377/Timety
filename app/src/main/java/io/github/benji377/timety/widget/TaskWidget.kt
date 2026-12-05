@@ -34,23 +34,25 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
-import io.github.benji377.timety.di.AppContainer
-import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.di.AppContainer
+import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.ui.components.task.recurringStatusColor
 import io.github.benji377.timety.ui.navigation.AppRoute
 import io.github.benji377.timety.ui.navigation.BottomNavItem
-import io.github.benji377.timety.ui.components.task.recurringStatusColor
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.inAppLanguage
 import io.github.benji377.timety.util.task.Due
-import io.github.benji377.timety.util.task.due
+import io.github.benji377.timety.util.task.HomeTaskBuckets
+import io.github.benji377.timety.util.task.HomeTaskItem
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
-import kotlinx.coroutines.flow.first
+import io.github.benji377.timety.util.task.due
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -81,22 +83,20 @@ internal suspend fun loadTaskWidgetRows(
 ): TaskWidgetRows {
     val today = now.atZone(zone).toLocalDate()
     // The app's own time-format setting, not the device's, so the widget matches the app.
-    val use24Hour = appContainer.settingsRepository.use24HourFormatFlow.first()
-    val horizonDays = appContainer.settingsRepository.upcomingTasksHorizonFlow.first()
+    val use24Hour = appContainer.settingsRepository.use24HourFormat.get()
+    val horizonDays = appContainer.settingsRepository.upcomingTasksHorizon.get()
 
     // Exclusive cutoff after the horizon window; one query covers overdue + due + upcoming.
     val windowEnd = today.plusDays(horizonDays.toLong() + 1).atStartOfDay(zone).toInstant()
     val openTasks = appContainer.taskRepository.getOpenTasksDueBefore(windowEnd)
-    val (duePlain, upcomingPlain) = openTasks.partition { task ->
-        val dueDay = task.dueDate?.atZone(zone)?.toLocalDate()
-        dueDay != null && !dueDay.isAfter(today)
-    }
-
-    val recurringByStatus = appContainer.recurringTaskRepository.getAllTasks()
-        .groupBy { RecurrenceUtils.statusOf(it, now, horizonDays) }
-    val dueRecurring = recurringByStatus[RecurringStatus.OVERDUE].orEmpty() +
-            recurringByStatus[RecurringStatus.DUE_TODAY].orEmpty()
-    val upcomingRecurring = recurringByStatus[RecurringStatus.UPCOMING].orEmpty()
+    val buckets = HomeTaskBuckets.of(
+        oneOff = openTasks,
+        task = { it },
+        recurring = appContainer.recurringTaskRepository.getAllTasks(),
+        now = now,
+        horizonDays = horizonDays,
+        zone = zone,
+    )
 
     fun TaskEntity.toRow(): TaskWidgetRow {
         val isOverdue = due?.isOverdue(now, zone) == true
@@ -128,15 +128,12 @@ internal suspend fun loadTaskWidgetRows(
         )
     }
 
-    val dueSorted = (duePlain.map { it.dueDate to it.toRow() } +
-            dueRecurring.map { it.dueDate as Instant? to it.toRow() })
-        .sortedBy { it.first }
-        .map { it.second }
-    val upcomingSorted = (upcomingPlain.map { it.dueDate to it.toRow() } +
-            upcomingRecurring.map { it.dueDate as Instant? to it.toRow() })
-        .sortedBy { it.first }
-        .map { it.second }
-    return TaskWidgetRows(dueSorted, upcomingSorted)
+    fun HomeTaskItem<TaskEntity>.toRow(): TaskWidgetRow = when (this) {
+        is HomeTaskItem.OneOff -> item.toRow()
+        is HomeTaskItem.Recurring -> task.toRow()
+    }
+
+    return TaskWidgetRows(buckets.due.map { it.toRow() }, buckets.upcoming.map { it.toRow() })
 }
 
 /**
@@ -168,8 +165,9 @@ class TaskWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appContainer = context.appContainer
         val rows = loadTaskWidgetRows(appContainer)
+        val localized = context.inAppLanguage()
         provideContent {
-            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, rows.due, rows.upcoming) }
+            GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(localized, rows.due, rows.upcoming) }
         }
     }
 

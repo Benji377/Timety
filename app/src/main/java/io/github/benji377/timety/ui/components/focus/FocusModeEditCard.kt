@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,8 +40,8 @@ import io.github.benji377.timety.data.model.focus.FocusModeEntity
 import io.github.benji377.timety.data.model.focus.PhaseType
 import io.github.benji377.timety.data.model.focus.SessionPhaseEntity
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
-import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.components.common.NeoButton
+import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTextButton
@@ -78,12 +77,6 @@ fun FocusModeEditCard(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var phaseDialogOpen by remember { mutableStateOf(false) }
     var editingPhaseIndex by remember { mutableStateOf<Int?>(null) }
-
-    // Keep the working copy in sync with freshly-loaded phases (async Room Flow) as long as the
-    // user isn't mid-edit, so an in-progress edit isn't overwritten by a fresh emission.
-    LaunchedEffect(phases) {
-        if (!isEditing) tempPhases = phases
-    }
 
     NeoCard(
         modifier = Modifier
@@ -129,7 +122,10 @@ fun FocusModeEditCard(
                 OverviewView(
                     mode = mode,
                     phases = phases,
-                    onEdit = { isEditing = true },
+                    onEdit = {
+                        tempPhases = phases
+                        isEditing = true
+                    },
                     onDeleteRequested = { showDeleteConfirm = true },
                 )
             }

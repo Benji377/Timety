@@ -360,7 +360,6 @@
     <string name="calendarHeaderTue">二</string>
     <string name="calendarHeaderWed">三</string>
     <string name="calendarLabelFocusOngoing">进行中</string>
-    <string name="calendarLabelSelect">点击日期查看详情</string>
     <string name="calendarMonthlyReportTitle">每月报告</string>
     <string name="calendarYearlyReportTitle">每年报告</string>
     <string name="calendarReportComparedHint">变化对比的是 %1$s。</string>

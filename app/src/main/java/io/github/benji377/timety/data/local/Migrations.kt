@@ -3,6 +3,10 @@ package io.github.benji377.timety.data.local
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.benji377.timety.data.model.focus.FocusTargetType
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeParseException
 import java.util.UUID
 
 /**
@@ -232,7 +236,7 @@ private fun dropCategoriesAndFocusTags(db: SupportSQLiteDatabase) {
     rebuildTable(
         db,
         table = "tasks",
-        child = "subtasks",
+        children = listOf("subtasks"),
         definition = "`id` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, " +
                 "`dueDate` INTEGER, `location` TEXT NOT NULL, `priority` TEXT NOT NULL, " +
                 "`size` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, `completedAt` INTEGER, " +
@@ -244,7 +248,7 @@ private fun dropCategoriesAndFocusTags(db: SupportSQLiteDatabase) {
     rebuildTable(
         db,
         table = "recurring_tasks",
-        child = "recurring_occurrences",
+        children = listOf("recurring_occurrences"),
         definition = "`id` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, " +
                 "`dueDate` INTEGER NOT NULL, `timeOfDayMinutes` INTEGER, `unit` TEXT NOT NULL, " +
                 "`interval` INTEGER NOT NULL, `daysOfWeek` TEXT, `monthlyMode` TEXT NOT NULL, " +
@@ -258,7 +262,7 @@ private fun dropCategoriesAndFocusTags(db: SupportSQLiteDatabase) {
     rebuildTable(
         db,
         table = "focus_sessions",
-        child = "distractions",
+        children = listOf("distractions"),
         definition = "`id` TEXT NOT NULL, `modeId` TEXT NOT NULL, `startTime` INTEGER NOT NULL, " +
                 "`endTime` INTEGER, `totalSecondsFocused` INTEGER NOT NULL, " +
                 "`isCompleted` INTEGER NOT NULL, `targetType` TEXT NOT NULL, `targetId` TEXT, " +
@@ -277,26 +281,30 @@ private fun dropCategoriesAndFocusTags(db: SupportSQLiteDatabase) {
 }
 
 /**
- * Replaces [table] with one holding only [columns]. Dropping it cascades to [child], so those rows
- * are parked in a temporary table and restored afterwards.
+ * Replaces [table] with one holding only [columns], filled from [select] on the old table (by
+ * default the same columns). Dropping it cascades to [children], so their rows are parked in
+ * temporary tables and restored afterwards.
  */
 private fun rebuildTable(
     db: SupportSQLiteDatabase,
     table: String,
-    child: String,
+    children: List<String>,
     definition: String,
     columns: String,
+    select: String = columns,
     indexSql: String? = null,
 ) {
-    db.execSQL("CREATE TABLE `${child}_backup` AS SELECT * FROM `$child`")
+    children.forEach { db.execSQL("CREATE TABLE `${it}_backup` AS SELECT * FROM `$it`") }
     db.execSQL("CREATE TABLE `${table}_new` ($definition)")
-    db.execSQL("INSERT INTO `${table}_new` ($columns) SELECT $columns FROM `$table`")
+    db.execSQL("INSERT INTO `${table}_new` ($columns) SELECT $select FROM `$table`")
     db.execSQL("DROP TABLE `$table`")
     db.execSQL("ALTER TABLE `${table}_new` RENAME TO `$table`")
     indexSql?.let(db::execSQL)
-    db.execSQL("DELETE FROM `$child`")
-    db.execSQL("INSERT INTO `$child` SELECT * FROM `${child}_backup`")
-    db.execSQL("DROP TABLE `${child}_backup`")
+    children.forEach { child ->
+        db.execSQL("DELETE FROM `$child`")
+        db.execSQL("INSERT INTO `$child` SELECT * FROM `${child}_backup`")
+        db.execSQL("DROP TABLE `${child}_backup`")
+    }
 }
 
 private fun createTagJoinTable(db: SupportSQLiteDatabase, table: String, column: String, parent: String) {
@@ -413,17 +421,21 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
 val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
-            "CREATE TABLE `mood_checkins` (`id` TEXT NOT NULL, `dayKey` TEXT NOT NULL, " +
+            "CREATE TABLE `mood_checkins` (`id` TEXT NOT NULL, `day` INTEGER NOT NULL, " +
                     "`rating` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"
         )
-        db.execSQL("CREATE INDEX `index_mood_checkins_dayKey` ON `mood_checkins` (`dayKey`)")
+        db.execSQL("CREATE INDEX `index_mood_checkins_day` ON `mood_checkins` (`day`)")
         db.query("SELECT `dayKey`, `rating`, `createdAt` FROM `day_ratings`").use { cursor ->
             while (cursor.moveToNext()) {
+                // Ratings were keyed by their `yyyy-MM-dd` day; one that isn't a day can't be placed.
+                val day = try {
+                    LocalDate.parse(cursor.getString(0))
+                } catch (_: DateTimeParseException) {
+                    continue
+                }
                 db.execSQL(
-                    "INSERT INTO `mood_checkins` (`id`, `dayKey`, `rating`, `createdAt`) VALUES (?, ?, ?, ?)",
-                    arrayOf<Any>(
-                        UUID.randomUUID().toString(), cursor.getString(0), cursor.getInt(1), cursor.getLong(2)
-                    )
+                    "INSERT INTO `mood_checkins` (`id`, `day`, `rating`, `createdAt`) VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(UUID.randomUUID().toString(), day.toEpochDay(), cursor.getInt(1), cursor.getLong(2))
                 )
             }
         }
@@ -437,6 +449,83 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("ALTER TABLE `user_profile_new` RENAME TO `user_profile`")
         db.execSQL("ALTER TABLE `habit_completions` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''")
         db.execSQL("ALTER TABLE `focus_sessions` ADD COLUMN `note` TEXT NOT NULL DEFAULT ''")
+        goalDeadlinesToDays(db)
+        unlinkedSessionsWithoutType(db)
+        dateOnlyTaskDuesToDays(db)
+    }
+}
+
+/**
+ * A date-only task was due at the local start of its day, with `hasDueTime` off; it gets that day
+ * in `dueDay` as an epoch day instead, read in the phone's zone it was picked in. Timed dues keep
+ * their instant, under the name `dueAt`.
+ */
+private fun dateOnlyTaskDuesToDays(db: SupportSQLiteDatabase) {
+    val zone = ZoneId.systemDefault()
+    val dueDays = buildMap {
+        db.query("SELECT `id`, `dueDate` FROM `tasks` WHERE `hasDueTime` = 0 AND `dueDate` IS NOT NULL").use { cursor ->
+            while (cursor.moveToNext()) {
+                put(cursor.getString(0), Instant.ofEpochMilli(cursor.getLong(1)).atZone(zone).toLocalDate())
+            }
+        }
+    }
+    rebuildTable(
+        db,
+        table = "tasks",
+        children = listOf("subtasks", "task_tags"),
+        definition = "`id` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, " +
+                "`dueAt` INTEGER, `dueDay` INTEGER, `location` TEXT NOT NULL, `priority` TEXT NOT NULL, " +
+                "`size` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, `completedAt` INTEGER, " +
+                "`createdAt` INTEGER NOT NULL, `reminders` TEXT NOT NULL, `place` TEXT, `pinnedAt` INTEGER, " +
+                "PRIMARY KEY(`id`)",
+        columns = "`id`, `title`, `description`, `dueAt`, `location`, `priority`, `size`, " +
+                "`isCompleted`, `completedAt`, `createdAt`, `reminders`, `place`, `pinnedAt`",
+        select = "`id`, `title`, `description`, CASE WHEN `hasDueTime` = 1 THEN `dueDate` END, " +
+                "`location`, `priority`, `size`, `isCompleted`, `completedAt`, `createdAt`, `reminders`, " +
+                "`place`, `pinnedAt`",
+    )
+    dueDays.forEach { (id, day) ->
+        db.execSQL("UPDATE `tasks` SET `dueDay` = ? WHERE `id` = ?", arrayOf<Any>(day.toEpochDay(), id))
+    }
+}
+
+/**
+ * A session linked to no item had the type TAG, though its tags live in `session_tags`; it gets
+ * no type instead, which needs the column to allow null.
+ */
+private fun unlinkedSessionsWithoutType(db: SupportSQLiteDatabase) {
+    val columns = "`id`, `modeId`, `startTime`, `endTime`, `totalSecondsFocused`, `isCompleted`, " +
+            "`targetType`, `targetId`, `targetLabel`, `note`"
+    rebuildTable(
+        db,
+        table = "focus_sessions",
+        children = listOf("distractions", "session_tags"),
+        definition = "`id` TEXT NOT NULL, `modeId` TEXT NOT NULL, `startTime` INTEGER NOT NULL, " +
+                "`endTime` INTEGER, `totalSecondsFocused` INTEGER NOT NULL, " +
+                "`isCompleted` INTEGER NOT NULL, `targetType` TEXT, `targetId` TEXT, " +
+                "`targetLabel` TEXT, `note` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`modeId`) " +
+                "REFERENCES `focus_modes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT",
+        columns = columns,
+        indexSql = "CREATE INDEX `index_focus_sessions_modeId` ON `focus_sessions` (`modeId`)",
+    )
+    db.execSQL(
+        "UPDATE `focus_sessions` SET `targetType` = NULL, `targetId` = NULL, `targetLabel` = NULL " +
+                "WHERE `targetType` = '${FocusTargetType.TAG.name}'"
+    )
+}
+
+/**
+ * Goal deadlines were the local end of the deadline day, in millis; they become that day, as an
+ * epoch day, so a time-zone change can't move them. Read in the zone they were picked in, the
+ * phone's.
+ */
+private fun goalDeadlinesToDays(db: SupportSQLiteDatabase) {
+    val zone = ZoneId.systemDefault()
+    db.query("SELECT `id`, `targetDate` FROM `goals`").use { cursor ->
+        while (cursor.moveToNext()) {
+            val day = Instant.ofEpochMilli(cursor.getLong(1)).atZone(zone).toLocalDate()
+            db.execSQL("UPDATE `goals` SET `targetDate` = ? WHERE `id` = ?", arrayOf<Any>(day.toEpochDay(), cursor.getString(0)))
+        }
     }
 }
 

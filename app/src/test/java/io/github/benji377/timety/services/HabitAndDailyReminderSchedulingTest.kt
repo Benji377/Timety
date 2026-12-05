@@ -10,15 +10,17 @@ import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
 import io.github.benji377.timety.testutil.armedReminder
 import io.github.benji377.timety.testutil.armedReminders
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.get
+import io.github.benji377.timety.testutil.idle
+import io.github.benji377.timety.testutil.ring
 import io.github.benji377.timety.testutil.shownNotification
 import io.github.benji377.timety.testutil.value
-import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.QuickHabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
+import io.github.benji377.timety.util.habit.QuickHabitScheduling
 import io.github.benji377.timety.util.reminder.MoodSchedule
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.idle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,7 +61,7 @@ class HabitAndDailyReminderSchedulingTest {
     @After
     fun tearDown() = viewModels.clear()
 
-    private fun scheduler() = drive { ReminderScheduler.create(app, appRule.container.settingsRepository, appRule.container.clock) }
+    private fun scheduler() = drive { ReminderScheduler.create(app, appRule.container.clock) }
 
     /** A reminder time an hour from now, to the minute. */
     private val inAnHour: LocalTime get() = LocalTime.now(clock).plusHours(1).truncatedTo(ChronoUnit.MINUTES)
@@ -195,7 +197,7 @@ class HabitAndDailyReminderSchedulingTest {
         idle()
         assertTrue(app.armedReminder(id) != null)
         val armed = app.armedReminder(id)!!
-        assertEquals("INTERVAL", armed.repeat)
+        assertEquals("the receiver arms the next one from the stored quick habit", "NONE", armed.repeat)
         assertEquals(NotificationService.CHANNEL_QUICK_HABITS, armed.channelId)
         assertEquals("Drink water", armed.body)
         val untilRing = Duration.between(clock.instant(), armed.triggerAt)
@@ -215,7 +217,7 @@ class HabitAndDailyReminderSchedulingTest {
     }
 
     @Test
-    fun quickHabitEdit_storesItsWindowAndWeekdaysInTheAlarm() {
+    fun quickHabitEdit_isWhatTheNextRingArmsFrom() {
         val vm = viewModels.get<QuickHabitViewModel>()
         val quick = Fixtures.quickHabit(intervalMinutes = 30, start = 8 * 60, end = 20 * 60, weekdays = setOf(1, 3))
         vm.addQuickHabit(quick)
@@ -225,10 +227,16 @@ class HabitAndDailyReminderSchedulingTest {
 
         vm.updateQuickHabit(quick.copy(intervalMinutes = 120, targetWeekdays = null))
         idle()
-        assertTrue(app.armedReminder(id)?.intent?.getIntExtra(NotificationService.EXTRA_INTERVAL, 0) == 120)
-        val intent = app.armedReminder(id)!!.intent
-        assertEquals(8 * 60, intent.getIntExtra(NotificationService.EXTRA_START_MIN, -1))
-        assertEquals(20 * 60, intent.getIntExtra(NotificationService.EXTRA_END_MIN, -1))
+        app.ring(app.armedReminder(id)!!)
+        idle()
+        val expected = QuickHabitScheduling.nextTrigger(
+            now = clock.instant(),
+            intervalMinutes = 120,
+            startMinuteOfDay = 8 * 60,
+            endMinuteOfDay = 20 * 60,
+            allowedWeekdays = emptySet(),
+        )
+        assertEquals(expected, app.armedReminder(id)?.triggerAt)
         assertEquals(1, appRule.container.quickHabitRepository.allQuickHabits.value().size)
     }
 

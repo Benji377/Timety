@@ -37,10 +37,10 @@ import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.services.FocusTimerManager
 import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.testutil.TestApplicationRule
+import io.github.benji377.timety.testutil.drive
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
-import io.github.benji377.timety.testutil.drive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,6 +51,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
@@ -140,7 +142,7 @@ class BackupRoundTripTest {
         assertEquals(
             "session phase",
             seeded.phase.copy(id = 0),
-            target.focusRepository.getPhasesForMode(seeded.mode.id).first().single().copy(id = 0),
+            target.focusRepository.allModesWithPhases.first().single().phases.single().copy(id = 0),
         )
         assertEquals(
             "focus sessions",
@@ -205,7 +207,7 @@ class BackupRoundTripTest {
 
         assertTrue(target.backupService.importFromJson(broken).isFailure)
         assertEquals("habit", seeded.habit, target.habitRepository.allHabits.first().single())
-        assertEquals(false, target.settingsRepository.showHomeGreetingFlow.first())
+        assertEquals(false, target.settingsRepository.showHomeGreeting.get())
     }
 
     @Test
@@ -224,16 +226,16 @@ class BackupRoundTripTest {
         target.backupService.importFromJson(payload).getOrThrow()
 
         // A mistyped locale would otherwise crash every launch when read as a String.
-        assertEquals("system", target.settingsRepository.appLocaleCodeFlow.first())
-        assertEquals(false, target.settingsRepository.showHomeGreetingFlow.first())
-        assertEquals(2, target.settingsRepository.storedInterruptionFilterFlow.first())
+        assertEquals("system", target.settingsRepository.appLocaleCode.get())
+        assertEquals(false, target.settingsRepository.showHomeGreeting.get())
+        assertEquals(2, target.settingsRepository.storedInterruptionFilter.get())
     }
 
     @Test
     fun restoreDuringAFocusSession_failsWithoutChangingAnything() = drive {
         val seeded = seedOneOfEverything(target)
         val backup = JSONObject(exportFrom(source).readText())
-        FocusTimerManager.setMode("Deep work", 25 * 60, isRestPhase = false)
+        FocusTimerManager.setMode(25 * 60, isRestPhase = false)
         FocusTimerManager.startTimer()
         try {
             val result = target.backupService.importFromJson(backup)
@@ -275,11 +277,11 @@ class BackupRoundTripTest {
 
         settings.restoreAll(mapOf("maxNodeMins" to 90, "exactAlarmPromptDeclined" to false))
 
-        assertEquals("not in the backup, so back to its default", true, settings.showHomeGreetingFlow.first())
-        assertEquals(false, settings.accordionExpandedFlow(AccordionKey.TASKS_DONE).first())
-        assertEquals(90, settings.maxNodeMinsFlow.first())
-        assertEquals(2, settings.storedInterruptionFilterFlow.first())
-        assertTrue("\"Don't ask again\" belongs to this phone", settings.exactAlarmPromptDeclinedFlow.first())
+        assertEquals("not in the backup, so back to its default", true, settings.showHomeGreeting.get())
+        assertEquals(false, settings.accordionExpanded(AccordionKey.TASKS_DONE).get())
+        assertEquals(90, settings.maxNodeMins.get())
+        assertEquals(2, settings.storedInterruptionFilter.get())
+        assertTrue("\"Don't ask again\" belongs to this phone", settings.exactAlarmPromptDeclined.get())
     }
 
     @Test
@@ -359,10 +361,10 @@ class BackupRoundTripTest {
 
         target.backupService.importFromUri(exportFrom(source)).getOrThrow()
 
-        assertEquals(emptySet<TaskInput>(), target.settingsRepository.taskSkeletonFlow.first().on)
+        assertEquals(emptySet<TaskInput>(), target.settingsRepository.taskSkeleton.get().on)
         assertEquals(
             HabitInput.entries.toSet() - HabitInput.STACK,
-            target.settingsRepository.habitSkeletonFlow.first().on,
+            target.settingsRepository.habitSkeleton.get().on,
         )
     }
 
@@ -515,7 +517,6 @@ class BackupRoundTripTest {
             // The newest frequency: an exporter or importer that doesn't know it falls back to daily.
             frequency = HabitFrequency.MONTHLY_FLEXIBLE,
             targetCount = 3,
-            targetWeekdays = "[1,3,5]",
             reminderTimes = "[1260]",
             createdAt = now,
             colorValue = 0xFF00FF00.toInt(),
@@ -536,7 +537,7 @@ class BackupRoundTripTest {
             intervalMinutes = 90,
             startMinuteOfDay = 8 * 60,
             endMinuteOfDay = 20 * 60,
-            targetWeekdays = "[1,2,3,4,5]",
+            targetWeekdays = setOf(1, 2, 3, 4, 5),
             isEnabled = false,
             createdAt = now,
         )
@@ -546,7 +547,7 @@ class BackupRoundTripTest {
             id = "task-1",
             title = "Write the report",
             description = "Two pages",
-            dueDate = now.plus(2, ChronoUnit.DAYS),
+            dueAt = now.plus(2, ChronoUnit.DAYS),
             location = "Office",
             place = TaskPlace(
                 name = "Office",
@@ -594,7 +595,7 @@ class BackupRoundTripTest {
             iconCodePoint = 0xE801,
             targetValue = 300,
             unitLabel = "km",
-            targetDate = now.plus(30, ChronoUnit.DAYS),
+            targetDate = now.plus(30, ChronoUnit.DAYS).atZone(ZoneId.systemDefault()).toLocalDate(),
             createdAt = now,
         )
         val goalEntry = GoalEntryEntity(goalId = goal.id, value = 42, timestamp = now)
@@ -603,8 +604,8 @@ class BackupRoundTripTest {
 
         // Several check-ins on one day, oldest first as the DAO returns them.
         val moodCheckIns = listOf(
-            MoodCheckInEntity(dayKey = "2026-08-11", rating = 1, createdAt = now.minusSeconds(60)),
-            MoodCheckInEntity(dayKey = "2026-08-11", rating = 3, createdAt = now),
+            MoodCheckInEntity(day = LocalDate.of(2026, 8, 11), rating = 1, createdAt = now.minusSeconds(60)),
+            MoodCheckInEntity(day = LocalDate.of(2026, 8, 11), rating = 3, createdAt = now),
         )
         moodCheckIns.forEach { container.database.moodCheckInDao().insert(it) }
 

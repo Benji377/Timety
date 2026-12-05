@@ -8,9 +8,9 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.services.CompletionActions
-import kotlinx.coroutines.flow.first
-import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.TestApplicationRule
+import io.github.benji377.timety.testutil.drive
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -34,7 +34,7 @@ class RecurringChecklistTest {
 
     private val container get() = appRule.container
     private val repository get() = container.recurringTaskRepository
-    private val completion get() = CompletionActions(container.reminders, container.widgets, container.clock)
+    private val completion get() = CompletionActions(container.reminders, container.clock)
 
     private val due by lazy { clock.instant().truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.HOURS) }
     private val task by lazy {

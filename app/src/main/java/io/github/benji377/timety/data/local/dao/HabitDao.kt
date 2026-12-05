@@ -87,6 +87,32 @@ interface HabitDao {
     fun deleteEmptyStacks()
 
     /** Gives every stack a row and drops rows whose stack has no habits left. */
+    // Habit writes and the stack rows they imply, each as one unit, so no reader sees a stack
+    // without members or a member without its stack.
+    @Transaction
+    fun insertHabitAndSyncStacks(habit: HabitEntity) {
+        insertHabit(habit)
+        syncStacks()
+    }
+
+    @Transaction
+    fun updateHabitsAndSyncStacks(habits: List<HabitEntity>) {
+        updateHabits(habits)
+        syncStacks()
+    }
+
+    @Transaction
+    fun deleteHabitAndSyncStacks(habit: HabitEntity) {
+        deleteHabit(habit)
+        syncStacks()
+    }
+
+    @Transaction
+    fun clearAllAndSyncStacks() {
+        clearAll()
+        syncStacks()
+    }
+
     @Transaction
     fun syncStacks() {
         insertMissingStacks()

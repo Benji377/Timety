@@ -29,13 +29,9 @@ object MoodStats {
     fun average(percents: Collection<Int>): Int? =
         percents.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
 
-    /** Each rated day's mood percent; check-ins with an unreadable day or rating are skipped. */
+    /** Each rated day's mood percent; check-ins with an unknown rating are skipped. */
     fun byDay(checkIns: List<MoodCheckInEntity>): Map<LocalDate, Int> {
-        val ratings = checkIns.mapNotNull { row ->
-            val day = runCatching { LocalDate.parse(row.dayKey) }.getOrNull()
-            val rating = DayRating.fromValue(row.rating)
-            if (day != null && rating != null) day to rating else null
-        }
+        val ratings = checkIns.mapNotNull { row -> DayRating.fromValue(row.rating)?.let { row.day to it } }
         return ratings.groupBy({ it.first }, { it.second })
             .mapNotNull { (day, dayRatings) -> percent(dayRatings)?.let { day to it } }
             .toMap()

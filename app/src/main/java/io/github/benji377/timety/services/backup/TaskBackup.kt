@@ -15,9 +15,11 @@ import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.util.habit.QuickHabitScheduling.MINUTES_PER_DAY
+import io.github.benji377.timety.util.task.due
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.ZoneId
 
 // Backup JSON for tasks and recurring tasks.
 
@@ -25,8 +27,10 @@ internal fun TaskWithSubtasks.toBackupJson(): JSONObject = JSONObject().apply {
     put("id", task.id)
     put("title", task.title)
     put("description", task.description)
-    put("dueDate", orNull(task.dueDate?.toString()))
-    put("hasDueTime", task.hasDueTime)
+    // A date-only due as its day, and also as the start of that day the way older versions read it.
+    put("dueDate", orNull(task.due?.at?.toString()))
+    put("hasDueTime", task.due?.hasTime ?: true)
+    put("dueDay", orNull(task.dueDay?.toString()))
     put("location", task.location)
     put("place", orNull(task.place?.toJson()))
     put("priority", task.priority.name)
@@ -48,8 +52,10 @@ internal fun taskFromBackup(json: JSONObject, now: Instant): TaskWithSubtasks {
         id = id,
         title = json.stringOrNull("title") ?: "",
         description = json.stringOrNull("description") ?: "",
-        dueDate = json.instantOrNull("dueDate"),
-        hasDueTime = json.optBoolean("hasDueTime", true),
+        dueAt = json.instantOrNull("dueDate")?.takeIf { json.optBoolean("hasDueTime", true) },
+        dueDay = json.localDateOrNull("dueDay")
+            ?: json.instantOrNull("dueDate")?.takeUnless { json.optBoolean("hasDueTime", true) }
+                ?.atZone(ZoneId.systemDefault())?.toLocalDate(),
         location = json.stringOrNull("location") ?: "",
         place = json.optJSONObject("place")?.let { TaskPlace.fromJson(it) },
         priority = json.enumOr("priority", Priority.MEDIUM),

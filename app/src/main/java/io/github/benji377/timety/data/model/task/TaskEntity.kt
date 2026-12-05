@@ -3,6 +3,7 @@ package io.github.benji377.timety.data.model.task
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.time.Instant
+import java.time.LocalDate
 
 /** Priority level of a task, from low to very high. */
 enum class Priority(val value: Int) {
@@ -35,9 +36,13 @@ data class TaskEntity(
     val id: String,
     val title: String,
     val description: String = "",
-    val dueDate: Instant? = null,
-    // False = due any time on [dueDate]'s day, which is then stored as the local start of the day.
-    val hasDueTime: Boolean = true,
+    /** When a task with a time of day is due; null for a date-only task or one without a due date. */
+    val dueAt: Instant? = null,
+    /**
+     * The day a date-only task is due, any time that day. Stored as a date, so it stays on its day
+     * when the time zone changes. Never set together with [dueAt].
+     */
+    val dueDay: LocalDate? = null,
     val location: String = "",
     val priority: Priority = Priority.MEDIUM,
     val size: TaskSize = TaskSize.MEDIUM,

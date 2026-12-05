@@ -7,6 +7,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import io.github.benji377.timety.data.model.task.OccurrenceStatus
+import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
@@ -83,4 +85,66 @@ interface RecurringTaskDao {
     /** Unticks the whole checklist for the next round. */
     @Query("UPDATE recurring_subtasks SET isCompleted = 0 WHERE recurringTaskId = :taskId")
     fun resetSubtasks(taskId: String)
+
+    /** A new recurring task and its checklist as one unit. */
+    @Transaction
+    fun insertWithSubtasks(task: RecurringTaskEntity, subtasks: List<RecurringSubtaskEntity>) {
+        insert(task)
+        subtasks.forEach(::insertSubtask)
+    }
+
+    /**
+     * Logs a round of [task] with [status] and moves it on to [nextDueDate], as one unit. Null,
+     * changing nothing, when the task is gone or no longer due when [task] says: a second tap from
+     * a list that hasn't caught up must not log the round twice. A completed round records and
+     * unticks the checklist.
+     */
+    @Transaction
+    fun logRound(
+        task: RecurringTaskEntity,
+        status: OccurrenceStatus,
+        now: Instant,
+        nextDueDate: (RecurringTaskEntity) -> Instant,
+    ): RecurringCompletionUndo? {
+        val stored = getById(task.id)?.takeIf { it.dueDate == task.dueDate } ?: return null
+        val subtasks = if (status == OccurrenceStatus.COMPLETED) getSubtasks(stored.id) else emptyList()
+        val occurrenceId = insertOccurrence(
+            RecurringOccurrenceEntity(
+                recurringTaskId = stored.id,
+                completedAt = now,
+                status = status,
+                previousDueDate = stored.dueDate,
+                // Nothing to report without a checklist, rather than "0/0".
+                subtasksDone = subtasks.takeIf { it.isNotEmpty() }?.count { it.isCompleted },
+                subtasksTotal = subtasks.size.takeIf { it > 0 },
+            )
+        )
+        if (subtasks.any { it.isCompleted }) resetSubtasks(stored.id)
+        val advanced = stored.copy(dueDate = nextDueDate(stored))
+        update(advanced)
+        return RecurringCompletionUndo(occurrenceId, stored.dueDate, advanced, subtasks)
+    }
+
+    /**
+     * Deletes [occurrence], and moves its task back to the due date it had before when that round
+     * was the last to move it and [isWhereItLeftIt] the task's current due date. Returns the task
+     * moved back, or null.
+     */
+    @Transaction
+    fun uncheckRound(
+        occurrence: RecurringOccurrenceEntity,
+        isWhereItLeftIt: (task: RecurringTaskEntity, previousDueDate: Instant) -> Boolean,
+    ): RecurringTaskEntity? {
+        val task = getById(occurrence.recurringTaskId)
+        val previous = occurrence.previousDueDate
+        val wasLastToMoveIt = task != null && getLatestAdvancingOccurrenceId(task.id) == occurrence.id
+        val restored = if (wasLastToMoveIt && previous != null && isWhereItLeftIt(task, previous)) {
+            task.copy(dueDate = previous)
+        } else {
+            null
+        }
+        deleteOccurrenceById(occurrence.id)
+        restored?.let(::update)
+        return restored
+    }
 }

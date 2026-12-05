@@ -2,6 +2,7 @@ package io.github.benji377.timety.util.stats
 
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.util.task.due
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -38,7 +39,7 @@ object TaskTiming {
     ): DueDateRate {
         val taskPairs = tasks.mapNotNull { task ->
             val completedAt = task.completedAt.takeIf { task.isCompleted }
-            val due = task.dueDate
+            val due = task.due?.at
             if (completedAt != null && due != null) completedAt to due else null
         }
         val occurrencePairs = recurring.flatMap { it.completed }.mapNotNull { occurrence ->

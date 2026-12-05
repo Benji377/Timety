@@ -18,7 +18,6 @@ import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.di.AppContainer
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -123,7 +122,7 @@ data class SampleData(val tag: TagEntity?) {
             (1L..5L).forEach { daysAgo ->
                 container.moodCheckInRepository.log(
                     MoodCheckInEntity(
-                        dayKey = AppDateUtils.dayKey(LocalDate.now(container.clock).minusDays(daysAgo)),
+                        day = LocalDate.now(container.clock).minusDays(daysAgo),
                         rating = DayRating.entries[(daysAgo % 3).toInt()].value,
                         createdAt = container.clock.instant().minus(Duration.ofDays(daysAgo)),
                     ),

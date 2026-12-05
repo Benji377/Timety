@@ -43,7 +43,6 @@ import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import io.github.benji377.timety.ui.screens.stats.StatsPage
 import io.github.benji377.timety.ui.theme.HabitColor
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -240,7 +239,7 @@ class ScreenshotTest {
         repeat(62) { daysAgo ->
             container.moodCheckInRepository.log(
                 MoodCheckInEntity(
-                    dayKey = AppDateUtils.dayKey(LocalDate.now().minusDays(daysAgo.toLong())),
+                    day = LocalDate.now().minusDays(daysAgo.toLong()),
                     rating = ratings[daysAgo % ratings.size],
                     createdAt = at(-daysAgo.toLong(), 20),
                 ),
@@ -281,7 +280,7 @@ class ScreenshotTest {
                 id = "habit_read",
                 name = "Read 20 Pages",
                 frequency = HabitFrequency.WEEKLY_EXACT,
-                targetWeekdays = "[${LocalDate.now().dayOfWeek.value}]",
+                targetWeekdays = setOf(LocalDate.now().dayOfWeek.value),
                 notes = "Keep the momentum going before lunch.",
                 createdAt = Instant.now(),
                 colorValue = habitColor,
@@ -313,7 +312,7 @@ class ScreenshotTest {
                 id = "task_proposal",
                 title = "Finish project proposal",
                 description = "Polish the scope, milestones, and budget notes.",
-                dueDate = at(0, -3),
+                dueAt = at(0, -3),
                 location = "Home office",
                 priority = Priority.HIGH,
                 size = TaskSize.LARGE,
@@ -335,7 +334,7 @@ class ScreenshotTest {
                 id = "task_client",
                 title = "Reply to client email",
                 description = "Answer the questions from yesterday's review.",
-                dueDate = at(0, 23),
+                dueAt = at(0, 23),
                 location = "Inbox",
                 priority = Priority.VERY_HIGH,
                 size = TaskSize.SMALL,
@@ -348,7 +347,7 @@ class ScreenshotTest {
                 id = "task_retro",
                 title = "Prepare sprint retro",
                 description = "Collect highlights and blockers for Friday.",
-                dueDate = at(2, 0),
+                dueAt = at(2, 0),
                 location = "Meeting room",
                 createdAt = at(0, 0),
             )
@@ -358,7 +357,7 @@ class ScreenshotTest {
                 id = "task_backup",
                 title = "Back up phone photos",
                 description = "Archive the last trip and mark it complete.",
-                dueDate = at(-1, 0),
+                dueAt = at(-1, 0),
                 location = "Laptop",
                 priority = Priority.LOW,
                 size = TaskSize.SMALL,

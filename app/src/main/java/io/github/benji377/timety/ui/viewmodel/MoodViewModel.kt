@@ -9,12 +9,10 @@ import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.repository.MoodCheckInRepository
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.services.NotificationService
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.reminder.MoodSchedule
 import io.github.benji377.timety.util.stats.MoodStats
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -28,13 +26,13 @@ class MoodViewModel(
     private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) : AndroidViewModel(application) {
-    /** Whether mood shows up at all. False until loaded, so it never flashes up while off. */
-    val enabled: StateFlow<Boolean> = settingsRepository.moodCheckInsFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    /** Whether mood shows up at all. */
+    val enabled: StateFlow<Boolean> = settingsRepository.moodCheckIns.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settingsRepository.moodCheckIns.value)
 
-    /** Every check-in by [AppDateUtils.dayKey]. Null until loaded, so "not loaded" isn't "unrated". */
-    val checkInsByDay: StateFlow<Map<String, List<MoodCheckInEntity>>?> = moodCheckInRepository.allCheckIns
-        .map { checkIns -> checkIns.groupBy { it.dayKey } }
+    /** Every check-in by its day. Null until loaded, so "not loaded" isn't "unrated". */
+    val checkInsByDay: StateFlow<Map<LocalDate, List<MoodCheckInEntity>>?> = moodCheckInRepository.allCheckIns
+        .map { checkIns -> checkIns.groupBy { it.day } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Each rated day's mood percent. Null until loaded. */
@@ -42,18 +40,18 @@ class MoodViewModel(
         .map(MoodStats::byDay)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    /** When the app asks, and how. Null until loaded. */
-    val schedule: StateFlow<MoodSchedule?> = settingsRepository.moodScheduleFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    /** When the app asks, and how. */
+    val schedule: StateFlow<MoodSchedule> = settingsRepository.moodSchedule.flow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), settingsRepository.moodSchedule.value)
 
     fun log(day: LocalDate, rating: DayRating) = viewModelScope.launch {
         moodCheckInRepository.log(
             MoodCheckInEntity(
-                dayKey = AppDateUtils.dayKey(day),
+                day = day,
                 rating = rating.value,
                 createdAt = clock.instant(),
             ),
-            settingsRepository.moodFrequencyFlow.first(),
+            settingsRepository.moodFrequency.get(),
         )
         // Today is answered, so nothing that is showing needs to ask.
         if (day == LocalDate.now(clock)) {

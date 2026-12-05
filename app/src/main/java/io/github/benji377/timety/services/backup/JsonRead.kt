@@ -2,9 +2,11 @@ package io.github.benji377.timety.services.backup
 
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeParseException
 import java.util.UUID
 
 // Lenient readers for backup payloads: a missing, null or unreadable value reads as absent, so
@@ -18,6 +20,16 @@ internal fun JSONObject.intOrNull(key: String): Int? =
 
 internal fun JSONObject.instantOrNull(key: String): Instant? =
     stringOrNull(key)?.let(::parseInstantFlexible)
+
+/** A `yyyy-MM-dd` day, or null when missing or not a real date. */
+internal fun JSONObject.localDateOrNull(key: String): LocalDate? =
+    stringOrNull(key)?.let {
+        try {
+            LocalDate.parse(it)
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
 
 internal fun JSONObject.intList(key: String): List<Int> {
     val array = optJSONArray(key) ?: return emptyList()

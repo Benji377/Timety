@@ -61,29 +61,25 @@ class HabitRepository(
         }
 
     suspend fun insertHabit(habit: HabitEntity) = withContext(io) {
-        habitDao.insertHabit(habit)
-        habitDao.syncStacks()
+        habitDao.insertHabitAndSyncStacks(habit.normalized())
     }
 
-    suspend fun updateHabit(habit: HabitEntity) = withContext(io) {
-        habitDao.updateHabit(habit)
-        habitDao.syncStacks()
-    }
+    suspend fun updateHabit(habit: HabitEntity) = updateHabits(listOf(habit))
 
     suspend fun updateHabits(habits: List<HabitEntity>) = withContext(io) {
-        habitDao.updateHabits(habits)
-        habitDao.syncStacks()
+        habitDao.updateHabitsAndSyncStacks(habits.map { it.normalized() })
     }
 
     suspend fun deleteHabit(habit: HabitEntity) = withContext(io) {
-        habitDao.deleteHabit(habit)
-        habitDao.syncStacks()
+        habitDao.deleteHabitAndSyncStacks(habit)
     }
 
     suspend fun clearAll() = withContext(io) {
-        habitDao.clearAll()
-        habitDao.syncStacks()
+        habitDao.clearAllAndSyncStacks()
     }
+
+    // A stack name is stored trimmed, and a blank one as no stack, so readers compare names as they are.
+    private fun HabitEntity.normalized() = copy(stackName = stackName?.trim()?.ifEmpty { null })
 
     suspend fun getStacks(): List<HabitStackEntity> = withContext(io) {
         habitDao.getStacks()

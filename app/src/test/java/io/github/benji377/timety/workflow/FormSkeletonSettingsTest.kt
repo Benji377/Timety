@@ -33,7 +33,7 @@ class FormSkeletonSettingsTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val storeFile = File(context.cacheDir, "form_skeleton_test.preferences_pb")
-    private val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { storeFile })
+    private val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { storeFile }, storeScope)
 
     @After
     fun tearDown() {
@@ -42,8 +42,8 @@ class FormSkeletonSettingsTest {
         context.deleteDatabase(FILE_DB)
     }
 
-    private fun taskOn() = runBlocking { settings.taskSkeletonFlow.first().on }
-    private fun habitOn() = runBlocking { settings.habitSkeletonFlow.first().on }
+    private fun taskOn() = runBlocking { settings.taskSkeleton.get().on }
+    private fun habitOn() = runBlocking { settings.habitSkeleton.get().on }
 
     @Test
     fun switches_persistAndSwitchBackOn() = runBlocking {

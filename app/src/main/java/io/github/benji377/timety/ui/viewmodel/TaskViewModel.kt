@@ -2,14 +2,13 @@ package io.github.benji377.timety.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.tag.TaggedItemType
+import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.services.Reminders
-import io.github.benji377.timety.widget.WidgetRefresher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +21,6 @@ class TaskViewModel(
     private val taskRepository: TaskRepository,
     private val tagRepository: TagRepository,
     private val reminders: Reminders,
-    private val widgets: WidgetRefresher,
     private val clock: Clock,
 ) : ViewModel() {
     val allTasks: StateFlow<List<TaskWithSubtasks>> = taskRepository.allTasks
@@ -37,11 +35,9 @@ class TaskViewModel(
 
     fun addTask(task: TaskEntity, subtasks: List<SubtaskEntity>, tagIds: Set<String> = emptySet()) {
         launchToCompletion {
-            taskRepository.insertTask(task)
-            subtasks.forEach { taskRepository.insertSubtask(it) }
+            taskRepository.insertWithSubtasks(task, subtasks)
             tagRepository.setItemTags(TaggedItemType.TASK, task.id, tagIds)
             reminders.scheduleTask(task)
-            widgets.refreshTasks()
         }
     }
 
@@ -51,7 +47,6 @@ class TaskViewModel(
             taskRepository.updateTask(task)
             tagIds?.let { tagRepository.setItemTags(TaggedItemType.TASK, task.id, it) }
             reminders.scheduleTask(task)
-            widgets.refreshTasks()
         }
     }
 
@@ -59,7 +54,6 @@ class TaskViewModel(
         launchToCompletion {
             taskRepository.deleteTask(task)
             reminders.cancelTask(task.id)
-            widgets.refreshTasks()
         }
     }
 
@@ -73,7 +67,6 @@ class TaskViewModel(
             )
             taskRepository.updateTask(updatedTask)
             reminders.scheduleTask(updatedTask)
-            widgets.refreshTasks()
         }
     }
 

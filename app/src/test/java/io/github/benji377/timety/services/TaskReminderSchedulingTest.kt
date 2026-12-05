@@ -3,6 +3,7 @@ package io.github.benji377.timety.services
 import android.app.Application
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
+import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.testutil.Fixtures
 import io.github.benji377.timety.testutil.TestApplicationRule
@@ -10,13 +11,13 @@ import io.github.benji377.timety.testutil.TestViewModels
 import io.github.benji377.timety.testutil.armedReminder
 import io.github.benji377.timety.testutil.armedReminderIds
 import io.github.benji377.timety.testutil.armedReminders
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.get
+import io.github.benji377.timety.testutil.idle
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.RecurrenceUtils
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.idle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -53,7 +54,7 @@ class TaskReminderSchedulingTest {
     @After
     fun tearDown() = viewModels.clear()
 
-    private fun scheduler() = drive { ReminderScheduler.create(app, appRule.container.settingsRepository, appRule.container.clock) }
+    private fun scheduler() = drive { ReminderScheduler.create(app, appRule.container.clock) }
 
     private fun taskSlot(taskId: String, slot: Int) = taskId.hashCode() + slot
 
@@ -181,12 +182,12 @@ class TaskReminderSchedulingTest {
         drive { repository.insertTask(task) }
         scheduler().scheduleTaskReminders(task)
 
-        val completed = drive { CompletionActions(appRule.container.reminders, appRule.container.widgets, appRule.container.clock).completeTask(repository, task.id) }
+        val completed = drive { CompletionActions(appRule.container.reminders, appRule.container.clock).completeTask(repository, task.id) }
 
         assertTrue(completed)
         assertNull(app.armedReminder(taskSlot(task.id, 0)))
         assertTrue(drive { repository.getTaskById(task.id)!!.isCompleted })
-        assertTrue("a second completion changes nothing", !drive { CompletionActions(appRule.container.reminders, appRule.container.widgets, appRule.container.clock).completeTask(repository, task.id) })
+        assertTrue("a second completion changes nothing", !drive { CompletionActions(appRule.container.reminders, appRule.container.clock).completeTask(repository, task.id) })
     }
 
     @Test

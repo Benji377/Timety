@@ -30,6 +30,7 @@ import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.DetailTopBarActions
@@ -43,7 +44,9 @@ import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.rememberFormSource
+import io.github.benji377.timety.ui.utils.rememberInputsWithValue
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
@@ -52,7 +55,8 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.task.CustomReminderIssue
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.ReminderUtils
-import io.github.benji377.timety.ui.utils.LocalClock
+import io.github.benji377.timety.util.task.due
+import io.github.benji377.timety.util.task.withDue
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -103,8 +107,8 @@ fun TaskDetailScreen(
         )
     }
     var size by rememberSaveable(formTask) { mutableStateOf(existingTask?.size ?: TaskSize.MEDIUM) }
-    var dueDate by rememberSaveable(formTask) { mutableStateOf(existingTask?.dueDate) }
-    var hasDueTime by rememberSaveable(formTask) { mutableStateOf(existingTask?.hasDueTime ?: true) }
+    var dueDate by rememberSaveable(formTask) { mutableStateOf(existingTask?.due?.at) }
+    var hasDueTime by rememberSaveable(formTask) { mutableStateOf(existingTask?.due?.hasTime ?: true) }
     val due = dueDate?.let { Due(it, hasDueTime) }
     // Null until the user changes them, so a save doesn't overwrite tags still loading.
     var pickedTagIds by rememberSaveable(formTask) { mutableStateOf<Set<String>?>(null) }
@@ -123,26 +127,17 @@ fun TaskDetailScreen(
     // the task as it was when editing began, so clearing a field mid-edit doesn't hide it. View
     // mode follows the same rule, so an input that's off doesn't show up with its default.
     val skeleton by settingsViewModel.taskSkeleton.collectAsState()
-    val saved = formSource?.task
-    fun shows(input: TaskInput, hasValue: Boolean) = skeleton.shows(input, hasValue)
-    val showsTags = shows(TaskInput.TAGS, !taskTags[taskId].isNullOrEmpty())
-    val showsDescription = shows(TaskInput.DESCRIPTION, !saved?.description.isNullOrBlank())
-    val showsPriority = shows(
-        TaskInput.PRIORITY_EFFORT,
-        saved != null && (saved.priority != Priority.MEDIUM || saved.size != TaskSize.MEDIUM),
-    )
-    val showsDue = shows(TaskInput.DUE, saved?.dueDate != null)
+    val withValue = rememberInputsWithValue(existingTaskWithSubtasks, isEditing, ::taskInputsWithValue)
+    fun shows(input: TaskInput) = skeleton.shows(input, input in withValue)
+    val showsTags = skeleton.shows(TaskInput.TAGS, !taskTags[taskId].isNullOrEmpty())
+    val showsDescription = shows(TaskInput.DESCRIPTION)
+    val showsPriority = shows(TaskInput.PRIORITY_EFFORT)
+    val showsDue = shows(TaskInput.DUE)
     // Reminders count from the due date, so they're only on while the due date is on too.
-    val hasReminders = !saved?.reminders.isNullOrEmpty()
-    val showsReminders = showsDue && shows(TaskInput.REMINDERS, hasReminders) && shows(TaskInput.DUE, hasReminders)
-    val showsLocation = shows(TaskInput.LOCATION, !saved?.location.isNullOrBlank())
-    // Subtasks save as they change, so a recreation mid-edit would find none left after the user
-    // deleted the last one; whether there were any when editing began is saved across it.
-    val hadSubtasksAtEditStart = rememberSaveable(isEditing) {
-        !existingTaskWithSubtasks?.subtasks.isNullOrEmpty()
-    }
-    val hasSubtasks = if (isEditing) hadSubtasksAtEditStart else !existingTaskWithSubtasks?.subtasks.isNullOrEmpty()
-    val showsChecklist = shows(TaskInput.CHECKLIST, hasSubtasks)
+    val hasReminders = TaskInput.REMINDERS in withValue
+    val showsReminders = showsDue && shows(TaskInput.REMINDERS) && skeleton.shows(TaskInput.DUE, hasReminders)
+    val showsLocation = shows(TaskInput.LOCATION)
+    val showsChecklist = shows(TaskInput.CHECKLIST)
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
@@ -215,14 +210,12 @@ fun TaskDetailScreen(
                                 place = place,
                                 priority = priority,
                                 size = size,
-                                dueDate = dueDate,
-                                hasDueTime = hasDueTime,
                                 reminders = reminders,
                                 isCompleted = existingTask?.isCompleted ?: false,
                                 completedAt = existingTask?.completedAt,
                                 createdAt = existingTask?.createdAt ?: clock.instant(),
                                 pinnedAt = existingTask?.pinnedAt,
-                            )
+                            ).withDue(due)
                             if (isNewTask) {
                                 val subtasksToSave =
                                     subtasks.map { it.copy(taskId = taskToSave.id) }
@@ -483,3 +476,14 @@ fun TaskDetailScreen(
 private const val DEFAULT_PICKER_HOUR = 12
 
 private enum class PickerTarget { DUE_DATE, DUE_TIME, CUSTOM_REMINDER }
+
+/** The inputs [source] has a value for, which stay on in the editor whatever Settings > Forms says. */
+private fun taskInputsWithValue(source: TaskWithSubtasks): Set<TaskInput> = buildSet {
+    val task = source.task
+    if (task.description.isNotBlank()) add(TaskInput.DESCRIPTION)
+    if (task.priority != Priority.MEDIUM || task.size != TaskSize.MEDIUM) add(TaskInput.PRIORITY_EFFORT)
+    if (task.due != null) add(TaskInput.DUE)
+    if (task.reminders.isNotEmpty()) add(TaskInput.REMINDERS)
+    if (task.location.isNotBlank()) add(TaskInput.LOCATION)
+    if (source.subtasks.isNotEmpty()) add(TaskInput.CHECKLIST)
+}

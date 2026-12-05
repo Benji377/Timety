@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * A quantified target with a deadline: "ride 30 km by September". Progress is logged as
@@ -20,7 +21,8 @@ data class GoalEntity(
     val iconCodePoint: Int? = null,
     val targetValue: Int,
     val unitLabel: String, // User-defined, e.g. "km", "books".
-    val targetDate: Instant,
+    /** The deadline day; the whole day counts, so a goal finished on it is on time. */
+    val targetDate: LocalDate,
     val createdAt: Instant,
     val completedAt: Instant? = null // Null while the goal is still active.
 )

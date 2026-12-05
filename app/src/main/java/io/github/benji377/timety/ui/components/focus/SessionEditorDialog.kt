@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,26 +38,26 @@ import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.focus.FocusTargetSelection
 import io.github.benji377.timety.data.model.focus.icon
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDurationPickerDialog
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
+import io.github.benji377.timety.ui.components.common.NeoPickerField
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.TypeColorScope
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.ui.utils.LocalClock
-import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -192,12 +191,11 @@ fun SessionEditorDialog(
                     Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
 
                     if (fixedTargetLabel != null) {
-                        NeoOutlinedTextField(
+                        NeoPickerField(
                             value = fixedTargetLabel,
-                            onValueChange = {},
-                            readOnly = true,
+                            label = stringResource(R.string.focusSessionEditorTarget),
+                            onClick = {},
                             enabled = false,
-                            label = { Text(stringResource(R.string.focusSessionEditorTarget)) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
@@ -329,8 +327,8 @@ fun EditSessionDialog(
 ) {
     val modes by focusViewModel.allModes.collectAsState()
     val sessionTags by tagViewModel.sessionTags.collectAsState()
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = LocalSnackbarHostState.current
+    // The app-wide scope: this dialog leaves right after, which would cancel its own.
+    val snackbars = LocalSnackbars.current
     val updatedMessage = stringResource(R.string.focusSessionUpdatedSnackbar)
     val deletedMessage = stringResource(R.string.focusSessionDeletedSnackbar)
 
@@ -350,13 +348,13 @@ fun EditSessionDialog(
         onDelete = {
             focusViewModel.deleteSession(session)
             onDismiss()
-            scope.launch { snackbarHostState.showSnackbar(deletedMessage) }
+            snackbars.show(deletedMessage)
         },
         onDismiss = onDismiss,
         onSave = { mode, start, end, target, note ->
             focusViewModel.updateSession(session, mode, start, end, target, note)
             onDismiss()
-            scope.launch { snackbarHostState.showSnackbar(updatedMessage) }
+            snackbars.show(updatedMessage)
         },
     )
 }

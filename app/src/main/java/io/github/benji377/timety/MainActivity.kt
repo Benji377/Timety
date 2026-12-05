@@ -2,30 +2,28 @@ package io.github.benji377.timety
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.content.res.Resources
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
+import io.github.benji377.timety.ui.components.common.rememberSnackbars
 import io.github.benji377.timety.ui.navigation.AppRoute
 import io.github.benji377.timety.ui.navigation.BottomNavRoutes
 import io.github.benji377.timety.ui.screens.MainScreen
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.TimetyTheme
 import io.github.benji377.timety.ui.utils.DateFormatSettings
 import io.github.benji377.timety.ui.utils.LocalClock
@@ -33,9 +31,9 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.LocalTaskSkeleton
 import io.github.benji377.timety.util.LocaleHelper
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.util.Locale
 
 /** Single-activity entry point that sets up localization, theme, and the Compose UI tree. */
 class MainActivity : ComponentActivity() {
@@ -54,8 +52,14 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
+        // The one wait for the settings: everything after reads them at once, so the first frame
+        // already has the user's theme, language and inputs.
         val settings = newBase.appContainer.settingsRepository
-        appliedLocaleCode = runBlocking { settings.appLocaleCodeFlow.first() }
+        runBlocking { settings.awaitLoaded() }
+        appliedLocaleCode = settings.appLocaleCode.value
+        // Also the default for dates and numbers formatted without a context; back on the device's
+        // language, that is the device's locale again.
+        Locale.setDefault(LocaleHelper.localeOf(appliedLocaleCode) ?: Resources.getSystem().configuration.locales[0])
         super.attachBaseContext(LocaleHelper.wrap(newBase, appliedLocaleCode))
     }
 
@@ -65,56 +69,43 @@ class MainActivity : ComponentActivity() {
         // rendering identical on older OS versions.
         enableEdgeToEdge()
 
-        // Android 12+ sends a root activity to the background on Back instead of finishing it.
-        // Do the same on older versions: finishing drops the activity-scoped focus view model,
-        // and with it the bookkeeping of a session still running in the timer service. Navigation's
-        // own Back handling registers later, so it still takes precedence while it can pop.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
-        }
-
         val settings = appContainer.settingsRepository
         // Only a fresh launch carries a request; a rebuild (rotation, language change) would replay it.
         if (savedInstanceState == null) navTarget.value = intent?.navTargetExtra()
 
-        // Read before the first frame, so a capture or the recents preview can't catch the content
-        // while the setting loads.
-        applyScreenCaptureBlock(runBlocking { settings.blockScreenCaptureFlow.first() })
+        // Before the first frame, so a capture or the recents preview can't catch the content.
+        applyScreenCaptureBlock(settings.blockScreenCapture.value)
         lifecycleScope.launch {
-            settings.blockScreenCaptureFlow.collect { applyScreenCaptureBlock(it) }
+            settings.blockScreenCapture.flow.collect { applyScreenCaptureBlock(it) }
         }
 
         // Recreate the Activity when the selected language changes.
         lifecycleScope.launch {
-            settings.appLocaleCodeFlow.collect { code ->
+            settings.appLocaleCode.flow.collect { code ->
                 if (code != appliedLocaleCode) recreate()
             }
         }
 
         setContent {
-            val themePref by settings.themePrefFlow.collectAsState(initial = ThemeMode.SYSTEM)
+            val themePref by settings.themePref.flow.collectAsState(initial = settings.themePref.value)
             val darkTheme = when (themePref) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
 
-            val use24HourFormat by settings.use24HourFormatFlow.collectAsState(initial = true)
-            val dateFormatCode by settings.dateFormatFlow.collectAsState(initial = "System")
-            // Read up front like the capture block, so tiles never flash inputs that are off.
-            val taskSkeleton by settings.taskSkeletonFlow.collectAsState(
-                initial = remember { runBlocking { settings.taskSkeletonFlow.first() } },
-            )
+            val use24HourFormat by settings.use24HourFormat.flow.collectAsState(initial = settings.use24HourFormat.value)
+            val dateFormatCode by settings.dateFormat.flow.collectAsState(initial = settings.dateFormat.value)
+            val taskSkeleton by settings.taskSkeleton.flow.collectAsState(initial = settings.taskSkeleton.value)
 
             TimetyTheme(darkTheme = darkTheme) {
-                val snackbarHostState =
-                    androidx.compose.runtime.remember { SnackbarHostState() }
+                val snackbars = rememberSnackbars()
                 CompositionLocalProvider(
                     LocalDateFormatSettings provides DateFormatSettings(
                         use24HourFormat,
                         dateFormatCode
                     ),
-                    LocalSnackbarHostState provides snackbarHostState,
+                    LocalSnackbars provides snackbars,
                     LocalTaskSkeleton provides taskSkeleton,
                     LocalClock provides appContainer.clock,
                 ) {

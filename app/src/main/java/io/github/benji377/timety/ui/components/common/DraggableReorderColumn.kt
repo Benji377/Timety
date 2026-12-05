@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,7 +30,8 @@ import kotlin.math.roundToInt
  * Renders [items] in a plain [Column]. While [isReorderEnabled], each item drags to swap past its
  * neighbors, and [onOrderChanged] fires with the new order on drag end. A drag starts immediately,
  * or after a long-press when [dragAfterLongPress] (so taps and list scrolling keep working). While
- * disabled it is a pure passthrough with no gesture handling attached.
+ * disabled no gesture handling is attached. Items keep their composition (and state) when reorder
+ * mode toggles.
  *
  * Tile heights vary (notes, progress bars), so each is tracked live via [onGloballyPositioned]
  * rather than assumed uniform.
@@ -46,16 +46,8 @@ fun <T> DraggableReorderColumn(
     dragAfterLongPress: Boolean = false,
     itemContent: @Composable (item: T, isBeingDragged: Boolean) -> Unit,
 ) {
-    if (!isReorderEnabled) {
-        Column(modifier) {
-            items.forEach { item -> itemContent(item, false) }
-        }
-        return
-    }
-
     val currentItems by rememberUpdatedState(items)
-    var localOrder by remember { mutableStateOf(items) }
-    LaunchedEffect(items) { localOrder = items }
+    var localOrder by remember(items) { mutableStateOf(items) }
 
     val itemHeights = remember { mutableStateMapOf<String, Int>() }
     var draggingKey by remember { mutableStateOf<String?>(null) }
@@ -77,7 +69,8 @@ fun <T> DraggableReorderColumn(
                                 if (itemKey == draggingKey) dragOffsetPx.roundToInt() else 0
                             )
                         }
-                        .pointerInput(itemKey, dragAfterLongPress) {
+                        .pointerInput(itemKey, dragAfterLongPress, isReorderEnabled) {
+                            if (!isReorderEnabled) return@pointerInput
                             val onDragStart: (Offset) -> Unit = {
                                 if (dragAfterLongPress) {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)

@@ -26,12 +26,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
+import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.ui.components.common.SwipeToDeleteBox
 import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -40,11 +40,10 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
-import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
-import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.ui.utils.LocalClock
+import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
+import io.github.benji377.timety.util.task.due
 import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Card row for a single task: checkbox, title/description, optional subtask progress, priority and
@@ -135,11 +134,11 @@ fun TaskListTile(
                         TagChips(tags)
                     }
                 }
-                val dueDate = task.dueDate
-                if (dueDate != null) {
+                val due = task.due
+                if (due != null) {
                     Spacer(Modifier.width(AppTheme.spaceMedium))
                     TaskDueCorner(
-                        due = Due(dueDate, task.hasDueTime),
+                        due = due,
                         color = borderColor,
                         dateFormatCode = dateFormatCode,
                         use24HourFormat = use24HourFormat,
@@ -209,9 +208,5 @@ internal fun SubtaskCount(completed: Int, total: Int) {
 private fun getBorderColor(task: TaskEntity, isOverdue: Boolean, today: LocalDate): Color {
     if (task.isCompleted) return SuccessColor
     if (isOverdue) return ErrorColor
-    val dueDate = task.dueDate
-    if (dueDate != null) {
-        if (dueDate.atZone(ZoneId.systemDefault()).toLocalDate() == today) return WarningColor
-    }
-    return TaskColor
+    return if (task.due?.date() == today) WarningColor else TaskColor
 }

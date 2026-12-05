@@ -6,13 +6,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
-import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.TestApplicationRule
+import io.github.benji377.timety.testutil.drive
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.LocalDate
 
 /** What logging a mood does to the check-ins a day already has. */
 @RunWith(AndroidJUnit4::class)
@@ -26,18 +27,18 @@ class MoodCheckInTest {
 
 
 
-    private fun checkIn(rating: DayRating, second: Long, day: String = "2026-12-01") =
-        MoodCheckInEntity(dayKey = day, rating = rating.value, createdAt = Instant.ofEpochSecond(second))
+    private fun checkIn(rating: DayRating, second: Long, day: LocalDate = DEC_1) =
+        MoodCheckInEntity(day = day, rating = rating.value, createdAt = Instant.ofEpochSecond(second))
 
-    private suspend fun ratings(day: String = "2026-12-01") = moods.getForDay(day).map { DayRating.fromValue(it.rating) }
+    private suspend fun ratings(day: LocalDate = DEC_1) = moods.getForDay(day).map { DayRating.fromValue(it.rating) }
 
     @Test
     fun ratingADayAgain_replacesItsOnlyCheckIn() = drive {
         moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.END_OF_DAY)
-        moods.log(checkIn(DayRating.OK, 1, day = "2026-11-30"), MoodFrequency.END_OF_DAY)
+        moods.log(checkIn(DayRating.OK, 1, day = NOV_30), MoodFrequency.END_OF_DAY)
         moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.END_OF_DAY)
         assertEquals(listOf(DayRating.GREAT), ratings())
-        assertEquals("other days stay as they are", listOf(DayRating.OK), ratings("2026-11-30"))
+        assertEquals("other days stay as they are", listOf(DayRating.OK), ratings(NOV_30))
     }
 
     @Test
@@ -62,5 +63,10 @@ class MoodCheckInTest {
         moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.SET_TIMES)
         moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.SET_TIMES)
         assertEquals(listOf(DayRating.BAD, DayRating.GREAT), ratings())
+    }
+
+    private companion object {
+        val DEC_1: LocalDate = LocalDate.of(2026, 12, 1)
+        val NOV_30: LocalDate = LocalDate.of(2026, 11, 30)
     }
 }

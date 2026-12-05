@@ -13,24 +13,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,26 +39,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.form.TaskInput
 import io.github.benji377.timety.data.model.task.MonthlyMode
+import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
-import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
+import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
+import io.github.benji377.timety.ui.components.common.DetailTopBarActions
 import io.github.benji377.timety.ui.components.common.DigitsOnly
 import io.github.benji377.timety.ui.components.common.DraggableReorderColumn
-import io.github.benji377.timety.ui.components.common.DetailTopBarActions
 import io.github.benji377.timety.ui.components.common.FieldLabel
 import io.github.benji377.timety.ui.components.common.FormSectionHeader
 import io.github.benji377.timety.ui.components.common.NeoButton
@@ -73,6 +72,7 @@ import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
+import io.github.benji377.timety.ui.components.common.rememberSnackbars
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
 import io.github.benji377.timety.ui.components.task.recurrenceOrdinalName
@@ -87,9 +87,11 @@ import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.utils.rememberFormSource
+import io.github.benji377.timety.ui.utils.rememberInputsWithValue
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -98,12 +100,12 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.task.Due
+import io.github.benji377.timety.util.task.MonthlyChoice
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.ReminderPreset
 import io.github.benji377.timety.util.task.ReminderUtils
-import io.github.benji377.timety.ui.utils.LocalClock
+import io.github.benji377.timety.util.task.withRule
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -111,8 +113,6 @@ import java.time.format.TextStyle
 import java.util.UUID
 
 /** Which monthly anchoring the user picked; mapped to [MonthlyMode] plus ordinal on save. */
-private enum class MonthlyChoice { DAY_OF_MONTH, NTH_WEEKDAY, LAST_WEEKDAY }
-
 private enum class RecurringPickerTarget { DUE_DATE, DUE_TIME, PAST_OCCURRENCE }
 
 /**
@@ -175,15 +175,7 @@ fun RecurringTaskDetailScreen(
     var selectedWeekdays by rememberSaveable(formTask) {
         mutableStateOf(HabitUtils.parseWeekdays(existingTask?.daysOfWeek))
     }
-    var monthlyChoice by rememberSaveable(formTask) {
-        mutableStateOf(
-            when {
-                existingTask?.monthlyMode != MonthlyMode.NTH_WEEKDAY -> MonthlyChoice.DAY_OF_MONTH
-                existingTask.monthlyOrdinal == RecurringTaskEntity.LAST_ORDINAL -> MonthlyChoice.LAST_WEEKDAY
-                else -> MonthlyChoice.NTH_WEEKDAY
-            }
-        )
-    }
+    var monthlyChoice by rememberSaveable(formTask) { mutableStateOf(MonthlyChoice.of(existingTask)) }
     var reminderOffsets by rememberSaveable(formTask) {
         mutableStateOf(existingTask?.reminderOffsetsMinutes ?: emptyList())
     }
@@ -201,22 +193,16 @@ fun RecurringTaskDetailScreen(
     // date belongs to the repeat rule here, so it has no switch, but reminders still follow the due
     // date switch to match the Forms page.
     val skeleton by settingsViewModel.taskSkeleton.collectAsState()
-    fun shows(input: TaskInput, hasValue: Boolean) = skeleton.shows(input, hasValue)
-    val showsTags = shows(TaskInput.TAGS, !recurringTags[recurringTaskId].isNullOrEmpty())
-    val showsDescription = shows(TaskInput.DESCRIPTION, !formTask?.description.isNullOrBlank())
-    val showsPriority = shows(
-        TaskInput.PRIORITY_EFFORT,
-        formTask != null && (formTask.priority != Priority.MEDIUM || formTask.size != TaskSize.MEDIUM),
-    )
-    val hasReminders = !formTask?.reminderOffsetsMinutes.isNullOrEmpty()
-    val showsReminders = shows(TaskInput.REMINDERS, hasReminders) && shows(TaskInput.DUE, hasReminders)
-    val showsWindow = shows(TaskInput.WINDOW, formTask?.windowUnit != null)
-    val showsLocation = shows(TaskInput.LOCATION, !formTask?.location.isNullOrBlank())
-    // Subtasks save as they change, so a recreation mid-edit would find none left after the user
-    // deleted the last one; whether there were any when editing began is saved across it.
-    val hadSubtasksAtEditStart = rememberSaveable(isEditing) { !existing?.subtasks.isNullOrEmpty() }
-    val hasSubtasks = if (isEditing) hadSubtasksAtEditStart else !existing?.subtasks.isNullOrEmpty()
-    val showsChecklist = shows(TaskInput.CHECKLIST, hasSubtasks)
+    val withValue = rememberInputsWithValue(existing, isEditing, ::recurringInputsWithValue)
+    fun shows(input: TaskInput) = skeleton.shows(input, input in withValue)
+    val showsTags = skeleton.shows(TaskInput.TAGS, !recurringTags[recurringTaskId].isNullOrEmpty())
+    val showsDescription = shows(TaskInput.DESCRIPTION)
+    val showsPriority = shows(TaskInput.PRIORITY_EFFORT)
+    val hasReminders = TaskInput.REMINDERS in withValue
+    val showsReminders = shows(TaskInput.REMINDERS) && skeleton.shows(TaskInput.DUE, hasReminders)
+    val showsWindow = shows(TaskInput.WINDOW)
+    val showsLocation = shows(TaskInput.LOCATION)
+    val showsChecklist = shows(TaskInput.CHECKLIST)
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
     // A non-null target keeps its picker dialog open.
@@ -242,15 +228,18 @@ fun RecurringTaskDetailScreen(
         }
     }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val snackbars = rememberSnackbars()
+    // Remembered here, not in the history item: a lazy item scrolled away would cancel the Undo.
+    val completeTask = rememberRecurringCompleter(viewModel, snackbars = snackbars)
+    // Offered for any status: skipping a far-off round (a holiday) is legitimate.
+    val skipTask = rememberRecurringCompleter(viewModel, OccurrenceStatus.SKIPPED, snackbars)
     val titleRequiredMsg = stringResource(R.string.taskDetailsSnackbarTitleRequired)
 
     val dueLocalDate = dueDate?.atZone(zone)?.toLocalDate()
-    // The nth-weekday options only exist for a concrete due date; a 5th occurrence of a weekday
-    // is offered as "last" instead.
-    val nthOrdinal = dueLocalDate?.let { RecurrenceUtils.ordinalInMonth(it) }?.takeIf { it <= 4 }
+    // The weekday options only exist for a concrete due date, and only the ones that day offers.
+    val nthOrdinal = dueLocalDate?.let(MonthlyChoice::nthOrdinalOf)
     val lastAvailable = dueLocalDate?.let { RecurrenceUtils.isLastWeekdayOfMonth(it) } ?: false
+    val effectiveChoice = dueLocalDate?.let(monthlyChoice::effectiveOn) ?: MonthlyChoice.DAY_OF_MONTH
 
     fun save() {
         // Flagged up front so the field shows its error even when another check stops the save.
@@ -261,18 +250,13 @@ fun RecurringTaskDetailScreen(
         dueError = dueDate == null
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) {
-            scope.launch { snackbarHostState.showSnackbar(titleRequiredMsg) }
+            snackbars.show(titleRequiredMsg)
             return
         }
         val due = dueDate
         val dueLocal = due?.atZone(zone)?.toLocalDate()
         if (due == null || dueLocal == null) return
         if (interval == null || windowError) return
-        val effectiveChoice = when {
-            monthlyChoice == MonthlyChoice.LAST_WEEKDAY && lastAvailable -> MonthlyChoice.LAST_WEEKDAY
-            monthlyChoice == MonthlyChoice.NTH_WEEKDAY && nthOrdinal != null -> MonthlyChoice.NTH_WEEKDAY
-            else -> MonthlyChoice.DAY_OF_MONTH
-        }
         val taskToSave = RecurringTaskEntity(
             id = recurringTaskId ?: newItemId,
             title = trimmedTitle,
@@ -287,37 +271,19 @@ fun RecurringTaskDetailScreen(
                 dueTimeMinutes ?: due.atZone(zone).let { it.hour * 60 + it.minute }
             } else null,
             unit = unit,
-            interval = interval,
-            daysOfWeek = if (unit == RecurrenceUnit.WEEK) {
-                HabitUtils.serializeWeekdays(
-                    selectedWeekdays.ifEmpty { setOf(dueLocal.dayOfWeek.value) }
-                )
-            } else null,
-            monthlyMode = if (unit == RecurrenceUnit.MONTH && effectiveChoice != MonthlyChoice.DAY_OF_MONTH) {
-                MonthlyMode.NTH_WEEKDAY
-            } else MonthlyMode.DAY_OF_MONTH,
-            monthlyDay = if (
-                unit == RecurrenceUnit.YEAR ||
-                (unit == RecurrenceUnit.MONTH && effectiveChoice == MonthlyChoice.DAY_OF_MONTH)
-            ) {
-                // A due date clamped to a short month (Feb 28 for "the 31st" or a yearly Feb 29)
-                // must not become the rule.
-                existingTask?.monthlyDay?.takeIf { existingTask.dueDate == due } ?: dueLocal.dayOfMonth
-            } else null,
-            monthlyOrdinal = when {
-                unit != RecurrenceUnit.MONTH -> null
-                effectiveChoice == MonthlyChoice.NTH_WEEKDAY -> nthOrdinal
-                effectiveChoice == MonthlyChoice.LAST_WEEKDAY -> RecurringTaskEntity.LAST_ORDINAL
-                else -> null
-            },
-            monthlyWeekday = if (unit == RecurrenceUnit.MONTH && effectiveChoice != MonthlyChoice.DAY_OF_MONTH) {
-                dueLocal.dayOfWeek.value
-            } else null,
             reminderOffsetsMinutes = reminderOffsets,
             windowAmount = windowAmount,
             windowUnit = windowUnit,
             createdAt = existingTask?.createdAt ?: clock.instant(),
             pinnedAt = existingTask?.pinnedAt,
+        ).withRule(
+            unit = unit,
+            interval = interval,
+            due = dueLocal,
+            weekdays = selectedWeekdays,
+            monthlyChoice = monthlyChoice,
+            // Kept while the due date is unchanged: it may be one clamped to a short month.
+            keptMonthlyDay = existingTask?.monthlyDay?.takeIf { existingTask.dueDate == due },
         )
         if (isNew) {
             viewModel.addTask(taskToSave, subtasks.map { it.copy(recurringTaskId = taskToSave.id) }, pickedTagIds.orEmpty())
@@ -335,7 +301,7 @@ fun RecurringTaskDetailScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbars.hostState) },
         topBar = {
             NeoTopBar(
                 title = appBarTitle,
@@ -486,9 +452,7 @@ fun RecurringTaskDetailScreen(
                             R.string.recurringTaskMonthlyOnDay,
                             dueLocalDate.dayOfMonth
                         ),
-                        selected = monthlyChoice == MonthlyChoice.DAY_OF_MONTH ||
-                                (monthlyChoice == MonthlyChoice.NTH_WEEKDAY && nthOrdinal == null) ||
-                                (monthlyChoice == MonthlyChoice.LAST_WEEKDAY && !lastAvailable),
+                        selected = effectiveChoice == MonthlyChoice.DAY_OF_MONTH,
                         enabled = isEditing,
                         onSelect = { monthlyChoice = MonthlyChoice.DAY_OF_MONTH },
                     )
@@ -499,7 +463,7 @@ fun RecurringTaskDetailScreen(
                                 recurrenceOrdinalName(nthOrdinal),
                                 weekdayShortName(dueLocalDate.dayOfWeek.value)
                             ),
-                            selected = monthlyChoice == MonthlyChoice.NTH_WEEKDAY,
+                            selected = effectiveChoice == MonthlyChoice.NTH_WEEKDAY,
                             enabled = isEditing,
                             onSelect = { monthlyChoice = MonthlyChoice.NTH_WEEKDAY },
                         )
@@ -511,7 +475,7 @@ fun RecurringTaskDetailScreen(
                                 recurrenceOrdinalName(RecurringTaskEntity.LAST_ORDINAL),
                                 weekdayShortName(dueLocalDate.dayOfWeek.value)
                             ),
-                            selected = monthlyChoice == MonthlyChoice.LAST_WEEKDAY,
+                            selected = effectiveChoice == MonthlyChoice.LAST_WEEKDAY,
                             enabled = isEditing,
                             onSelect = { monthlyChoice = MonthlyChoice.LAST_WEEKDAY },
                         )
@@ -667,10 +631,6 @@ fun RecurringTaskDetailScreen(
             // Completion history: view mode only, like a habit's past-occurrence log.
             if (!isNew && !isEditing && existing != null) {
                 item {
-                    val completeTask = rememberRecurringCompleter(viewModel, snackbarHostState)
-                    // Offered for any status: skipping a far-off round (a holiday) is legitimate.
-                    val skipTask =
-                        rememberRecurringCompleter(viewModel, snackbarHostState, OccurrenceStatus.SKIPPED)
                     Spacer(Modifier.height(AppTheme.spaceXLarge))
                     Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceMedium)) {
                         NeoButton(
@@ -982,4 +942,15 @@ private fun OccurrenceRow(
 private fun firstPickedDay(today: LocalDate, weekdays: Set<Int>?): LocalDate {
     if (weekdays.isNullOrEmpty()) return today
     return generateSequence(today) { it.plusDays(1) }.first { it.dayOfWeek.value in weekdays }
+}
+
+/** The inputs [source] has a value for, which stay on in the editor whatever Settings > Forms says. */
+private fun recurringInputsWithValue(source: RecurringTaskWithOccurrences): Set<TaskInput> = buildSet {
+    val task = source.task
+    if (task.description.isNotBlank()) add(TaskInput.DESCRIPTION)
+    if (task.priority != Priority.MEDIUM || task.size != TaskSize.MEDIUM) add(TaskInput.PRIORITY_EFFORT)
+    if (task.reminderOffsetsMinutes.isNotEmpty()) add(TaskInput.REMINDERS)
+    if (task.windowUnit != null) add(TaskInput.WINDOW)
+    if (task.location.isNotBlank()) add(TaskInput.LOCATION)
+    if (source.subtasks.isNotEmpty()) add(TaskInput.CHECKLIST)
 }

@@ -4,12 +4,13 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.local.ALL_MIGRATIONS
 import io.github.benji377.timety.data.local.TimetyDatabase
-import io.github.benji377.timety.data.repository.MoodCheckInRepository
 import io.github.benji377.timety.data.repository.FocusRepository
 import io.github.benji377.timety.data.repository.GoalRepository
 import io.github.benji377.timety.data.repository.HabitRepository
+import io.github.benji377.timety.data.repository.MoodCheckInRepository
 import io.github.benji377.timety.data.repository.QuickHabitRepository
 import io.github.benji377.timety.data.repository.RecurringTaskRepository
 import io.github.benji377.timety.data.repository.SettingsRepository
@@ -17,8 +18,12 @@ import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.data.repository.UserRepository
 import io.github.benji377.timety.data.repository.dataStore
-import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.services.BackupService
+import io.github.benji377.timety.services.CompletionActions
+import io.github.benji377.timety.services.FocusLinkRepositories
+import io.github.benji377.timety.services.FocusSession
+import io.github.benji377.timety.services.FocusTimer
+import io.github.benji377.timety.services.FocusTimerManager
 import io.github.benji377.timety.services.Reminders
 import io.github.benji377.timety.services.SystemReminders
 import io.github.benji377.timety.util.datetime.DeviceClock
@@ -26,6 +31,7 @@ import io.github.benji377.timety.widget.GlanceWidgetRefresher
 import io.github.benji377.timety.widget.WidgetRefresher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import java.time.Clock
 
@@ -49,11 +55,17 @@ interface AppContainer {
     val widgets: WidgetRefresher
     val dispatchers: AppDispatchers
 
+    /** The focus session in progress, which runs and is logged whether or not a screen is open. */
+    val focusSession: FocusSession
+
     /** The time everything reads: [DeviceClock] in the app, a test clock in tests. */
     val clock: Clock
 
     /** Work that must outlive any screen: startup healing and broadcast handling. */
     val applicationScope: CoroutineScope
+
+    /** Emits the names of the [tables] that changed, after each write to them. Reads no rows. */
+    fun tableChanges(vararg tables: String): Flow<Set<String>>
 }
 
 /** The app's [AppContainer], for code outside the view models: receivers, widgets and services. */
@@ -115,11 +127,11 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val settingsRepository: SettingsRepository by lazy {
-        SettingsRepository(context.dataStore)
+        SettingsRepository(context.dataStore, applicationScope)
     }
 
     override val backupService: BackupService by lazy {
-        BackupService(context, database, settingsRepository, reminders, widgets, dispatchers.io, clock)
+        BackupService(context, database, settingsRepository, reminders, dispatchers.io, clock)
     }
 
     override val reminders: Reminders by lazy {
@@ -135,7 +147,22 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val widgets: WidgetRefresher by lazy { GlanceWidgetRefresher(context) }
+
+    override fun tableChanges(vararg tables: String): Flow<Set<String>> =
+        database.invalidationTracker.createFlow(*tables, emitInitialState = false)
+
+    override val focusSession: FocusSession by lazy { focusSession(FocusTimerManager) }
 }
+
+/** A [FocusSession] on [timer], logging into this container's repositories. */
+fun AppContainer.focusSession(timer: FocusTimer) = FocusSession(
+    timer,
+    focusRepository,
+    settingsRepository,
+    FocusLinkRepositories(habitRepository, taskRepository, recurringTaskRepository, tagRepository),
+    CompletionActions(reminders, clock),
+    applicationScope,
+)
 
 /**
  * Sets up a new install. Room calls [onCreate] only when the database file is first created,

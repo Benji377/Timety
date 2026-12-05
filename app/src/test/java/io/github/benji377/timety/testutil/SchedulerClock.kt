@@ -1,5 +1,6 @@
 package io.github.benji377.timety.testutil
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import java.time.Clock
 import java.time.Instant
@@ -16,6 +17,8 @@ class SchedulerClock(
 
     override fun withZone(zone: ZoneId): Clock = SchedulerClock(scheduler, start, zone)
 
+    // The scheduler's virtual time is the clock; reading it is still marked experimental.
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun instant(): Instant = start.plusMillis(scheduler.currentTime)
 
     companion object {

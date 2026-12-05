@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
-import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.ui.components.common.NeoCard
@@ -59,10 +58,10 @@ import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
@@ -72,16 +71,13 @@ import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.task.HomeTaskBuckets
+import io.github.benji377.timety.util.task.HomeTaskItem
 import io.github.benji377.timety.util.task.RecurrenceUtils
-import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.due
-import io.github.benji377.timety.ui.utils.LocalClock
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
 
@@ -119,24 +115,24 @@ fun HomeScreen(
     val recurringItems by recurringViewModel.allRecurringTasks.collectAsState()
     val recurringSubtasks = remember(recurringItems) { recurringItems.associate { it.task.id to it.subtasks } }
     val completeRecurring =
-        rememberRecurringCompleter(recurringViewModel, LocalSnackbarHostState.current)
+        rememberRecurringCompleter(recurringViewModel)
     val toggleTaskCompletion = rememberTaskCompletionToggle(taskViewModel, focusViewModel)
 
     // One tile for a row of the pinned, due or upcoming section.
     @Composable
-    fun HomeTaskRowTile(row: HomeTaskRow) {
+    fun HomeTaskRowTile(row: HomeTaskItem<TaskWithSubtasks>) {
         when (row) {
-            is HomeTaskRow.OneOff -> TaskListTile(
-                task = row.task.task,
-                isOverdue = row.task.task.due?.isOverdue(clock.instant()) == true,
+            is HomeTaskItem.OneOff -> TaskListTile(
+                task = row.item.task,
+                isOverdue = row.item.task.due?.isOverdue(clock.instant()) == true,
                 enableDismissible = false,
                 showDescription = false,
-                subtasksCompleted = row.task.subtasks.count { it.isCompleted },
-                subtasksTotal = row.task.subtasks.size,
-                onToggleCompleted = { toggleTaskCompletion(row.task.task) },
-                onTap = { onNavigateToTaskDetail(row.task.task.id) }
+                subtasksCompleted = row.item.subtasks.count { it.isCompleted },
+                subtasksTotal = row.item.subtasks.size,
+                onToggleCompleted = { toggleTaskCompletion(row.item.task) },
+                onTap = { onNavigateToTaskDetail(row.item.task.id) }
             )
-            is HomeTaskRow.Recurring -> RecurringTaskListTile(
+            is HomeTaskItem.Recurring -> RecurringTaskListTile(
                 task = row.task,
                 status = row.status,
                 subtasksCompleted = recurringSubtasks[row.task.id].orEmpty().count { it.isCompleted },
@@ -183,67 +179,32 @@ fun HomeScreen(
     }
 
     // Pinned tasks go in their own section whatever their due date, and only there.
-    val unpinnedTasks = remember(tasks) { tasks.filter { it.task.pinnedAt == null } }
-
-    // Urgent tasks: incomplete tasks whose due day is today or earlier.
-    // Memoized: these full-list scans would otherwise re-run on every recomposition.
-    val urgentTasks = remember(unpinnedTasks, todayLocalDate) {
-        unpinnedTasks.filter { t ->
-            val dueDay = t.task.dueDate?.atZone(ZoneId.systemDefault())?.toLocalDate()
-            !t.task.isCompleted && dueDay != null && !dueDay.isAfter(todayLocalDate)
-        }.sortedBy { it.task.dueDate }
+    val buckets = remember(tasks, recurringItems, todayLocalDate, upcomingWindowDays) {
+        HomeTaskBuckets.of(
+            oneOff = tasks.filter { it.task.pinnedAt == null },
+            task = { it.task },
+            recurring = recurringItems.map { it.task }.filter { it.pinnedAt == null },
+            now = clock.instant(),
+            horizonDays = upcomingWindowDays,
+        )
     }
-
-    // Upcoming tasks: incomplete tasks due strictly after today, within the configured horizon window.
-    val upcomingTasks = remember(unpinnedTasks, todayLocalDate, upcomingWindowDays) {
-        val upcomingEndDate = todayLocalDate.plusDays(upcomingWindowDays.toLong())
-        unpinnedTasks.filter { t ->
-            val dueDay = t.task.dueDate?.atZone(ZoneId.systemDefault())?.toLocalDate()
-            !t.task.isCompleted && dueDay != null && dueDay.isAfter(todayLocalDate) && !dueDay.isAfter(
-                upcomingEndDate
-            )
-        }.sortedBy { it.task.dueDate }
-    }
+    val dueRows = buckets.due
+    val upcomingRows = buckets.upcoming
 
     // Today's habits: scheduled for today and not yet at their weekly target (excluding today's own completion).
     val todaysHabits = remember(habitsWithCompletions, todayLocalDate) {
         habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it, todayLocalDate) }
     }
 
-    // Recurring tasks join the due/upcoming accordions while actionable, keyed by status so each
-    // tile gets its overdue/today border color.
-    val recurringByStatus = remember(recurringItems, todayLocalDate, upcomingWindowDays) {
-        val now = clock.instant()
-        recurringItems.map { it.task }
-            .filter { it.pinnedAt == null }
-            .sortedBy { it.dueDate }
-            .groupBy { RecurrenceUtils.statusOf(it, now, upcomingWindowDays) }
-    }
-    val recurringOverdue = recurringByStatus[RecurringStatus.OVERDUE].orEmpty()
-    val recurringDueToday = recurringByStatus[RecurringStatus.DUE_TODAY].orEmpty()
-    val recurringUpcoming = recurringByStatus[RecurringStatus.UPCOMING].orEmpty()
-    val recurringDueCount = recurringOverdue.size + recurringDueToday.size
-
-    // One-off and recurring tasks in one due-date order, so an overdue recurring task isn't
-    // listed after a one-off task that is only due later today.
-    val dueRows = remember(urgentTasks, recurringOverdue, recurringDueToday) {
-        homeTaskRows(
-            urgentTasks,
-            recurringOverdue.map { it to RecurringStatus.OVERDUE } +
-                    recurringDueToday.map { it to RecurringStatus.DUE_TODAY },
-        )
-    }
-    val upcomingRows = remember(upcomingTasks, recurringUpcoming) {
-        homeTaskRows(upcomingTasks, recurringUpcoming.map { it to RecurringStatus.UPCOMING })
-    }
     // Open pinned tasks of both kinds, oldest pin first; a done one-off task is never pinned.
     val pinnedRows = remember(tasks, recurringItems, upcomingWindowDays) {
         val now = clock.instant()
-        val oneOff = tasks.filter { it.task.pinnedAt != null && !it.task.isCompleted }
-            .map { HomeTaskRow.OneOff(it) to it.task.pinnedAt!! }
+        val oneOff = tasks.filter { !it.task.isCompleted }
+            .mapNotNull { task -> task.task.pinnedAt?.let { HomeTaskItem.OneOff(task, it) } }
         val recurring = recurringItems.map { it.task }.filter { it.pinnedAt != null }
-            .map { HomeTaskRow.Recurring(it, RecurrenceUtils.statusOf(it, now, upcomingWindowDays)) to it.pinnedAt!! }
-        (oneOff + recurring).sortedBy { it.second }.map { it.first }
+            .map { HomeTaskItem.Recurring(it, RecurrenceUtils.statusOf(it, now, upcomingWindowDays)) }
+        // A one-off row's sort key is its pin time here.
+        (oneOff + recurring).sortedBy { if (it is HomeTaskItem.Recurring) it.task.pinnedAt else it.sortKey }
     }
 
     HabitCheckInNoteHost(habitViewModel)
@@ -336,8 +297,8 @@ fun HomeScreen(
                     .fillMaxWidth()
             ) {
                 val nothingDueToday =
-                    urgentTasks.isEmpty() && todaysHabits.isEmpty() && recurringDueCount == 0
-                val nothingUpcoming = upcomingTasks.isEmpty() && recurringUpcoming.isEmpty()
+                    dueRows.isEmpty() && todaysHabits.isEmpty()
+                val nothingUpcoming = upcomingRows.isEmpty()
                 if (nothingDueToday && nothingUpcoming && pinnedRows.isEmpty()) {
                     Text(
                         text = stringResource(R.string.homeDailyGoalDone),
@@ -376,12 +337,12 @@ fun HomeScreen(
                             }
                         }
                         // Due tasks accordion.
-                        if (urgentTasks.isNotEmpty() || recurringDueCount > 0) {
+                        if (dueRows.isNotEmpty()) {
                             item {
                                 StyledExpansionTile(
                                     title = stringResource(
                                         R.string.homeSectionTasksDue,
-                                        urgentTasks.size + recurringDueCount
+                                        dueRows.size
                                     ),
                                     titleColor = WarningColor,
                                     expanded = isTasksDueExpanded,
@@ -446,12 +407,12 @@ fun HomeScreen(
                         }
 
                         // Upcoming tasks accordion.
-                        if (upcomingTasks.isNotEmpty() || recurringUpcoming.isNotEmpty()) {
+                        if (upcomingRows.isNotEmpty()) {
                             item {
                                 StyledExpansionTile(
                                     title = stringResource(
                                         R.string.homeSectionTasksUpcoming,
-                                        upcomingTasks.size + recurringUpcoming.size
+                                        upcomingRows.size
                                     ),
                                     titleColor = TaskColor,
                                     expanded = isTasksUpcomingExpanded,
@@ -474,28 +435,6 @@ fun HomeScreen(
         }
     }
 }
-
-/** A row in one of Home's task accordions: a one-off task or a recurring task with its status. */
-private sealed interface HomeTaskRow {
-    val dueDate: Instant
-
-    data class OneOff(val task: TaskWithSubtasks) : HomeTaskRow {
-        // Rows only come from tasks filtered on having a due date.
-        override val dueDate: Instant get() = task.task.dueDate ?: Instant.MAX
-    }
-
-    data class Recurring(val task: RecurringTaskEntity, val status: RecurringStatus) : HomeTaskRow {
-        override val dueDate: Instant get() = task.dueDate
-    }
-}
-
-/** [oneOff] and [recurring] tasks merged into one list, earliest due first. */
-private fun homeTaskRows(
-    oneOff: List<TaskWithSubtasks>,
-    recurring: List<Pair<RecurringTaskEntity, RecurringStatus>>,
-): List<HomeTaskRow> =
-    (oneOff.map { HomeTaskRow.OneOff(it) } + recurring.map { (task, status) -> HomeTaskRow.Recurring(task, status) })
-        .sortedBy { it.dueDate }
 
 /**
  * Compact daily focus-goal card: label, minutes focused vs target, and a chunky progress bar
@@ -593,6 +532,6 @@ private fun isMoodCardDue(moodViewModel: MoodViewModel, today: LocalDate): Boole
         now = ZonedDateTime.now(clock)
         onPauseOrDispose {}
     }
-    val todaysCheckIns = (checkInsByDay ?: return false)[AppDateUtils.dayKey(today)].orEmpty()
-    return schedule?.isUnanswered(now, todaysCheckIns) == true
+    val todaysCheckIns = (checkInsByDay ?: return false)[today].orEmpty()
+    return schedule.isUnanswered(now, todaysCheckIns)
 }

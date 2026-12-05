@@ -5,26 +5,25 @@ import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -36,9 +35,9 @@ import io.github.benji377.timety.data.model.form.FormSkeleton
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.form.TaskInput
 import io.github.benji377.timety.data.model.habit.HabitEntity
+import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.tag.TaggedItemType
-import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
@@ -49,20 +48,21 @@ import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import io.github.benji377.timety.testutil.CurrentTestDispatcher
 import io.github.benji377.timety.testutil.TestApplicationRule
-import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.TestViewModels
-import io.github.benji377.timety.testutil.value
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.get
+import io.github.benji377.timety.testutil.value
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
+import io.github.benji377.timety.ui.components.common.rememberSnackbars
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.screens.habit.HabitDetailScreen
 import io.github.benji377.timety.ui.screens.settings.FormsSettings
 import io.github.benji377.timety.ui.screens.task.RecurringTaskDetailScreen
 import io.github.benji377.timety.ui.screens.task.TaskDetailScreen
 import io.github.benji377.timety.ui.theme.HabitColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
-import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.theme.TimetyTheme
 import io.github.benji377.timety.ui.utils.AppUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalTaskSkeleton
 import kotlinx.coroutines.flow.first
 import org.junit.After
@@ -70,8 +70,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.RuleChain
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.time.Duration
@@ -87,7 +87,7 @@ import java.time.Instant
 @Config(qualifiers = "w412dp-h3000dp-xxhdpi")
 class FormSkeletonEditorTest {
     private val appRule = TestApplicationRule()
-    private val compose = createComposeRule(effectContext = appRule.dispatcher)
+    private val compose = createComposeRule(ComposeUiTestConfig(effectContext = appRule.dispatcher))
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(appRule).around(compose)
@@ -177,7 +177,7 @@ class FormSkeletonEditorTest {
         SideEffect { CurrentTestDispatcher.idler = compose::waitForIdle }
         TimetyTheme(darkTheme = false) {
             CompositionLocalProvider(
-                LocalSnackbarHostState provides remember { SnackbarHostState() },
+                LocalSnackbars provides rememberSnackbars(),
                 LocalClock provides container.clock,
                 content = content,
             )
@@ -208,7 +208,7 @@ class FormSkeletonEditorTest {
         description = description,
         location = location,
         priority = priority,
-        dueDate = due,
+        dueAt = due,
         reminders = reminders,
         createdAt = container.clock.instant(),
     ).also { drive { container.taskRepository.insertTask(it) } }
@@ -417,11 +417,11 @@ class FormSkeletonEditorTest {
     }
 
     @Test
-    fun checklistOff_deletingTheLastSubtaskThenRotating_keepsTheChecklist() {
-        // Subtasks save as they change, so after a recreation the stored task has none left;
-        // the editor must still remember that the task had a checklist when editing began.
-        skeleton(tasks = allTasksOnExcept(TaskInput.CHECKLIST))
-        task()
+    fun inputsOff_rotatingMidEdit_keepsTheInputsThatHadAValue() {
+        // After a recreation the task loads again, and subtasks save as they change, so the stored
+        // task no longer tells which inputs had a value; the editor must still remember them.
+        skeleton(tasks = allTasksOnExcept(TaskInput.CHECKLIST, TaskInput.DESCRIPTION, TaskInput.LOCATION))
+        task(description = "For the week", location = "Office")
         drive {
             container.taskRepository.insertSubtask(SubtaskEntity(id = "sub", taskId = "task", title = "Buy stamps"))
         }
@@ -444,13 +444,15 @@ class FormSkeletonEditorTest {
 
         restoration.emulateSavedInstanceStateRestore()
         assertShown(header(R.string.taskDetailsSectionChecklist), str(R.string.taskDetailsLabelSubtaskHint))
+        assertShown(str(R.string.taskDetailsLabelDescription), header(R.string.taskDetailsSectionLocation))
     }
 
     // Recurring tasks.
 
-    private fun recurring(windowUnit: TaskWindowUnit? = null) = RecurringTaskEntity(
+    private fun recurring(windowUnit: TaskWindowUnit? = null, description: String = "") = RecurringTaskEntity(
         id = "recurring",
         title = "Water plants",
+        description = description,
         dueDate = container.clock.instant().plus(Duration.ofDays(1)),
         unit = RecurrenceUnit.WEEK,
         windowAmount = windowUnit?.let { 2 },
@@ -501,9 +503,9 @@ class FormSkeletonEditorTest {
     }
 
     @Test
-    fun recurringChecklistOff_deletingTheLastItemThenRotating_keepsTheChecklist() {
-        skeleton(tasks = allTasksOnExcept(TaskInput.CHECKLIST))
-        recurring()
+    fun recurringInputsOff_rotatingMidEdit_keepsTheInputsThatHadAValue() {
+        skeleton(tasks = allTasksOnExcept(TaskInput.CHECKLIST, TaskInput.DESCRIPTION))
+        recurring(description = "Every Monday")
         drive {
             container.recurringTaskRepository.insertSubtask(
                 RecurringSubtaskEntity(id = "sub", recurringTaskId = "recurring", title = "Check the soil")
@@ -528,6 +530,7 @@ class FormSkeletonEditorTest {
 
         restoration.emulateSavedInstanceStateRestore()
         assertShown(header(R.string.taskDetailsSectionChecklist), str(R.string.taskDetailsLabelSubtaskHint))
+        assertShown(str(R.string.taskDetailsLabelDescription))
     }
 
     @Test
@@ -600,21 +603,25 @@ class FormSkeletonEditorTest {
     }
 
     @Test
-    fun habitInAStack_keepsTheStackWhileEditing() {
-        skeleton(habits = allHabitsOnExcept(HabitInput.STACK))
-        habit(stackName = "Morning")
-        showHabit("habit")
+    fun habitInputsOff_rotatingMidEdit_keepsTheInputsThatHadAValue() {
+        skeleton(habits = allHabitsOnExcept(HabitInput.STACK, HabitInput.TIMES_PER_DAY))
+        habit(stackName = "Morning", timesPerDay = 3)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            AppFrame {
+                HabitDetailScreen(
+                    habitId = "habit",
+                    onNavigateBack = {},
+                    habitViewModel = viewModels.get(),
+                    tagViewModel = viewModels.get(),
+                    settingsViewModel = viewModels.get(),
+                )
+            }
+        }
         startEditing("Stretch")
-        assertShown(str(R.string.habitDetailLabelStack))
-    }
-
-    @Test
-    fun habitWithSeveralCheckIns_keepsTimesPerDayWhileEditing() {
-        skeleton(habits = allHabitsOnExcept(HabitInput.TIMES_PER_DAY))
-        habit(timesPerDay = 3)
-        showHabit("habit")
-        startEditing("Stretch")
-        assertShown("3 times a day")
+        assertShown(str(R.string.habitDetailLabelStack), "3 times a day")
+        restoration.emulateSavedInstanceStateRestore()
+        assertShown(str(R.string.habitDetailLabelStack), "3 times a day")
     }
 
     // The Forms page.
@@ -632,7 +639,7 @@ class FormSkeletonEditorTest {
         assertShown(str(R.string.settingsFormsRemindersNeedDue))
         compose.onNode(switchRow(R.string.settingsFormsReminders)).assertIsOff().assertIsNotEnabled()
         // The stored reminder switch is untouched: switching the due date back on restores it.
-        assertTrue(drive { settings.taskSkeletonFlow.first().isOn(TaskInput.REMINDERS) })
+        assertTrue(drive { settings.taskSkeleton.get().isOn(TaskInput.REMINDERS) })
     }
 
     @Test
@@ -645,7 +652,7 @@ class FormSkeletonEditorTest {
             }
         }
         compose.onNode(switchRow(R.string.taskDetailsSectionLocation)).assertIsOn().performClick()
-        assertFalse(settings.taskSkeletonFlow.value().isOn(TaskInput.LOCATION))
+        assertFalse(settings.taskSkeleton.flow.value().isOn(TaskInput.LOCATION))
         compose.onNode(switchRow(R.string.taskDetailsSectionLocation)).assertIsOff()
     }
 

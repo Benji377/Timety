@@ -61,9 +61,8 @@ class FocusTimerManagerTest {
 
     @Test
     fun setModeInitializesCountdownState() = timerTest { timer ->
-        timer.setMode("Pomodoro Classic", 25 * 60, isRestPhase = false)
+        timer.setMode(25 * 60, isRestPhase = false)
         val state = timer.timerState.value
-        assertEquals("Pomodoro Classic", state.modeName)
         assertEquals(25 * 60, state.totalPhaseSeconds)
         assertEquals(25 * 60, state.secondsRemaining)
         assertFalse(state.isRestPhase)
@@ -73,7 +72,7 @@ class FocusTimerManagerTest {
 
     @Test
     fun setModeInitializesStopwatchState() = timerTest { timer ->
-        timer.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true)
+        timer.setMode(0, isRestPhase = false, isStopwatch = true)
         val state = timer.timerState.value
         assertTrue(state.isStopwatch)
         assertEquals(0, state.elapsedSeconds)
@@ -82,11 +81,10 @@ class FocusTimerManagerTest {
 
     @Test
     fun setModeIsIgnoredWhileRunning() = timerTest { timer ->
-        timer.setMode("First", 300, isRestPhase = false)
+        timer.setMode(300, isRestPhase = false)
         timer.startTimer()
-        timer.setMode("Second", 60, isRestPhase = true)
+        timer.setMode(60, isRestPhase = true)
         val state = timer.timerState.value
-        assertEquals("First", state.modeName)
         assertEquals(300, state.totalPhaseSeconds)
         assertFalse(state.isRestPhase)
     }
@@ -95,7 +93,7 @@ class FocusTimerManagerTest {
 
     @Test
     fun startTimerSetsRunning() = timerTest { timer ->
-        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.setMode(300, isRestPhase = false)
         timer.startTimer()
         val state = timer.timerState.value
         assertTrue(state.isRunning)
@@ -104,7 +102,7 @@ class FocusTimerManagerTest {
 
     @Test
     fun theCountdownLosesOneSecondPerSecond() = timerTest { timer ->
-        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.setMode(300, isRestPhase = false)
         timer.startTimer()
         advanceSeconds(42)
         assertEquals(258, timer.timerState.value.secondsRemaining)
@@ -112,7 +110,7 @@ class FocusTimerManagerTest {
 
     @Test
     fun pausePreservesRemainingTime() = timerTest { timer ->
-        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.setMode(300, isRestPhase = false)
         timer.startTimer()
         advanceSeconds(2)
         timer.pauseTimer()
@@ -132,7 +130,7 @@ class FocusTimerManagerTest {
     @Test
     fun stopResetsStateAndEmitsElapsedFocusSeconds() = timerTest { timer ->
         val stops = record(timer.stopEvent)
-        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.setMode(300, isRestPhase = false)
         timer.startTimer()
         advanceSeconds(3)
 
@@ -161,7 +159,7 @@ class FocusTimerManagerTest {
     @Test
     fun stopwatchCountsUpAndReportsElapsedOnStop() = timerTest { timer ->
         val stops = record(timer.stopEvent)
-        timer.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true)
+        timer.setMode(0, isRestPhase = false, isStopwatch = true)
         timer.startTimer()
         advanceSeconds(5)
 
@@ -178,7 +176,7 @@ class FocusTimerManagerTest {
     @Test
     fun stopwatchStopsItselfAtItsLimit_andReportsTheLimit() = timerTest { timer ->
         val stops = record(timer.stopEvent)
-        timer.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true, stopwatchLimitSeconds = 60)
+        timer.setMode(0, isRestPhase = false, isStopwatch = true, stopwatchLimitSeconds = 60)
         timer.startTimer()
         advanceSeconds(59)
         assertTrue(stops.isEmpty())
@@ -194,7 +192,7 @@ class FocusTimerManagerTest {
     fun countdownCompletionEntersAwaitingContinueAndBanksPhase() = timerTest { timer ->
         val phases = record(timer.phaseCompleteEvent)
         val stops = record(timer.stopEvent)
-        timer.setMode("Short", 60, isRestPhase = false)
+        timer.setMode(60, isRestPhase = false)
         timer.startTimer()
         advanceSeconds(60)
 
@@ -211,16 +209,15 @@ class FocusTimerManagerTest {
     }
 
     @Test
-    fun resumingKeepsThePausedPhaseLength() = timerTest { timer ->
-        // The screen re-sends the mode on resume; a different length (e.g. the Flexible picker
-        // reset to its default) must not change the phase or the time it banks.
+    fun aPausedPhase_keepsItsLength() = timerTest { timer ->
+        // A paused phase isn't set up again: a new length must not change it or the time it banks.
         val stops = record(timer.stopEvent)
-        timer.setMode("Flexible", 600, isRestPhase = false)
+        timer.setMode(600, isRestPhase = false)
         timer.startTimer()
         advanceSeconds(2)
         timer.pauseTimer()
 
-        timer.setMode("Flexible", 1500, isRestPhase = false)
+        timer.setMode(1500, isRestPhase = false)
         val resumed = timer.timerState.value
         assertEquals(600, resumed.totalPhaseSeconds)
         assertEquals(598, resumed.secondsRemaining)
@@ -235,7 +232,7 @@ class FocusTimerManagerTest {
     @Test
     fun stopReportsTheRealStartAndTheLastActiveMoment() = timerTest { timer ->
         val stops = record(timer.stopEvent)
-        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.setMode(300, isRestPhase = false)
         timer.startTimer()
         advanceSeconds(10)
         timer.pauseTimer()
@@ -252,7 +249,7 @@ class FocusTimerManagerTest {
     @Test
     fun discardStopIsFlagged() = timerTest { timer ->
         val stops = record(timer.stopEvent)
-        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.setMode(300, isRestPhase = false)
         timer.startTimer()
         timer.stopTimer(discard = true)
         runCurrent()
@@ -263,7 +260,7 @@ class FocusTimerManagerTest {
     fun aChimeIsExpectedDuringASession_andShortlyAfterItStops() = timerTest { timer ->
         val clock = SchedulerClock(testScheduler)
         assertFalse("a fresh process expects no chime", timer.isPhaseChimeExpected(clock.millis()))
-        timer.setMode("Focus", 60, isRestPhase = false)
+        timer.setMode(60, isRestPhase = false)
         timer.startTimer()
         assertTrue(timer.isPhaseChimeExpected(clock.millis()))
 

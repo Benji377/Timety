@@ -2,11 +2,10 @@ package io.github.benji377.timety.uiflow
 
 import android.app.Application
 import android.content.Context
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.remember
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -30,11 +29,12 @@ import io.github.benji377.timety.testutil.TestViewModels
 import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.testutil.value
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
+import io.github.benji377.timety.ui.components.common.rememberSnackbars
 import io.github.benji377.timety.ui.components.focus.EditSessionDialog
 import io.github.benji377.timety.ui.screens.habit.HabitListScreen
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
-import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.theme.TimetyTheme
+import io.github.benji377.timety.ui.utils.LocalClock
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,7 +56,7 @@ import java.time.temporal.ChronoUnit
 @Config(qualifiers = "w412dp-h2000dp-xxhdpi")
 class CheckInNoteFlowTest {
     private val appRule = TestApplicationRule()
-    private val compose = createComposeRule(effectContext = appRule.dispatcher)
+    private val compose = createComposeRule(ComposeUiTestConfig(effectContext = appRule.dispatcher))
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(appRule).around(compose)
@@ -109,7 +109,7 @@ class CheckInNoteFlowTest {
         SideEffect { CurrentTestDispatcher.idler = compose::waitForIdle }
         TimetyTheme(darkTheme = false) {
             CompositionLocalProvider(
-                LocalSnackbarHostState provides remember { SnackbarHostState() },
+                LocalSnackbars provides rememberSnackbars(),
                 LocalClock provides container.clock,
                 content = content,
             )

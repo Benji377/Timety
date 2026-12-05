@@ -3,26 +3,20 @@ package io.github.benji377.timety.ui.viewmodel
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.benji377.timety.data.model.focus.DailyFocusTarget
-import io.github.benji377.timety.data.model.form.FormSkeleton
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.form.TaskInput
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.repository.AccordionKey
+import io.github.benji377.timety.data.repository.Setting
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.services.BackupService
 import io.github.benji377.timety.services.Reminders
-import io.github.benji377.timety.util.reminder.MoodSchedule
-import io.github.benji377.timety.widget.WidgetRefresher
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -44,50 +38,34 @@ class SettingsViewModel(
     private val repository: SettingsRepository,
     private val backupService: BackupService,
     private val reminders: Reminders,
-    private val widgets: WidgetRefresher,
     private val io: CoroutineDispatcher,
     private val clock: Clock,
 ) : ViewModel() {
-    val themePref = repository.themePrefFlow.asState(ThemeMode.SYSTEM)
-    val use24HourFormat = repository.use24HourFormatFlow.asState(true)
-    val dateFormat = repository.dateFormatFlow.asState(SettingsRepository.DEFAULT_DATE_FORMAT)
-    val autoCompleteFocus = repository.autoCompleteFocusFlow.asState(false)
-    val askFocusOnTaskComplete = repository.askFocusOnTaskCompleteFlow.asState(true)
-    val askHabitCheckInNote = repository.askHabitCheckInNoteFlow.asState(false)
-    val showHomeGreeting = repository.showHomeGreetingFlow.asState(true)
-    val moodCheckIns = repository.moodCheckInsFlow.asState(true)
-    /** Null until loaded, so no defaults flash up as if they were the user's. */
-    val moodSchedule = repository.moodScheduleFlow.map<MoodSchedule, MoodSchedule?> { it }.asState(null)
-    val dailyFocusTarget = repository.dailyFocusTargetFlow.asState(DailyFocusTarget())
-    val maxStopwatchMins = repository.maxStopwatchMinsFlow.asState(SettingsRepository.DEFAULT_MAX_STOPWATCH_MINS)
-    val maxNodeMins = repository.maxNodeMinsFlow.asState(SettingsRepository.DEFAULT_MAX_NODE_MINS)
-    val upcomingTasksHorizon =
-        repository.upcomingTasksHorizonFlow.asState(SettingsRepository.DEFAULT_UPCOMING_TASKS_HORIZON)
-    val recurringAutoSkipHours =
-        repository.recurringAutoSkipHoursFlow.asState(SettingsRepository.DEFAULT_AUTO_SKIP_HOURS)
-    val dailyMotivationTime =
-        repository.dailyMotivationTimeFlow.asState(SettingsRepository.DEFAULT_DAILY_MOTIVATION_TIME)
-    val endOfDayCheckupTime =
-        repository.endOfDayCheckupTimeFlow.asState(SettingsRepository.DEFAULT_END_OF_DAY_CHECKUP_TIME)
-    val locationApiEndpoint =
-        repository.locationApiEndpointFlow.asState(SettingsRepository.DEFAULT_LOCATION_API_ENDPOINT)
-    val appLocaleCode = repository.appLocaleCodeFlow.asState(SettingsRepository.DEFAULT_APP_LOCALE_CODE)
-    val blockScreenCapture = repository.blockScreenCaptureFlow.asState(false)
-    val keepScreenOnDuringFocus = repository.keepScreenOnDuringFocusFlow.asState(false)
-    val autoDndEnabled = repository.autoDndEnabledFlow.asState(false)
-    val autoDndLiftDuringBreaks = repository.autoDndLiftDuringBreaksFlow.asState(false)
+    val themePref = repository.themePref.asState()
+    val use24HourFormat = repository.use24HourFormat.asState()
+    val dateFormat = repository.dateFormat.asState()
+    val autoCompleteFocus = repository.autoCompleteFocus.asState()
+    val askFocusOnTaskComplete = repository.askFocusOnTaskComplete.asState()
+    val askHabitCheckInNote = repository.askHabitCheckInNote.asState()
+    val showHomeGreeting = repository.showHomeGreeting.asState()
+    val moodCheckIns = repository.moodCheckIns.asState()
+    val moodSchedule = repository.moodSchedule.asState()
+    val dailyFocusTarget = repository.dailyFocusTarget.asState()
+    val maxStopwatchMins = repository.maxStopwatchMins.asState()
+    val maxNodeMins = repository.maxNodeMins.asState()
+    val upcomingTasksHorizon = repository.upcomingTasksHorizon.asState()
+    val recurringAutoSkipHours = repository.recurringAutoSkipHours.asState()
+    val dailyMotivationTime = repository.dailyMotivationTime.asState()
+    val endOfDayCheckupTime = repository.endOfDayCheckupTime.asState()
+    val locationApiEndpoint = repository.locationApiEndpoint.asState()
+    val appLocaleCode = repository.appLocaleCode.asState()
+    val blockScreenCapture = repository.blockScreenCapture.asState()
+    val keepScreenOnDuringFocus = repository.keepScreenOnDuringFocus.asState()
+    val autoDndEnabled = repository.autoDndEnabled.asState()
+    val autoDndLiftDuringBreaks = repository.autoDndLiftDuringBreaks.asState()
 
-    // Eager so an editor opening never shows the wrong inputs for a frame before the setting loads.
-    val taskSkeleton = repository.taskSkeletonFlow.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        FormSkeleton.parse<TaskInput>(null),
-    )
-    val habitSkeleton = repository.habitSkeletonFlow.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        FormSkeleton.parse<HabitInput>(null),
-    )
+    val taskSkeleton = repository.taskSkeleton.asState()
+    val habitSkeleton = repository.habitSkeleton.asState()
 
     private val _restoreOutcome = MutableStateFlow<RestoreOutcome?>(null)
     val restoreOutcome: StateFlow<RestoreOutcome?> = _restoreOutcome.asStateFlow()
@@ -123,7 +101,6 @@ class SettingsViewModel(
         repository.saveUse24HourFormat(use24Hour)
         resyncNotifications()
         // The task widget shows due times, and only redraws on a data change otherwise.
-        widgets.refreshTasks()
     }
 
     fun setDateFormat(format: String) = viewModelScope.launch { repository.saveDateFormat(format) }
@@ -165,7 +142,7 @@ class SettingsViewModel(
     }
 
     private suspend fun rescheduleMoodPrompt() =
-        reminders.scheduleMoodPrompt(repository.moodScheduleFlow.first(), ZonedDateTime.now(clock))
+        reminders.scheduleMoodPrompt(repository.moodSchedule.get(), ZonedDateTime.now(clock))
 
     fun setDailyGoalMins(mins: Int) = viewModelScope.launch { repository.saveDailyGoalMins(mins) }
 
@@ -182,7 +159,6 @@ class SettingsViewModel(
 
     fun setUpcomingTasksHorizon(days: Int) = viewModelScope.launch {
         repository.saveUpcomingTasksHorizon(days)
-        widgets.refreshTasks()
     }
 
     fun setDailyMotivationTime(time: String) = viewModelScope.launch {
@@ -222,15 +198,16 @@ class SettingsViewModel(
 
     fun accordionExpanded(key: AccordionKey): StateFlow<Boolean> =
         accordionExpandedFlows.getOrPut(key) {
-            repository.accordionExpandedFlow(key).asState(key.defaultExpanded)
+            repository.accordionExpanded(key).asState()
         }
 
     fun setAccordionExpanded(key: AccordionKey, expanded: Boolean) =
         viewModelScope.launch { repository.saveAccordionExpanded(key, expanded) }
 
     /** This setting as state; [initial], its default, stands in until the stored value is read. */
-    private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
-        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
+    // Starts at the stored value, so no screen shows a default for a frame while it loads.
+    private fun <T> Setting<T>.asState(): StateFlow<T> =
+        flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), value)
 
     private suspend fun resyncNotifications() = reminders.resyncAll()
 
@@ -238,7 +215,7 @@ class SettingsViewModel(
      * Whether the exact-alarm prompt may show at launch: until the user grants the permission
      * (checked by the caller) or picks "Don't ask again". "Not now" asks again next launch.
      */
-    suspend fun isExactAlarmPromptAllowed(): Boolean = !repository.exactAlarmPromptDeclinedFlow.first()
+    suspend fun isExactAlarmPromptAllowed(): Boolean = !repository.exactAlarmPromptDeclined.get()
 
     fun declineExactAlarmPrompt() =
         viewModelScope.launch { repository.saveExactAlarmPromptDeclined(true) }

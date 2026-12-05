@@ -18,7 +18,7 @@ class GoalPaceTest {
         colorValue = 0,
         targetValue = target,
         unitLabel = "km",
-        targetDate = deadline.atStartOfDay(zone).toInstant(),
+        targetDate = deadline,
         createdAt = created.atStartOfDay(zone).toInstant(),
         completedAt = completedOn?.atStartOfDay(zone)?.toInstant(),
     )
@@ -88,8 +88,21 @@ class GoalPaceTest {
 
     @Test
     fun sameDayDeadline_doesNotDivideByZero() {
-        val sameDay = goal().copy(targetDate = created.atStartOfDay(zone).toInstant())
+        val sameDay = goal().copy(targetDate = created)
         assertEquals(GoalPaceStatus.ON_PACE, GoalPace.of(sameDay, 0, created, zone).status)
+    }
+
+    @Test
+    fun expectedValue_isTheTargetScaledByTheElapsedDays() {
+        assertEquals(30, pace(0, 30).expectedValue)
+        assertEquals(100, pace(0, 120).expectedValue)
+    }
+
+    @Test
+    fun daysLeft_countsToTheDeadlineDay_negativeWhenOverdue() {
+        assertEquals(5L, GoalPace.daysLeft(goal(), deadline.minusDays(5)))
+        assertEquals(0L, GoalPace.daysLeft(goal(), deadline))
+        assertEquals(-2L, GoalPace.daysLeft(goal(), deadline.plusDays(2)))
     }
 
     @Test

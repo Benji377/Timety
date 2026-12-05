@@ -11,12 +11,12 @@ import io.github.benji377.timety.data.local.TimetyDatabase
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.repository.SettingsRepository
-import io.github.benji377.timety.services.backup.moodCheckInsFromBackup
 import io.github.benji377.timety.services.backup.goalFromBackup
 import io.github.benji377.timety.services.backup.habitFromBackup
 import io.github.benji377.timety.services.backup.habitStackFromBackup
 import io.github.benji377.timety.services.backup.modeFromBackup
 import io.github.benji377.timety.services.backup.modeToBackupJson
+import io.github.benji377.timety.services.backup.moodCheckInsFromBackup
 import io.github.benji377.timety.services.backup.objects
 import io.github.benji377.timety.services.backup.profileFromBackup
 import io.github.benji377.timety.services.backup.quickHabitFromBackup
@@ -26,14 +26,13 @@ import io.github.benji377.timety.services.backup.sessionToBackupJson
 import io.github.benji377.timety.services.backup.tagsFromBackup
 import io.github.benji377.timety.services.backup.taskFromBackup
 import io.github.benji377.timety.services.backup.toBackupJson
-import io.github.benji377.timety.widget.WidgetRefresher
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -56,7 +55,6 @@ class BackupService(
     private val database: TimetyDatabase,
     private val settingsRepository: SettingsRepository,
     private val reminders: Reminders,
-    private val widgets: WidgetRefresher,
     private val io: CoroutineDispatcher,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) {
@@ -162,7 +160,6 @@ class BackupService(
         // Foreground-service notifications (a running focus session) survive cancelAll.
         NotificationManagerCompat.from(context).cancelAll()
         reminders.resyncAll()
-        widgets.refreshAll()
     }
 
     private suspend fun scheduledReminders() = ReplacedReminders(

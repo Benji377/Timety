@@ -1,5 +1,6 @@
 package io.github.benji377.timety.testutil
 
+import androidx.compose.ui.graphics.toArgb
 import io.github.benji377.timety.data.model.goal.GoalEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
@@ -8,7 +9,8 @@ import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.ui.theme.HabitColor
-import androidx.compose.ui.graphics.toArgb
+import io.github.benji377.timety.util.task.Due
+import io.github.benji377.timety.util.task.withDue
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -36,13 +38,11 @@ object Fixtures {
         id = id(),
         title = title,
         description = description,
-        dueDate = dueDate,
-        hasDueTime = hasDueTime,
         reminders = reminders,
         isCompleted = isCompleted,
         completedAt = if (isCompleted) clock.instant() else null,
         createdAt = clock.instant(),
-    )
+    ).withDue(dueDate?.let { Due(it, hasDueTime) })
 
     fun recurring(
         title: String = "Recurring",
@@ -76,7 +76,7 @@ object Fixtures {
         name = name,
         frequency = frequency,
         targetCount = targetCount,
-        targetWeekdays = targetWeekdays?.sorted()?.joinToString(",", "[", "]"),
+        targetWeekdays = targetWeekdays,
         timesPerDay = timesPerDay,
         reminderTimes = reminderMinutes.takeIf { it.isNotEmpty() }?.joinToString(",", "[", "]"),
         createdAt = clock.instant().minus(Duration.ofDays(30)),
@@ -98,12 +98,12 @@ object Fixtures {
         intervalMinutes = intervalMinutes,
         startMinuteOfDay = start,
         endMinuteOfDay = end,
-        targetWeekdays = weekdays?.sorted()?.joinToString(",", "[", "]"),
+        targetWeekdays = weekdays,
         isEnabled = enabled,
         createdAt = clock.instant(),
     )
 
-    fun goal(name: String = "Read", target: Int = 10, unit: String = "books", deadline: Instant = inDays(30)) =
+    fun goal(name: String = "Read", target: Int = 10, unit: String = "books", deadline: LocalDate = inDays(30).atZone(ZoneId.systemDefault()).toLocalDate()) =
         GoalEntity(
             id = id(),
             name = name,

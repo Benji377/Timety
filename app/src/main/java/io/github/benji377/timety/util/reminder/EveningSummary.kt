@@ -4,6 +4,7 @@ import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.task.due
 import java.time.Instant
 import java.time.ZoneId
 
@@ -41,7 +42,7 @@ object EveningSummaryBuilder {
     ): EveningSummary {
         val endOfToday = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
         val openTasks = tasks.mapNotNull { task ->
-            task.dueDate
+            task.due?.at
                 ?.takeIf { !task.isCompleted && it.isBefore(endOfToday) }
                 ?.let { it to task.title }
         }

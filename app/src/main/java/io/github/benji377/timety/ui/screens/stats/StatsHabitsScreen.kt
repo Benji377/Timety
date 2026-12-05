@@ -26,7 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitEntity
-import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
+import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.stats.PeriodBar
 import io.github.benji377.timety.ui.components.stats.PeriodBarChart
@@ -204,10 +205,10 @@ private fun HabitStatsRow(row: HabitRow, onClick: () -> Unit) {
 @Composable
 @ReadOnlyComposable
 private fun streakText(habit: HabitEntity, streak: Int): String = pluralStringResource(
-    when (habit.frequency) {
-        HabitFrequency.DAILY, HabitFrequency.WEEKLY_EXACT -> R.plurals.statsStreakDays
-        HabitFrequency.WEEKLY_FLEXIBLE -> R.plurals.statsStreakWeeks
-        HabitFrequency.MONTHLY_FLEXIBLE -> R.plurals.statsStreakMonths
+    when (habit.schedule) {
+        HabitSchedule.Daily, is HabitSchedule.OnWeekdays -> R.plurals.statsStreakDays
+        is HabitSchedule.PerWeek -> R.plurals.statsStreakWeeks
+        is HabitSchedule.PerMonth -> R.plurals.statsStreakMonths
     },
     streak,
     streak,

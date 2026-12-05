@@ -2,6 +2,7 @@ package io.github.benji377.timety.util.task
 
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSortOption
+import java.time.Instant
 
 /**
  * Immutable filter/sort configuration for a task list, applied via [process]. Works over any item
@@ -44,10 +45,6 @@ data class TaskFilterEngine(
     }
 
     /** Tasks without a due date sort after tasks with one. */
-    private fun compareDueDates(a: TaskEntity, b: TaskEntity): Int {
-        if (a.dueDate == null && b.dueDate == null) return 0
-        if (a.dueDate == null) return 1
-        if (b.dueDate == null) return -1
-        return a.dueDate.compareTo(b.dueDate)
-    }
+    private fun compareDueDates(a: TaskEntity, b: TaskEntity): Int =
+        compareValues(a.due?.at ?: Instant.MAX, b.due?.at ?: Instant.MAX)
 }

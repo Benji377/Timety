@@ -6,8 +6,8 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
@@ -32,7 +32,10 @@ import java.util.Locale
 
 /** The Material date picker works in UTC days: [instant]'s local date as UTC-midnight millis. */
 fun datePickerMillis(instant: Instant, zone: ZoneId = ZoneId.systemDefault()): Long =
-    instant.atZone(zone).toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    datePickerMillis(instant.atZone(zone).toLocalDate())
+
+/** [date] as the UTC-midnight millis Material's date picker works in. */
+fun datePickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 /**
  * Alert dialog wrapping a Material [TimePicker], confirming with the picked hour and minute.
@@ -121,6 +124,18 @@ fun NeoDurationPickerDialog(
 @Composable
 fun NeoDatePickerDialog(
     initialDate: Instant,
+    onConfirm: (date: LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    selectableDates: SelectableDates? = null,
+) {
+    NeoDatePickerDialog(initialDate.atZone(ZoneId.systemDefault()).toLocalDate(), onConfirm, onDismiss, selectableDates)
+}
+
+/** Material date picker dialog confirming with the picked date, opening on [initialDate]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NeoDatePickerDialog(
+    initialDate: LocalDate,
     onConfirm: (date: LocalDate) -> Unit,
     onDismiss: () -> Unit,
     selectableDates: SelectableDates? = null,

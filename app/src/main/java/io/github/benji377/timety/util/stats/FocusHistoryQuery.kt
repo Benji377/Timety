@@ -38,7 +38,14 @@ data class FocusHistoryFilter(
     val targetType: FocusTargetType? = null,
     val modeId: String? = null,
     val search: String = "",
-)
+) {
+    /** Whether [session] has the [targetType] asked for; TAG asks for sessions without an item. */
+    fun matchesTarget(session: FocusSessionEntity): Boolean = when (targetType) {
+        null -> true
+        FocusTargetType.TAG -> session.targetType == null
+        else -> session.targetType == targetType
+    }
+}
 
 /** A session listed under one day, with the minutes that fell on that day. */
 data class FocusHistoryEntry(val session: FocusSessionEntity, val minutesOnDay: Int)
@@ -70,7 +77,7 @@ object FocusHistoryQuery {
         return sessions.filter { session ->
             (filter.dates == null || daysOf(session, zone).keys.any { it in filter.dates }) &&
                 TagFilter.matches(tagsBySession[session.id].orEmpty(), filter.tagIds) &&
-                (filter.targetType == null || session.targetType == filter.targetType) &&
+                filter.matchesTarget(session) &&
                 (filter.modeId == null || session.modeId == filter.modeId) &&
                 (search.isEmpty() || searchTextOf(session).contains(search, ignoreCase = true))
         }

@@ -8,10 +8,10 @@ import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.testutil.Fixtures
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
-import io.github.benji377.timety.testutil.get
-import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.testutil.idle
+import io.github.benji377.timety.testutil.value
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,17 +60,17 @@ class SettingsViewModelTest {
         vm.setBlockScreenCapture(true)
         vm.setLocationApiEndpoint("https://example.org/api/")
 
-        stores(ThemeMode.DARK) { settings.themePrefFlow.value() }
-        stores(false) { settings.use24HourFormatFlow.value() }
-        stores("dd.MM.yyyy") { settings.dateFormatFlow.value() }
-        stores(false) { settings.showHomeGreetingFlow.value() }
-        stores(14) { settings.upcomingTasksHorizonFlow.value() }
-        stores(48) { settings.recurringAutoSkipHoursFlow.value() }
+        stores(ThemeMode.DARK) { settings.themePref.flow.value() }
+        stores(false) { settings.use24HourFormat.flow.value() }
+        stores("dd.MM.yyyy") { settings.dateFormat.flow.value() }
+        stores(false) { settings.showHomeGreeting.flow.value() }
+        stores(14) { settings.upcomingTasksHorizon.flow.value() }
+        stores(48) { settings.recurringAutoSkipHours.flow.value() }
         stores(java.time.Duration.ofHours(48)) { drive { settings.recurringAutoSkipWindow() } }
-        stores(false) { settings.askFocusOnTaskCompleteFlow.value() }
-        stores(true) { settings.askHabitCheckInNoteFlow.value() }
-        stores(true) { settings.blockScreenCaptureFlow.value() }
-        stores("https://example.org/api/") { settings.locationApiEndpointFlow.value() }
+        stores(false) { settings.askFocusOnTaskComplete.flow.value() }
+        stores(true) { settings.askHabitCheckInNote.flow.value() }
+        stores(true) { settings.blockScreenCapture.flow.value() }
+        stores("https://example.org/api/") { settings.locationApiEndpoint.flow.value() }
     }
 
     @Test
@@ -84,27 +84,27 @@ class SettingsViewModelTest {
         vm.setAutoDndEnabled(true)
         vm.setAutoDndLiftDuringBreaks(true)
 
-        stores(true) { settings.autoCompleteFocusFlow.value() }
-        stores(90) { settings.dailyFocusTargetFlow.value().minutes }
-        stores(false) { 7 in settings.dailyFocusTargetFlow.value().weekdays }
-        stores(60) { settings.maxStopwatchMinsFlow.value() }
-        stores(45) { settings.maxNodeMinsFlow.value() }
-        stores(true) { settings.keepScreenOnDuringFocusFlow.value() }
-        stores(true) { settings.autoDndEnabledFlow.value() }
-        stores(true) { settings.autoDndLiftDuringBreaksFlow.value() }
+        stores(true) { settings.autoCompleteFocus.flow.value() }
+        stores(90) { settings.dailyFocusTarget.flow.value().minutes }
+        stores(false) { 7 in settings.dailyFocusTarget.flow.value().weekdays }
+        stores(60) { settings.maxStopwatchMins.flow.value() }
+        stores(45) { settings.maxNodeMins.flow.value() }
+        stores(true) { settings.keepScreenOnDuringFocus.flow.value() }
+        stores(true) { settings.autoDndEnabled.flow.value() }
+        stores(true) { settings.autoDndLiftDuringBreaks.flow.value() }
     }
 
     @Test
     fun moodSettings_timesAndDays() {
         vm.setMoodFrequency(MoodFrequency.SET_TIMES)
         vm.addMoodTime(LocalTime.of(11, 15))
-        stores(true) { LocalTime.of(11, 15) in settings.moodScheduleFlow.value().times }
+        stores(true) { LocalTime.of(11, 15) in settings.moodSchedule.flow.value().times }
 
         vm.removeMoodTime(LocalTime.of(11, 15))
         vm.toggleMoodWeekday(3)
-        stores(false) { LocalTime.of(11, 15) in settings.moodScheduleFlow.value().times }
-        stores(false) { 3 in settings.moodScheduleFlow.value().weekdays }
-        stores(MoodFrequency.SET_TIMES) { settings.moodScheduleFlow.value().frequency }
+        stores(false) { LocalTime.of(11, 15) in settings.moodSchedule.flow.value().times }
+        stores(false) { 3 in settings.moodSchedule.flow.value().weekdays }
+        stores(MoodFrequency.SET_TIMES) { settings.moodSchedule.flow.value().frequency }
     }
 
     @Test
@@ -114,10 +114,10 @@ class SettingsViewModelTest {
         vm.setAccordionExpanded(AccordionKey.TASKS_DONE, true)
         vm.setAppLocaleCode("de")
 
-        stores(false) { io.github.benji377.timety.data.model.form.TaskInput.entries.first() in settings.taskSkeletonFlow.value().on }
-        stores(false) { io.github.benji377.timety.data.model.form.HabitInput.entries.first() in settings.habitSkeletonFlow.value().on }
-        stores(true) { settings.accordionExpandedFlow(AccordionKey.TASKS_DONE).value() }
-        stores("de") { settings.appLocaleCodeFlow.value() }
+        stores(false) { io.github.benji377.timety.data.model.form.TaskInput.entries.first() in settings.taskSkeleton.flow.value().on }
+        stores(false) { io.github.benji377.timety.data.model.form.HabitInput.entries.first() in settings.habitSkeleton.flow.value().on }
+        stores(true) { settings.accordionExpanded(AccordionKey.TASKS_DONE).flow.value() }
+        stores("de") { settings.appLocaleCode.flow.value() }
         assertTrue("the same key gives the same state", vm.accordionExpanded(AccordionKey.HOME_PINNED) === vm.accordionExpanded(AccordionKey.HOME_PINNED))
     }
 

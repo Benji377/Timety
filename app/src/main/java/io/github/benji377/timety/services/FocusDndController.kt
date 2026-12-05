@@ -3,7 +3,6 @@ package io.github.benji377.timety.services
 import android.app.NotificationManager
 import android.content.Context
 import io.github.benji377.timety.data.repository.SettingsRepository
-import kotlinx.coroutines.flow.first
 
 /**
  * Applies and restores Do Not Disturb around focus sessions, per Settings → Focus & Productivity
@@ -30,11 +29,11 @@ class FocusDndController(
      * [isRestPhase] is only consulted while active, to honor the "lift during breaks" toggle.
      */
     suspend fun syncForSessionState(sessionActive: Boolean, isRestPhase: Boolean) {
-        if (!settingsRepository.autoDndEnabledFlow.first()) {
+        if (!settingsRepository.autoDndEnabled.get()) {
             restoreIfOwned()
             return
         }
-        val liftDuringBreaks = settingsRepository.autoDndLiftDuringBreaksFlow.first()
+        val liftDuringBreaks = settingsRepository.autoDndLiftDuringBreaks.get()
         val shouldSuppress = sessionActive && !(isRestPhase && liftDuringBreaks)
         if (shouldSuppress) apply() else restoreIfOwned()
     }
@@ -44,7 +43,7 @@ class FocusDndController(
         if (!hasPolicyAccess()) return
         // Only snapshot the filter the first time - re-applying on every unrelated state change
         // (e.g. a tick) would otherwise overwrite the stored value with PRIORITY itself.
-        if (settingsRepository.storedInterruptionFilterFlow.first() == null) {
+        if (settingsRepository.storedInterruptionFilter.get() == null) {
             settingsRepository.saveStoredInterruptionFilter(manager.currentInterruptionFilter)
         }
         try {
@@ -57,7 +56,7 @@ class FocusDndController(
 
     /** Restores the filter DND owned before it was applied, if any. Safe to call unconditionally. */
     suspend fun restoreIfOwned() {
-        val stored = settingsRepository.storedInterruptionFilterFlow.first() ?: return
+        val stored = settingsRepository.storedInterruptionFilter.get() ?: return
         if (hasPolicyAccess()) {
             try {
                 notificationManager?.setInterruptionFilter(stored)

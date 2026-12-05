@@ -1,5 +1,7 @@
 package io.github.benji377.timety.data.local
 
+import androidx.core.database.getLongOrNull
+import androidx.core.database.getStringOrNull
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,6 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 
 /** Replays the committed schema JSONs to prove each migration upgrades cleanly without wiping user data. */
@@ -502,6 +506,7 @@ class MigrationTest {
         helper.createDatabase(dbName, 8).apply {
             execSQL("INSERT INTO day_ratings (dayKey, rating, createdAt) VALUES ('2026-11-01', 1, 100)")
             execSQL("INSERT INTO day_ratings (dayKey, rating, createdAt) VALUES ('2026-11-02', 3, 200)")
+            execSQL("INSERT INTO day_ratings (dayKey, rating, createdAt) VALUES ('2026-13-40', 2, 300)")
             execSQL(
                 "INSERT INTO user_profile (id, name, profileImagePath, accountCreated) " +
                     "VALUES (1, 'Benji', '/avatar.jpg', 42)"
@@ -512,15 +517,19 @@ class MigrationTest {
         // Validation also proves `day_ratings` and the profile columns are gone.
         val db = helper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
 
-        db.query("SELECT id, dayKey, rating, createdAt FROM mood_checkins ORDER BY dayKey").use { cursor ->
+        db.query("SELECT id, day, rating, createdAt FROM mood_checkins ORDER BY day").use { cursor ->
             val ids = mutableSetOf<String>()
             val rows = buildList {
                 while (cursor.moveToNext()) {
                     ids += UUID.fromString(cursor.getString(0)).toString()
-                    add(Triple(cursor.getString(1), cursor.getInt(2), cursor.getLong(3)))
+                    add(Triple(LocalDate.ofEpochDay(cursor.getLong(1)), cursor.getInt(2), cursor.getLong(3)))
                 }
             }
-            assertEquals(listOf(Triple("2026-11-01", 1, 100L), Triple("2026-11-02", 3, 200L)), rows)
+            assertEquals(
+                "the rating that isn't on a real day is dropped",
+                listOf(Triple(LocalDate.of(2026, 11, 1), 1, 100L), Triple(LocalDate.of(2026, 11, 2), 3, 200L)),
+                rows,
+            )
             assertEquals("every check-in gets its own id", 2, ids.size)
         }
         db.query("SELECT id, name FROM user_profile").use { cursor ->
@@ -529,6 +538,71 @@ class MigrationTest {
             assertEquals(1, cursor.getInt(0))
             assertEquals("Benji", cursor.getString(1))
         }
+        db.close()
+    }
+
+    @Test
+    fun migrate8To9_storesDatesWithoutATimeAsDays_andUnlinkedSessionsWithoutAType() {
+        val dbName = "migration-test-8-9-days"
+        val zone = ZoneId.systemDefault()
+        val trip = LocalDate.of(2026, 12, 24)
+        fun millis(day: LocalDate, hour: Int, minute: Int = 0) =
+            day.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+
+        helper.createDatabase(dbName, 8).apply {
+            execSQL(
+                "INSERT INTO tasks (id, title, description, dueDate, hasDueTime, location, priority, size, " +
+                    "isCompleted, createdAt, reminders) VALUES " +
+                    "('all-day', 'Pack', '', ${millis(trip, 0)}, 0, '', 'MEDIUM', 'MEDIUM', 0, 0, '[]'), " +
+                    "('timed', 'Train', '', ${millis(trip, 9, 30)}, 1, '', 'MEDIUM', 'MEDIUM', 0, 0, '[]'), " +
+                    "('none', 'Someday', '', NULL, 1, '', 'MEDIUM', 'MEDIUM', 0, 0, '[]')"
+            )
+            execSQL("INSERT INTO subtasks (id, taskId, title, isCompleted, sortOrder) VALUES ('s1', 'all-day', 'Socks', 0, 0)")
+            execSQL("INSERT INTO tags (id, name, colorValue) VALUES ('travel', 'Travel', 0)")
+            execSQL("INSERT INTO task_tags (taskId, tagId) VALUES ('all-day', 'travel')")
+            execSQL(
+                "INSERT INTO goals (id, name, description, colorValue, targetValue, unitLabel, targetDate, createdAt) " +
+                    "VALUES ('g', 'Read', '', 0, 10, 'books', ${millis(trip, 23, 59)}, 0)"
+            )
+            execSQL("INSERT INTO focus_modes (id, name, type, isSystem) VALUES ('mode-1', 'Deep work', 'CUSTOM', 0)")
+            execSQL(
+                "INSERT INTO focus_sessions (id, modeId, startTime, totalSecondsFocused, isCompleted, targetType, targetId) " +
+                    "VALUES ('tagged', 'mode-1', 0, 600, 1, 'TAG', NULL), ('linked', 'mode-1', 0, 600, 1, 'TASK', 'timed')"
+            )
+            execSQL("INSERT INTO session_tags (sessionId, tagId) VALUES ('tagged', 'travel')")
+            execSQL("INSERT INTO distractions (sessionId, time, type, note) VALUES ('tagged', 5, 'DISTRACTED', '')")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 9, true, MIGRATION_8_9)
+
+        db.query("SELECT id, dueAt, dueDay FROM tasks ORDER BY id").use { cursor ->
+            val rows = buildList {
+                while (cursor.moveToNext()) {
+                    add(Triple(cursor.getString(0), cursor.getLongOrNull(1), cursor.getLongOrNull(2)))
+                }
+            }
+            assertEquals(
+                listOf(
+                    Triple("all-day", null, trip.toEpochDay()),
+                    Triple("none", null, null),
+                    Triple("timed", millis(trip, 9, 30), null),
+                ),
+                rows,
+            )
+        }
+        db.query("SELECT COUNT(*) FROM subtasks").use { assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM task_tags").use { assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)) }
+        db.query("SELECT targetDate FROM goals").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(trip.toEpochDay(), cursor.getLong(0))
+        }
+        db.query("SELECT id, targetType FROM focus_sessions ORDER BY id").use { cursor ->
+            val rows = buildList { while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getStringOrNull(1)) }
+            assertEquals(listOf("linked" to "TASK", "tagged" to null), rows)
+        }
+        db.query("SELECT COUNT(*) FROM session_tags").use { assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM distractions").use { assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)) }
         db.close()
     }
 }

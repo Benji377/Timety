@@ -76,14 +76,14 @@ class BackupJourneyTest : JourneyTest() {
             "tags" to container.tagRepository.allTags.first().sortedBy { it.id },
             "moods" to container.moodCheckInRepository.allCheckIns.first().sortedBy { it.id },
             "name" to container.userRepository.userProfile.first()?.name,
-            "date format" to settings.dateFormatFlow.first(),
-            "24 hours" to settings.use24HourFormatFlow.first(),
-            "horizon" to settings.upcomingTasksHorizonFlow.first(),
-            "theme" to settings.themePrefFlow.first(),
-            "task form" to settings.taskSkeletonFlow.first(),
-            "mood" to settings.moodScheduleFlow.first(),
-            "daily focus" to settings.dailyFocusTargetFlow.first(),
-            "motivation" to settings.dailyMotivationTimeFlow.first(),
+            "date format" to settings.dateFormat.get(),
+            "24 hours" to settings.use24HourFormat.get(),
+            "horizon" to settings.upcomingTasksHorizon.get(),
+            "theme" to settings.themePref.get(),
+            "task form" to settings.taskSkeleton.get(),
+            "mood" to settings.moodSchedule.get(),
+            "daily focus" to settings.dailyFocusTarget.get(),
+            "motivation" to settings.dailyMotivationTime.get(),
         )
     }
 
