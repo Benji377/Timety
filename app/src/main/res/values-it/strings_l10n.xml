@@ -375,7 +375,6 @@
     <string name="calendarHeaderTue">M</string>
     <string name="calendarHeaderWed">M</string>
     <string name="calendarLabelFocusOngoing">In corso</string>
-    <string name="calendarLabelSelect">Seleziona un giorno per visualizzare i dettagli</string>
     <string name="calendarMonthlyReportTitle">Resoconto mensile</string>
     <string name="calendarYearlyReportTitle">Resoconto annuale</string>
     <string name="calendarReportComparedHint">Variazioni rispetto a %1$s.</string>
