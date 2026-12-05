@@ -391,7 +391,6 @@
     <string name="calendarHeaderTue">В</string>
     <string name="calendarHeaderWed">С</string>
     <string name="calendarLabelFocusOngoing">Идёт</string>
-    <string name="calendarLabelSelect">Выберите день, чтобы увидеть подробности</string>
     <string name="calendarMonthlyReportTitle">Отчёт за месяц</string>
     <string name="calendarYearlyReportTitle">Отчёт за год</string>
     <string name="calendarReportComparedHint">Изменения сравниваются с периодом: %1$s.</string>
