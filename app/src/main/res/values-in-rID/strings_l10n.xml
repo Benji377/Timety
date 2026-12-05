@@ -367,7 +367,6 @@
     <string name="calendarHeaderTue">S</string>
     <string name="calendarHeaderWed">R</string>
     <string name="calendarLabelFocusOngoing">Berlangsung</string>
-    <string name="calendarLabelSelect">Pilih hari untuk melihat detail</string>
     <string name="calendarMonthlyReportTitle">Laporan Bulanan</string>
     <string name="calendarYearlyReportTitle">Laporan Tahunan</string>
     <string name="calendarReportComparedHint">Perubahan dibandingkan dengan %1$s.</string>
