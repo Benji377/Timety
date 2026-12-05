@@ -407,7 +407,6 @@
     <string name="calendarHeaderTue">M</string>
     <string name="calendarHeaderWed">M</string>
     <string name="calendarLabelFocusOngoing">N lëur</string>
-    <string name="calendarLabelSelect">Cëria ora n di per i detaies</string>
     <string name="calendarMonthlyReportTitle">Relazion dl mëis</string>
     <string name="calendarYearlyReportTitle">Relazion dl ann</string>
     <string name="calendarReportComparedHint">La mudazions vën cunfruntedes cun %1$s.</string>
