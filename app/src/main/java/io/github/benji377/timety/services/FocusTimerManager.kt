@@ -19,21 +19,32 @@ import java.time.Clock
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 
+/** Where the focus timer is in a session. */
+enum class TimerPhase {
+    IDLE,
+    RUNNING,
+    PAUSED,
+
+    /** A phase ended and the next one waits for the user to continue. */
+    AWAITING_CONTINUE,
+}
+
 /** Snapshot of the focus timer's current state, exposed to the UI via [FocusTimer.timerState]. */
 data class TimerState(
-    val isRunning: Boolean = false,
-    val isPaused: Boolean = false,
-    val isAwaitingContinue: Boolean = false,
+    val phase: TimerPhase = TimerPhase.IDLE,
     val secondsRemaining: Int = 25 * 60,
     val totalPhaseSeconds: Int = 25 * 60,
-    val modeName: String = "Pomodoro",
     val isRestPhase: Boolean = false,
     val isStopwatch: Boolean = false,
     val elapsedSeconds: Int = 0,
 ) {
+    val isRunning: Boolean get() = phase == TimerPhase.RUNNING
+    val isPaused: Boolean get() = phase == TimerPhase.PAUSED
+    val isAwaitingContinue: Boolean get() = phase == TimerPhase.AWAITING_CONTINUE
+
     /** A session is underway, including the gap between two phases. */
     val isSessionActive: Boolean
-        get() = isRunning || isPaused || isAwaitingContinue
+        get() = phase != TimerPhase.IDLE
 
     val progress: Float
         get() = if (isStopwatch) 0f else if (totalPhaseSeconds > 0) (secondsRemaining.toFloat() / totalPhaseSeconds).coerceIn(
@@ -50,27 +61,24 @@ data class TimerState(
         }
 }
 
-/** Coarse running/paused flags; changes only on phase transitions, never per tick. */
-data class TimerFlags(val isRunning: Boolean = false, val isPaused: Boolean = false)
-
 /**
  * Owns the focus/stopwatch timer state machine. Ticks once per second on [scope] while running,
  * reading the time from [clock], and exposes its state as a [StateFlow] consumed by
  * [FocusTimerService] and the UI. The app has one, [FocusTimerManager]; tests build their own on
  * virtual time.
  */
-open class FocusTimer(private val clock: Clock, private val scope: CoroutineScope) {
+open class FocusTimer(val clock: Clock, private val scope: CoroutineScope) {
     private val _timerState = MutableStateFlow(TimerState())
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
 
     /**
-     * Transition-level view of [timerState] for UI that only cares whether a session is
-     * active. StateFlow conflates equal values, so collectors recompose on state changes
-     * but not on every one-second tick.
+     * Transition-level view of [timerState] for UI that only cares where the session is.
+     * StateFlow conflates equal values, so collectors recompose on transitions but not on
+     * every one-second tick.
      */
-    val timerFlags: StateFlow<TimerFlags> = _timerState
-        .map { TimerFlags(it.isRunning, it.isPaused) }
-        .stateIn(scope, SharingStarted.Eagerly, TimerFlags())
+    val phase: StateFlow<TimerPhase> = _timerState
+        .map { it.phase }
+        .stateIn(scope, SharingStarted.Eagerly, TimerPhase.IDLE)
 
     val phaseCompleteEvent =
         kotlinx.coroutines.flow.MutableSharedFlow<Pair<Boolean, Int>>(extraBufferCapacity = 1)
@@ -114,39 +122,28 @@ open class FocusTimer(private val clock: Clock, private val scope: CoroutineScop
 
     /**
      * Configures the timer for a new phase without starting it; call [startTimer] to begin ticking.
-     * A stopwatch stops itself, and is logged, once it reaches [stopwatchLimitSeconds] (0 = no limit).
+     * Only while idle or between phases: a running or paused phase keeps its own. A stopwatch stops
+     * itself, and is logged, once it reaches [stopwatchLimitSeconds] (0 = no limit).
      */
     fun setMode(
-        name: String,
         totalPhaseSeconds: Int,
         isRestPhase: Boolean,
         isStopwatch: Boolean = false,
         stopwatchLimitSeconds: Int = 0,
     ) {
-        if (_timerState.value.isRunning) return
+        if (_timerState.value.isRunning || _timerState.value.isPaused) return
         this.stopwatchLimitSeconds = if (isStopwatch) stopwatchLimitSeconds else 0
-        val resuming = _timerState.value.isPaused
-        // isAwaitingContinue is deliberately NOT cleared here (startTimer does that): when
-        // continuing into the next phase, clearing it would emit a transient all-idle state
-        // that FocusTimerService's observer treats as "session over" - it then kills itself
-        // in a race with the incoming ACTION_START, losing the foreground notification and
-        // the phase-end sound alarm for the rest of the session.
-        // A paused phase keeps its length: the countdown and the banked time are both measured
-        // against it, so swapping it on resume would log time that never passed.
         _timerState.update {
             it.copy(
-                modeName = name,
-                totalPhaseSeconds = if (resuming) it.totalPhaseSeconds else totalPhaseSeconds,
-                secondsRemaining = if (resuming) it.secondsRemaining else totalPhaseSeconds,
+                totalPhaseSeconds = totalPhaseSeconds,
+                secondsRemaining = totalPhaseSeconds,
                 isRestPhase = isRestPhase,
                 isStopwatch = isStopwatch,
-                elapsedSeconds = if (resuming) it.elapsedSeconds else 0
+                elapsedSeconds = 0,
             )
         }
-        if (!resuming) {
-            phaseBaseTime = null
-            accumulatedElapsed = 0
-        }
+        phaseBaseTime = null
+        accumulatedElapsed = 0
     }
 
     /** Starts or resumes ticking from the current phase state. */
@@ -158,13 +155,7 @@ open class FocusTimer(private val clock: Clock, private val scope: CoroutineScop
         if (!_timerState.value.isSessionActive) sessionStartedAt = clock.instant()
         lastActiveAt = null
 
-        _timerState.update {
-            it.copy(
-                isRunning = true,
-                isPaused = false,
-                isAwaitingContinue = false
-            )
-        }
+        _timerState.update { it.copy(phase = TimerPhase.RUNNING) }
 
         if (phaseBaseTime == null) {
             phaseBaseTime = clock.instant()
@@ -184,11 +175,12 @@ open class FocusTimer(private val clock: Clock, private val scope: CoroutineScop
         }
     }
 
-    /** Pauses ticking, preserving the elapsed time so [startTimer] can resume from it. */
+    /** Pauses a running phase, preserving the elapsed time so [startTimer] can resume from it. */
     fun pauseTimer() {
+        if (!_timerState.value.isRunning) return
         job?.cancel()
-        if (_timerState.value.isRunning) lastActiveAt = clock.instant()
-        _timerState.update { it.copy(isRunning = false, isPaused = true) }
+        lastActiveAt = clock.instant()
+        _timerState.update { it.copy(phase = TimerPhase.PAUSED) }
     }
 
     /** Stops the timer and, if a session was active, emits its banked elapsed time via [stopEvent]. */
@@ -209,9 +201,7 @@ open class FocusTimer(private val clock: Clock, private val scope: CoroutineScop
         accumulatedElapsed = 0
         _timerState.update {
             it.copy(
-                isRunning = false,
-                isPaused = false,
-                isAwaitingContinue = false,
+                phase = TimerPhase.IDLE,
                 secondsRemaining = it.totalPhaseSeconds,
                 elapsedSeconds = 0,
             )
@@ -245,12 +235,7 @@ open class FocusTimer(private val clock: Clock, private val scope: CoroutineScop
                 val duration = _timerState.value.totalPhaseSeconds
 
                 _timerState.update {
-                    it.copy(
-                        isRunning = false,
-                        isPaused = false,
-                        isAwaitingContinue = true,
-                        secondsRemaining = 0,
-                    )
+                    it.copy(phase = TimerPhase.AWAITING_CONTINUE, secondsRemaining = 0)
                 }
                 phaseCompleteEvent.tryEmit(Pair(isRestPhase, duration))
             } else {

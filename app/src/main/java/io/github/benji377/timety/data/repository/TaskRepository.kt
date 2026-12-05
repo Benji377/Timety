@@ -5,11 +5,13 @@ import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.data.model.task.withSortedSubtasks
+import io.github.benji377.timety.util.task.due
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.ZoneId
 
 /** Repository for tasks and subtasks, wrapping [TaskDao] with IO dispatching. */
 class TaskRepository(
@@ -22,9 +24,13 @@ class TaskRepository(
     fun observeTask(id: String): Flow<TaskWithSubtasks?> =
         taskDao.observeTaskWithSubtasks(id).map { it?.withSortedSubtasks() }
 
-    suspend fun getOpenTasksDueBefore(deadline: java.time.Instant): List<TaskEntity> =
+    /** Open tasks due before [deadline], a date-only one from the start of its day; soonest first. */
+    suspend fun getOpenTasksDueBefore(deadline: Instant, zone: ZoneId = ZoneId.systemDefault()): List<TaskEntity> =
         withContext(io) {
-            taskDao.getOpenTasksDueBefore(deadline)
+            val deadlineDay = deadline.atZone(zone).toLocalDate()
+            // The first day starting at or after the deadline: every day before it starts in time.
+            val beforeDay = if (deadlineDay.atStartOfDay(zone).toInstant() < deadline) deadlineDay.plusDays(1) else deadlineDay
+            taskDao.getOpenTasksDueBefore(deadline, beforeDay).sortedBy { it.due?.at }
         }
 
     suspend fun getTaskById(id: String): TaskEntity? = withContext(io) {
@@ -33,6 +39,10 @@ class TaskRepository(
 
     suspend fun insertTask(task: TaskEntity) = withContext(io) {
         taskDao.insertTask(task)
+    }
+
+    suspend fun insertWithSubtasks(task: TaskEntity, subtasks: List<SubtaskEntity>) = withContext(io) {
+        taskDao.insertWithSubtasks(task, subtasks)
     }
 
     suspend fun updateTask(task: TaskEntity) = withContext(io) {

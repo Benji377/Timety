@@ -51,10 +51,10 @@ internal fun SessionRow(
     showTags: Boolean = false,
     distractionCount: Int = 0,
 ) {
-    val icon = session.targetType.icon
-    val color = session.targetType.takeIf { it != FocusTargetType.TAG }?.color
+    val icon = (session.targetType ?: FocusTargetType.TAG).icon
+    val color = session.targetType?.color
         ?: tags.firstOrNull()?.let { Color(it.colorValue) }
-        ?: session.targetType.color
+        ?: FocusTargetType.TAG.color
     val dfs = LocalDateFormatSettings.current
     val dateStr = AppDateFormatUtils.formatDate(
         session.startTime,
@@ -98,7 +98,7 @@ internal fun SessionRow(
                 fontSize = AppTheme.fsBodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (showTags && session.targetType != FocusTargetType.TAG) {
+            if (showTags && session.targetType != null) {
                 TagChips(tags, modifier = Modifier.padding(top = AppTheme.spaceXSmall))
             }
             NoteText(session.note, modifier = Modifier.padding(top = AppTheme.spaceXSmall))

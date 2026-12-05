@@ -4,6 +4,7 @@ import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.util.datetime.AppDateUtils
+import io.github.benji377.timety.util.task.due
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -149,7 +150,7 @@ data class PeriodSummary(
                 .values.sum()
 
             return PeriodSummary(
-                tasksDue = tasks.count { it.dueDate != null && inRange(it.dueDate) } +
+                tasksDue = tasks.count { task -> task.due?.let { inRange(it.at) } == true } +
                     recurring.count { inRange(it.task.dueDate) },
                 tasksCompleted = tasks.count { it.isCompleted && it.completedAt != null && inRange(it.completedAt) } +
                     recurring.sumOf { item -> item.completed.count { inRange(it.completedAt) } },

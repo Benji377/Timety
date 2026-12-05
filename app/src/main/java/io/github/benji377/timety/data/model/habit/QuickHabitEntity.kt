@@ -17,7 +17,7 @@ data class QuickHabitEntity(
     val intervalMinutes: Int,          // Fire every N minutes.
     val startMinuteOfDay: Int? = null, // 480 = 08:00; null start and end together = all day.
     val endMinuteOfDay: Int? = null,   // 1200 = 20:00.
-    val targetWeekdays: String? = null, // "[1,3,5]" (Mon=1..Sun=7); null or empty = every day.
+    val targetWeekdays: Set<Int>? = null, // ISO weekdays (Mon=1..Sun=7); null or empty = every day.
     val isEnabled: Boolean = true,     // Pause without deleting.
     val createdAt: Instant,
 )

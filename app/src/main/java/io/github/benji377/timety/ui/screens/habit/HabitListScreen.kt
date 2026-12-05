@@ -31,8 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitEntity
-import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.ui.components.common.ExpansionSection
@@ -53,6 +54,7 @@ import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.InfoColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -61,7 +63,6 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
 import io.github.benji377.timety.util.tag.TagFilter
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -228,11 +229,11 @@ fun HabitListScreen(
                     val finishedStacks = HabitUtils.finishedStacksOn(habitsWithCompletions, today)
 
                     filteredHabits.forEach { hwc ->
-                        val stackName = hwc.habit.stackName?.trim()
+                        val stackName = hwc.habit.stackName
                         val isDone = HabitUtils.isCompletedOn(hwc, today) || HabitUtils.isPeriodGoalMet(hwc, today)
                         when {
                             // A done step stays with its stack until the whole stack is done.
-                            isDone && (stackName.isNullOrEmpty() || stackName in finishedStacks) -> done.add(hwc)
+                            isDone && (stackName == null || stackName in finishedStacks) -> done.add(hwc)
                             isDone -> dueToday.add(hwc)
                             HabitUtils.isHabitDueToday(hwc, today) -> dueToday.add(hwc)
                             else -> upcoming.add(hwc)
@@ -366,7 +367,8 @@ private fun HabitTileWrapper(
     var subtitleText = HabitUtils.buildHabitSubtitle(habit, completionsThisPeriod)
     val reminderTimes = HabitUtils.parseReminderTimes(habit.reminderTimes)
     // Monthly habits never remind, even with times carried over from a backup.
-    if (reminderTimes.isNotEmpty() && habit.frequency != HabitFrequency.MONTHLY_FLEXIBLE) {
+    val schedule = habit.schedule
+    if (reminderTimes.isNotEmpty() && schedule !is HabitSchedule.PerMonth) {
         val locale = LocalLocale.current.platformLocale
         val formatter = remember(use24HourFormat, locale) {
             DateTimeFormatter.ofPattern(if (use24HourFormat) "HH:mm" else "hh:mm a", locale)
@@ -377,9 +379,12 @@ private fun HabitTileWrapper(
         subtitleText += " | $formatted"
     }
 
-    val progressValue = if (habit.frequency.isFlexible && !isDone) {
-        completionsThisPeriod.toFloat() / (habit.targetCount ?: 1).toFloat()
-    } else null
+    val target = when (schedule) {
+        is HabitSchedule.PerWeek -> schedule.target
+        is HabitSchedule.PerMonth -> schedule.target
+        HabitSchedule.Daily, is HabitSchedule.OnWeekdays -> null
+    }
+    val progressValue = target?.takeIf { !isDone }?.let { completionsThisPeriod.toFloat() / it }
 
     HabitListTile(
         habit = habit,

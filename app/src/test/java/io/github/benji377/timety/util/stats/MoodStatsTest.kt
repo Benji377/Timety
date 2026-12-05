@@ -9,7 +9,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 class MoodStatsTest {
-    private fun row(key: String, value: Int) = MoodCheckInEntity(dayKey = key, rating = value, createdAt = Instant.EPOCH)
+    private fun row(key: String, value: Int) = MoodCheckInEntity(day = LocalDate.parse(key), rating = value, createdAt = Instant.EPOCH)
 
     @Test
     fun percent_isNullWithoutCheckIns() {
@@ -49,11 +49,11 @@ class MoodStatsTest {
     }
 
     @Test
-    fun byDay_averagesEachDay_andSkipsBrokenRows() {
+    fun byDay_averagesEachDay_andSkipsUnknownRatings() {
         val moods = MoodStats.byDay(
             listOf(
                 row("2026-10-01", 3), row("2026-10-02", 1), row("2026-10-02", 3),
-                row("not-a-day", 2), row("2026-10-03", 9),
+                row("2026-10-03", 9),
             )
         )
         assertEquals(

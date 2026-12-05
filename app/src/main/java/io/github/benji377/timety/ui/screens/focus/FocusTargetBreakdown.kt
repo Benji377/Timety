@@ -73,13 +73,12 @@ internal fun TargetBreakdownSection(
     range: ClosedRange<LocalDate>,
     zone: ZoneId,
 ) {
-    // TAG also covers sessions with nothing selected, which get their own row instead of counting
-    // as tagged.
+    // A session without an item counts under its tags, or gets the no-target row without any.
     val (noTarget, targeted) = remember(sessions, sessionTags) {
-        sessions.partition { it.targetType == FocusTargetType.TAG && sessionTags[it.id].isNullOrEmpty() }
+        sessions.partition { it.targetType == null && sessionTags[it.id].isNullOrEmpty() }
     }
     val totals = remember(targeted, range) {
-        targeted.groupBy { it.targetType }
+        targeted.groupBy { it.targetType ?: FocusTargetType.TAG }
             .mapValues { (_, typed) -> typed.sumOf { FocusPeriodStats.minutesIn(it, range, zone) } }
     }
     val noTargetMinutes = remember(noTarget, range) {

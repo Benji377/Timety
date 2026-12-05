@@ -12,6 +12,7 @@ import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
+import java.time.LocalDate
 
 /** Data access object for tasks and subtasks. */
 @Dao
@@ -27,11 +28,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     fun observeTaskWithSubtasks(id: String): Flow<TaskWithSubtasks?>
 
-    @Query(
-        "SELECT * FROM tasks WHERE isCompleted = 0 AND dueDate IS NOT NULL AND dueDate < :deadline " +
-                "ORDER BY dueDate ASC"
-    )
-    fun getOpenTasksDueBefore(deadline: java.time.Instant): List<TaskEntity>
+    /** Open tasks due before [deadline], or on a day before [beforeDay] for date-only ones. */
+    @Query("SELECT * FROM tasks WHERE isCompleted = 0 AND (dueAt < :deadline OR dueDay < :beforeDay)")
+    fun getOpenTasksDueBefore(deadline: Instant, beforeDay: LocalDate): List<TaskEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertTask(task: TaskEntity)
@@ -61,4 +60,11 @@ interface TaskDao {
 
     @Delete
     fun deleteSubtask(subtask: SubtaskEntity)
+
+    /** A new task and its checklist as one unit, so no reader sees the task without its subtasks. */
+    @Transaction
+    fun insertWithSubtasks(task: TaskEntity, subtasks: List<SubtaskEntity>) {
+        insertTask(task)
+        subtasks.forEach(::insertSubtask)
+    }
 }

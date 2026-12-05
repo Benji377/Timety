@@ -4,7 +4,6 @@ import io.github.benji377.timety.data.model.focus.DistractionEntity
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -190,9 +189,9 @@ object FocusPatterns {
         val averages = checkIns
             .map { it to it.createdAt.atZone(zone) }
             .filter { (checkIn, time) ->
-                time.toLocalDate() in window && checkIn.dayKey == AppDateUtils.dayKey(time.toLocalDate())
+                time.toLocalDate() in window && checkIn.day == time.toLocalDate()
             }
-            .groupBy { (checkIn, _) -> checkIn.dayKey }
+            .groupBy { (checkIn, _) -> checkIn.day }
             .values
             .filter { it.size > 1 }
             .flatten()

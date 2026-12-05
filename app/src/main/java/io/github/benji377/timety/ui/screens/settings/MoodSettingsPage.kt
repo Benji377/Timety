@@ -58,7 +58,7 @@ internal fun MoodSettings(
         checked = moodCheckIns,
         onCheckedChange = { settingsViewModel.setMoodCheckIns(it) },
     )
-    schedule?.takeIf { moodCheckIns }?.let { MoodScheduleSettings(it, settingsViewModel) }
+    if (moodCheckIns) MoodScheduleSettings(schedule, settingsViewModel)
 }
 
 @Composable

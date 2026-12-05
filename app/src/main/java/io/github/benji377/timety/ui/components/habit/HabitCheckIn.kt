@@ -9,15 +9,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +28,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.repository.CheckInChange
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
@@ -39,11 +37,9 @@ import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
-import kotlinx.coroutines.launch
 
 /**
  * Today's check-in tap for a habit, shared by every in-app habit list. Habits done more than once
@@ -98,23 +94,18 @@ fun HabitCheckInNoteHost(viewModel: HabitViewModel) {
 /** The count snackbar with Undo after a check-in, for habits done more than once a day. */
 @Composable
 private fun rememberCheckInUndo(viewModel: HabitViewModel): (HabitEntity, CheckInChange) -> Unit {
-    val snackbarHostState = LocalSnackbarHostState.current
-    val scope = rememberCoroutineScope()
+    val snackbars = LocalSnackbars.current
     val undoLabel = stringResource(R.string.commonLabelUndo)
     val template = stringResource(R.string.habitCheckInSnackbar)
-    return remember(viewModel, snackbarHostState, undoLabel, template) {
+    return remember(viewModel, snackbars, undoLabel, template) {
         { habit, change ->
             if (habit.timesPerDay > 1) {
-                scope.launch {
-                    // Quick taps replace the snackbar instead of queueing one per tap.
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar(
-                        message = template.format(habit.name, change.countAfter, habit.timesPerDay),
-                        actionLabel = undoLabel,
-                        duration = SnackbarDuration.Short,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undoCheckIn(change)
-                }
+                // Quick taps replace the snackbar instead of queueing one per tap.
+                snackbars.offerUndo(
+                    template.format(habit.name, change.countAfter, habit.timesPerDay),
+                    undoLabel,
+                    replaceCurrent = true,
+                ) { viewModel.undoCheckIn(change) }
             }
         }
     }

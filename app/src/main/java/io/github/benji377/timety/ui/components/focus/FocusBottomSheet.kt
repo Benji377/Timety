@@ -42,8 +42,9 @@ import io.github.benji377.timety.data.model.focus.FocusTargetType
 import io.github.benji377.timety.data.model.focus.icon
 import io.github.benji377.timety.data.model.goal.GoalWithEntries
 import io.github.benji377.timety.data.model.habit.HabitEntity
-import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
@@ -55,6 +56,7 @@ import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.GoalViewModel
@@ -67,7 +69,6 @@ import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitIcons
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 
 /** Bottom sheet listing distraction event types; invokes [onEventSelected] when one is tapped. */
@@ -452,16 +453,8 @@ private fun HabitTab(
         return
     }
 
-    val grouped = LinkedHashMap<String, MutableList<HabitWithCompletions>>()
-    val standalone = mutableListOf<HabitWithCompletions>()
-    habitsWithCompletions.forEach { hwc ->
-        val stackName = hwc.habit.stackName?.trim()
-        if (!stackName.isNullOrEmpty()) {
-            grouped.getOrPut(stackName) { mutableListOf() }.add(hwc)
-        } else {
-            standalone.add(hwc)
-        }
-    }
+    val grouped = HabitUtils.stacksByName(habitsWithCompletions) { it.habit }
+    val standalone = habitsWithCompletions.filter { it.habit.stackName == null }
     val today = LocalDate.now(clock)
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -490,12 +483,10 @@ private fun HabitRow(
 ) {
     val habit = hwc.habit
     val isSelected = selected.isTarget(FocusTargetType.HABIT, habit.id)
-    val statusText = when (habit.frequency) {
-        HabitFrequency.DAILY -> stringResource(R.string.habitLabelFreqDaily)
-        HabitFrequency.WEEKLY_EXACT, HabitFrequency.WEEKLY_FLEXIBLE ->
-            stringResource(R.string.habitLabelFreqWeekly)
-
-        HabitFrequency.MONTHLY_FLEXIBLE -> stringResource(R.string.habitLabelFreqMonthly)
+    val statusText = when (habit.schedule) {
+        HabitSchedule.Daily -> stringResource(R.string.habitLabelFreqDaily)
+        is HabitSchedule.OnWeekdays, is HabitSchedule.PerWeek -> stringResource(R.string.habitLabelFreqWeekly)
+        is HabitSchedule.PerMonth -> stringResource(R.string.habitLabelFreqMonthly)
     }
 
     ListItem(

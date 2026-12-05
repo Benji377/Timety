@@ -9,6 +9,7 @@ import io.github.benji377.timety.ui.screens.stats.StatsPage
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
@@ -73,7 +74,7 @@ class StatsNavigationTest : SweepTest() {
                     colorValue = 0,
                     targetValue = 10,
                     unitLabel = "books",
-                    targetDate = now.plus(30, ChronoUnit.DAYS),
+                    targetDate = now.plus(30, ChronoUnit.DAYS).atZone(ZoneId.systemDefault()).toLocalDate(),
                     createdAt = now,
                 )
             )

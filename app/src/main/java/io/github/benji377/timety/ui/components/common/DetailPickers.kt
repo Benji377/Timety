@@ -1,11 +1,9 @@
 package io.github.benji377.timety.ui.components.common
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,8 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.theme.AppTheme
@@ -42,55 +38,27 @@ import io.github.benji377.timety.util.habit.HabitIcons
  * appearance rows.
  */
 @Composable
-fun PickerField(
+private fun SwatchPickerField(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = modifier) {
-        // The field itself follows [enabled] so it picks up the normal enabled/disabled
-        // styling (surface vs. transparent background); the overlay catches taps.
-        NeoOutlinedTextField(
-            value = "",
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            label = { Text(label) },
-            // [content] is a 40dp swatch or icon circle, far wider than the 24dp glyph M3 spaces
-            // its leading icon for, so without this the label sits flush against it.
-            leadingIcon = {
-                Box(
-                    modifier = Modifier.padding(start = AppTheme.spaceSmall, end = AppTheme.spaceSmall),
-                    contentAlignment = Alignment.Center,
-                ) { content() }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        PickerTapTarget(label = label, enabled = enabled, onClick = onClick)
-    }
-}
-
-/**
- * A transparent tap target laid over a read-only [NeoOutlinedTextField] that opens a picker. The
- * text field takes taps itself even when disabled, so a clickable box wrapped around it never
- * sees them; this one sits on top instead. It carries the field's [label] for accessibility.
- * [endInset] leaves a trailing button, such as a clear icon, uncovered so it stays tappable.
- */
-@Composable
-fun BoxScope.PickerTapTarget(
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    endInset: Dp = 0.dp,
-) {
-    Box(
-        modifier = Modifier
-            .matchParentSize()
-            .padding(end = endInset)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
+    NeoPickerField(
+        value = "",
+        label = label,
+        onClick = onClick,
+        enabled = enabled,
+        // [content] is a 40dp swatch or icon circle, far wider than the 24dp glyph M3 spaces
+        // its leading icon for, so without this the label sits flush against it.
+        leadingIcon = {
+            Box(
+                modifier = Modifier.padding(start = AppTheme.spaceSmall, end = AppTheme.spaceSmall),
+                contentAlignment = Alignment.Center,
+            ) { content() }
+        },
+        modifier = modifier,
     )
 }
 
@@ -113,7 +81,7 @@ fun AppearanceFields(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceLarge),
     ) {
-        if (showIcon) PickerField(
+        if (showIcon) SwatchPickerField(
             label = stringResource(R.string.detailLabelIcon),
             enabled = enabled,
             onClick = onPickIcon,
@@ -130,7 +98,7 @@ fun AppearanceFields(
                 Icon(imageVector = HabitIcons.iconAt(iconIndex), contentDescription = null, tint = color)
             }
         }
-        if (showColor) PickerField(
+        if (showColor) SwatchPickerField(
             label = colorLabel,
             enabled = enabled,
             onClick = onPickColor,

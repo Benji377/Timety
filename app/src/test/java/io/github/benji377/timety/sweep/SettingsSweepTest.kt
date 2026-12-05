@@ -44,7 +44,7 @@ class SettingsSweepTest : SweepTest() {
         assertEquals("Ada", stored(container.userRepository.userProfile)?.name)
         tap(str(R.string.settingsLabelTheme))
         tap(str(R.string.settingsLabelThemeDark))
-        assertEquals(ThemeMode.DARK, stored(settings.themePrefFlow))
+        assertEquals(ThemeMode.DARK, stored(settings.themePref.flow))
         tap(str(R.string.settingsLabelDateFormat))
         expect(str(R.string.settingsLabelDateFormatSystemYMD), "the date format options open")
         tap(str(R.string.settingsLabelDateFormatSystemYMD))
@@ -53,7 +53,7 @@ class SettingsSweepTest : SweepTest() {
         expect(str(R.string.settingsLabelLanguageSystem), "the language list opens")
         dismiss()
         tap(str(R.string.settingsLabelShowGreeting))
-        assertFalse("the greeting switch is stored", stored(settings.showHomeGreetingFlow))
+        assertFalse("the greeting switch is stored", stored(settings.showHomeGreeting.flow))
 
         tap(str(R.string.globalLabelTags))
         expect(SampleData.TAG)
@@ -82,7 +82,7 @@ class SettingsSweepTest : SweepTest() {
         expect(str(R.string.settingsDndPermissionDialogTitle), "turning on auto-DND without access asks for it")
         dismiss()
         tap(str(R.string.settingsLabelKeepScreenOn))
-        assertTrue(stored(settings.keepScreenOnDuringFocusFlow))
+        assertTrue(stored(settings.keepScreenOnDuringFocus.flow))
         pressBack()
 
         openSettingsPage(SettingsPage.TASKS)
@@ -111,7 +111,7 @@ class SettingsSweepTest : SweepTest() {
         expectPicker("the set time picker")
         // The picker starts at noon.
         tapLast(str(R.string.commonLabelConfirm))
-        val mood = stored(settings.moodScheduleFlow)
+        val mood = stored(settings.moodSchedule.flow)
         assertEquals(MoodFrequency.SET_TIMES, mood.frequency)
         assertTrue("the picked time is added: ${mood.times}", LocalTime.NOON in mood.times)
         pressBack()
@@ -129,7 +129,7 @@ class SettingsSweepTest : SweepTest() {
         expect(str(R.string.commonLabelSave), "the endpoint dialog opens")
         dismiss()
         tap(str(R.string.settingsLabelBlockScreenCapture))
-        assertTrue(stored(settings.blockScreenCaptureFlow))
+        assertTrue(stored(settings.blockScreenCapture.flow))
         pressBack()
     }
 }

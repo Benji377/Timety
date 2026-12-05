@@ -27,13 +27,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import io.github.benji377.timety.di.appContainer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.TaskPlace
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -49,11 +48,10 @@ import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.util.location.LocationApi
 import io.github.benji377.timety.util.location.LocationServerException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Screen for searching a location by name and picking one of the results, debouncing requests
@@ -74,40 +72,33 @@ fun LocationPickerScreen(
     var searchResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var errorState by remember { mutableStateOf<LocationError?>(null) }
 
-    val coroutineScope = rememberCoroutineScope()
     val io = LocalContext.current.appContainer.dispatchers.io
-    var searchJob by remember { mutableStateOf<Job?>(null) }
     val locationApiEndpoint by settingsViewModel.locationApiEndpoint.collectAsState()
 
-    val performSearch: (String) -> Unit = { searchQuery ->
-        searchJob?.cancel()
-        if (searchQuery.trim().length >= 3) {
-            searchJob = coroutineScope.launch {
-                delay(600.milliseconds) // Debounce.
-                isLoading = true
-                errorState = null
-
-                try {
-                    searchResults = LocationApi.search(locationApiEndpoint, searchQuery, io)
-                } catch (e: LocationServerException) {
-                    errorState = LocationError.Server(e.code)
-                    searchResults = emptyList()
-                } catch (e: Exception) {
-                    errorState = LocationError.Network
-                    searchResults = emptyList()
-                } finally {
-                    isLoading = false
-                }
-            }
-        } else {
+    // Each keystroke restarts the effect, which cancels the pending search: that is the debounce.
+    LaunchedEffect(query, locationApiEndpoint) {
+        if (query.trim().length < 3) {
             searchResults = emptyList()
             isLoading = false
             errorState = null
+            return@LaunchedEffect
         }
-    }
-
-    LaunchedEffect(Unit) {
-        if (initialQuery.isNotBlank()) performSearch(initialQuery)
+        delay(600.milliseconds)
+        isLoading = true
+        errorState = null
+        try {
+            searchResults = LocationApi.search(locationApiEndpoint, query, io)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: LocationServerException) {
+            errorState = LocationError.Server(e.code)
+            searchResults = emptyList()
+        } catch (_: Exception) {
+            errorState = LocationError.Network
+            searchResults = emptyList()
+        } finally {
+            isLoading = false
+        }
     }
 
     Scaffold(
@@ -132,10 +123,7 @@ fun LocationPickerScreen(
         ) {
             NeoOutlinedTextField(
                 value = query,
-                onValueChange = {
-                    query = it
-                    performSearch(it)
-                },
+                onValueChange = { query = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
@@ -143,10 +131,7 @@ fun LocationPickerScreen(
                 leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = {
-                            query = ""
-                            performSearch("")
-                        }) {
+                        IconButton(onClick = { query = "" }) {
                             Icon(
                                 AppIcons.Close,
                                 contentDescription = stringResource(R.string.commonClear)

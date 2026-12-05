@@ -92,7 +92,7 @@ class HabitUtilsTest {
         val offToday = HabitWithCompletions(
             habit("off").copy(
                 frequency = HabitFrequency.WEEKLY_EXACT,
-                targetWeekdays = HabitUtils.serializeWeekdays(setOf(day.plusDays(1).dayOfWeek.value)),
+                targetWeekdays = setOf(day.plusDays(1).dayOfWeek.value),
                 stackName = "S",
                 stackOrder = 0,
             ),
@@ -176,12 +176,12 @@ class HabitUtilsTest {
         val otherDay = (1..7).first { it != today.dayOfWeek.value }
         val exactElsewhere = habit().copy(
             frequency = HabitFrequency.WEEKLY_EXACT,
-            targetWeekdays = HabitUtils.serializeWeekdays(setOf(otherDay)),
+            targetWeekdays = setOf(otherDay),
         )
         assertFalse(HabitUtils.needsReminderToday(HabitWithCompletions(exactElsewhere, emptyList()), today))
 
         val exactToday = exactElsewhere.copy(
-            targetWeekdays = HabitUtils.serializeWeekdays(setOf(today.dayOfWeek.value)),
+            targetWeekdays = setOf(today.dayOfWeek.value),
         )
         assertTrue(HabitUtils.needsReminderToday(HabitWithCompletions(exactToday, emptyList()), today))
 
@@ -249,7 +249,7 @@ class HabitUtilsTest {
         habit().copy(
             reminderTimes = times,
             frequency = frequency,
-            targetWeekdays = weekdays?.let { HabitUtils.serializeWeekdays(it) },
+            targetWeekdays = weekdays,
         ),
         completions,
     )
@@ -324,7 +324,7 @@ class HabitUtilsTest {
         val habits = listOf(
             stacked("a1", "Morning", 0, 7),
             stacked("b1", "Evening", 0, 3),
-            stacked("a2", " Morning ", 1, 9),
+            stacked("a2", "Morning", 1, 9),
             habit("solo").copy(sortOrder = 0),
         )
         assertEquals(listOf("Evening", "Morning"), HabitUtils.stackNamesInOrder(habits))

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.benji377.timety.ui.components.common.ExactAlarmPromptDialog
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.common.NeoNavigationBar
 import io.github.benji377.timety.ui.navigation.AppRoute
 import io.github.benji377.timety.ui.navigation.BottomNavItem
@@ -60,7 +62,6 @@ import io.github.benji377.timety.ui.screens.task.TaskListScreen
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.GoalColor
 import io.github.benji377.timety.ui.theme.HabitColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.TypeColorScope
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -120,6 +121,8 @@ fun MainScreen(
 
     val showBottomNav = currentRoute in BottomNavRoutes
 
+    // The latest callback, without restarting the navigation when only the callback changes.
+    val currentOnNavTargetConsumed by rememberUpdatedState(onNavTargetConsumed)
     LaunchedEffect(navTarget) {
         if (navTarget != null) {
             // Tab targets keep the bottom-nav back-stack semantics; detail targets stack on top.
@@ -136,11 +139,11 @@ fun MainScreen(
                 }
             } catch (_: IllegalArgumentException) {
             }
-            onNavTargetConsumed()
+            currentOnNavTargetConsumed()
         }
     }
 
-    val snackbarHostState = LocalSnackbarHostState.current
+    val snackbarHostState = LocalSnackbars.current.hostState
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {

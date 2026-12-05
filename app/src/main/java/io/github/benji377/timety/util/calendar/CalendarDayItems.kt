@@ -1,13 +1,15 @@
 package io.github.benji377.timety.util.calendar
 
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
-import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.task.due
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -39,7 +41,7 @@ data class CalendarDayItems(
         ): CalendarDayItems {
             fun Instant.isOnDay() = atZone(zone).toLocalDate() == day
             return CalendarDayItems(
-                tasks = tasks.filter { it.task.dueDate?.isOnDay() == true }
+                tasks = tasks.filter { it.task.due?.date(zone) == day }
                     .sortedByDescending { it.task.priority.ordinal },
                 recurringDue = recurring.map { it.task }
                     .filter { it.dueDate.isOnDay() }
@@ -55,10 +57,10 @@ data class CalendarDayItems(
 
         /** Monthly flexible habits have no due days, so they show only on days they were done. */
         private fun isScheduledOn(hwc: HabitWithCompletions, date: LocalDate): Boolean =
-            when (hwc.habit.frequency) {
-                HabitFrequency.DAILY, HabitFrequency.WEEKLY_FLEXIBLE -> true
-                HabitFrequency.WEEKLY_EXACT -> date.dayOfWeek.value in HabitUtils.parseWeekdays(hwc.habit.targetWeekdays)
-                HabitFrequency.MONTHLY_FLEXIBLE -> false
+            when (val schedule = hwc.habit.schedule) {
+                HabitSchedule.Daily, is HabitSchedule.PerWeek -> true
+                is HabitSchedule.OnWeekdays -> date.dayOfWeek.value in schedule.days
+                is HabitSchedule.PerMonth -> false
             }
     }
 }

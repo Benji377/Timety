@@ -5,10 +5,12 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import io.github.benji377.timety.data.model.focus.DistractionEntity
 import io.github.benji377.timety.data.model.focus.FocusModeEntity
+import io.github.benji377.timety.data.model.focus.FocusModeWithPhases
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.focus.SessionPhaseEntity
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +21,25 @@ interface FocusDao {
     // Modes
     @Query("SELECT * FROM focus_modes")
     fun getAllModes(): Flow<List<FocusModeEntity>>
+
+    @Transaction
+    @Query("SELECT * FROM focus_modes")
+    fun getAllModesWithPhases(): Flow<List<FocusModeWithPhases>>
+
+    /** Saves [mode] and replaces its phases with [phases], as one unit. */
+    @Transaction
+    fun saveModeWithPhases(mode: FocusModeEntity, phases: List<SessionPhaseEntity>) {
+        insertMode(mode)
+        deletePhasesForMode(mode.id)
+        insertPhases(phases)
+    }
+
+    /** Logs [session] with the [distractions] noted during it, as one unit. */
+    @Transaction
+    fun insertSessionWithDistractions(session: FocusSessionEntity, distractions: List<DistractionEntity>) {
+        insertSession(session)
+        distractions.forEach { insertDistraction(it) }
+    }
 
     // Upsert, not INSERT OR REPLACE: REPLACE deletes the conflicting row first, which trips the
     // RESTRICT foreign key of any focus_sessions logged against the mode being re-saved.

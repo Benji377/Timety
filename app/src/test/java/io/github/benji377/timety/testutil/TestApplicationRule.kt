@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.test.core.app.ApplicationProvider
 import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.services.NotificationService
+import io.github.benji377.timety.widget.keepWidgetsCurrent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,6 +43,8 @@ class TestApplicationRule(
         app.container = container
         Fixtures.clock = container.clock
         NotificationService(app, container.clock).ensureChannels()
+        // The app starts this in TimetyApplication, which tests skip.
+        container.keepWidgetsCurrent()
     }
 
     override fun after() {

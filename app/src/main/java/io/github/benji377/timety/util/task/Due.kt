@@ -45,6 +45,14 @@ data class Due(val at: Instant, val hasTime: Boolean) {
     }
 }
 
-val TaskEntity.due: Due? get() = dueDate?.let { Due(it, hasDueTime) }
+/** When the task is due; a date-only one from the start of its day in the current time zone. */
+val TaskEntity.due: Due?
+    get() = dueAt?.let { Due(it, hasTime = true) } ?: dueDay?.let { Due.of(it, timeMinutes = null) }
+
+/** This task due at [due], or without a due date when it is null. */
+fun TaskEntity.withDue(due: Due?): TaskEntity = copy(
+    dueAt = due?.takeIf { it.hasTime }?.at,
+    dueDay = due?.takeUnless { it.hasTime }?.date(),
+)
 
 val RecurringTaskEntity.due: Due get() = Due(dueDate, hasDueTime)

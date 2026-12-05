@@ -60,6 +60,7 @@ import io.github.benji377.timety.ui.theme.InkLight
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -71,7 +72,6 @@ import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.TaskFilterEngine
 import io.github.benji377.timety.util.task.due
-import io.github.benji377.timety.ui.utils.LocalClock
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -423,7 +423,7 @@ private data class TaskBuckets(
                     task.isCompleted -> done.add(item)
                     task.pinnedAt != null -> pinned.add(item)
                     task.due?.isOverdue(now, zone) == true -> overdue.add(item)
-                    task.dueDate != null && task.dueDate.atZone(zone).toLocalDate() == today -> dueToday.add(item)
+                    task.due?.date(zone) == today -> dueToday.add(item)
                     else -> todo.add(item)
                 }
             }

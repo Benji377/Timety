@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.util.inAppLanguage
 import io.github.benji377.timety.widget.MidnightWidgetRefresh
 
 /**
@@ -41,7 +42,7 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private suspend fun rescheduleRecurring(app: Context, container: AppContainer) {
-        NotificationService(app, container.clock).ensureChannels()
+        NotificationService(app.inAppLanguage(), container.clock).ensureChannels()
         // Includes task reminders: one-shot exact alarms are wiped by a reboot or app
         // update just like the repeating ones.
         container.reminders.resyncAll()

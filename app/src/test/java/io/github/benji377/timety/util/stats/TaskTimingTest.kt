@@ -26,7 +26,7 @@ class TaskTimingTest {
     ) = TaskEntity(
         id = "t",
         title = "t",
-        dueDate = due,
+        dueAt = due,
         isCompleted = completedAt != null,
         completedAt = completedAt,
         createdAt = createdAt,

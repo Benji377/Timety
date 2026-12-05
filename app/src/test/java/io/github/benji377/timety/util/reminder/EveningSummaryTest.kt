@@ -19,7 +19,7 @@ class EveningSummaryTest {
     private fun task(title: String, due: Instant?, done: Boolean = false) = TaskEntity(
         id = title,
         title = title,
-        dueDate = due,
+        dueAt = due,
         isCompleted = done,
         createdAt = Instant.EPOCH,
     )

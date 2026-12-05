@@ -6,6 +6,7 @@ import io.github.benji377.timety.data.model.user.MoodFrequency
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /** Repository for mood check-ins, wrapping [MoodCheckInDao] with IO dispatching. */
 class MoodCheckInRepository(
@@ -14,8 +15,8 @@ class MoodCheckInRepository(
 ) {
     val allCheckIns: Flow<List<MoodCheckInEntity>> = moodCheckInDao.getAll()
 
-    suspend fun getForDay(dayKey: String): List<MoodCheckInEntity> = withContext(io) {
-        moodCheckInDao.getForDay(dayKey)
+    suspend fun getForDay(day: LocalDate): List<MoodCheckInEntity> = withContext(io) {
+        moodCheckInDao.getForDay(day)
     }
 
     /**

@@ -8,13 +8,13 @@ import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.services.CompletionActions
+import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.get
+import io.github.benji377.timety.testutil.idle
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.idle
-import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -91,7 +91,7 @@ class PinningTest {
     fun completingFromTheWidgetOrANotification_unpinsToo() = drive {
         container.taskRepository.insertTask(pinnedTask())
 
-        CompletionActions(container.reminders, container.widgets, container.clock).completeTask(container.taskRepository, "t1")
+        CompletionActions(container.reminders, container.clock).completeTask(container.taskRepository, "t1")
 
         assertTrue(storedTask().isCompleted)
         assertNull(storedTask().pinnedAt)

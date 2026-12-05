@@ -4,12 +4,13 @@ import android.app.AlarmManager
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
-import android.view.View
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
@@ -17,9 +18,11 @@ import androidx.core.app.NotificationManagerCompat
 import io.github.benji377.timety.MainActivity
 import io.github.benji377.timety.R
 import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.ui.components.focus.localizedFocusModeName
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.util.LocaleHelper
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -41,9 +44,11 @@ class FocusTimerService : Service() {
         )
     }
 
-    // Whether this service instance has seen an active session. The collector below only stops the
-    // service when a session ends, never on the idle state it sees before the first one starts.
-    private var hasSeenSession = false
+    // In the app's language, like the activity, for the notification and its actions. The
+    // settings are loaded by now: a service only runs once a session started in the app.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase, newBase.appContainer.settingsRepository.appLocaleCode.value))
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -51,49 +56,36 @@ class FocusTimerService : Service() {
 
         // Only re-render/re-schedule on meaningful state transitions - re-notifying and re-arming the
         // exact alarm every second would be wasteful and unnecessary since the chronometer counts down
-        // on its own once set.
-        //
-        // The collector's first value can arrive before onStartCommand(ACTION_START) runs, and is
-        // then the idle state from before the session (#272). Stopping on that would end the service
-        // before it calls startForeground, and Android crashes the app with
-        // ForegroundServiceDidNotStartInTimeException. Slow phones make that ordering more likely.
+        // on its own once set. The idle state is left to the stop event below: the state is also idle
+        // before the first start command arrives (#272).
         FocusTimerManager.timerState
             .distinctUntilChanged { old, new ->
-                old.isRunning == new.isRunning &&
-                        old.isPaused == new.isPaused &&
-                        old.isAwaitingContinue == new.isAwaitingContinue &&
-                        old.isRestPhase == new.isRestPhase &&
-                        old.modeName == new.modeName &&
-                        old.totalPhaseSeconds == new.totalPhaseSeconds
+                old.phase == new.phase &&
+                    old.isRestPhase == new.isRestPhase &&
+                    old.totalPhaseSeconds == new.totalPhaseSeconds
             }
             .onEach { state ->
-                val sessionActive = state.isSessionActive
-                dndController.syncForSessionState(sessionActive, state.isRestPhase)
-                if (sessionActive) {
-                    hasSeenSession = true
-                    updateNotification(state)
-                } else if (hasSeenSession) {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
-                }
+                if (!state.isSessionActive) return@onEach
+                dndController.syncForSessionState(sessionActive = true, state.isRestPhase)
+                updateNotification(state)
+            }.launchIn(serviceScope)
+
+        // A session ends only through this event. DND is restored before the service stops, in the
+        // same coroutine, so the service's scope can't be cancelled halfway through the restore.
+        FocusTimerManager.stopEvent
+            .onEach {
+                dndController.syncForSessionState(sessionActive = false, isRestPhase = false)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
             }.launchIn(serviceScope)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val hadSession = FocusTimerManager.timerState.value.isSessionActive
         when (val action = intent?.action) {
-            ACTION_START -> {
-                val state = FocusTimerManager.timerState.value
-                if (Build.VERSION.SDK_INT >= 34) {
-                    startForeground(
-                        NOTIFICATION_ID,
-                        buildNotification(state),
-                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-                    )
-                } else {
-                    startForeground(NOTIFICATION_ID, buildNotification(state))
-                }
-                FocusTimerManager.startTimer()
-            }
+            ACTION_START -> start()
+
+            ACTION_CONTINUE -> if (appContainer.focusSession.prepareNextPhase()) start()
 
             ACTION_PAUSE -> {
                 FocusTimerManager.pauseTimer()
@@ -102,27 +94,30 @@ class FocusTimerService : Service() {
 
             ACTION_STOP, ACTION_DISCARD -> {
                 cancelAlarm()
-                // stopForeground/stopSelf are NOT called synchronously here: FocusTimerManager
-                // .stopTimer() below only updates the StateFlow, and the timerState collector in
-                // onCreate resumes on a separate, later dispatch of serviceScope. Calling stopSelf()
-                // synchronously in this call stack would race that resumption - onDestroy can cancel
-                // serviceScope before the collector's suspending DND restore (a DataStore read/write)
-                // completes, leaving Do Not Disturb stuck on. The collector's else-branch performs
-                // the actual stopForeground/stopSelf once the restore has finished, sequenced in the
-                // same coroutine body.
+                // The stop event collector stops the service once DND is restored.
                 FocusTimerManager.stopTimer(discard = action == ACTION_DISCARD)
             }
         }
-        // Any command other than a start, on an instance that never had a session, has nothing to
-        // show: a sticky restart after the process was killed (null intent), or a notification
-        // action that arrives after the session is gone. The collector won't stop the service in
-        // that case, so stop it here. Only this start id, so a start sent meanwhile still runs.
-        if (intent?.action != ACTION_START && !hasSeenSession &&
-            !FocusTimerManager.timerState.value.isSessionActive
-        ) {
-            stopSelf(startId)
+        // A notification action that arrives after its session ended has nothing to act on, and
+        // no stop event will come. Only this start id, so a start sent meanwhile still runs.
+        if (!hadSession && intent?.action != ACTION_START) stopSelf(startId)
+        // A killed process loses the session, so there is nothing to restart into.
+        return START_NOT_STICKY
+    }
+
+    private fun start() {
+        // Started first, so the notification shows the running phase from its first frame.
+        FocusTimerManager.startTimer()
+        val state = FocusTimerManager.timerState.value
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(state),
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, buildNotification(state))
         }
-        return START_STICKY
     }
 
     // Swiping the app away from Recents ends the session; nothing is logged.
@@ -188,7 +183,7 @@ class FocusTimerService : Service() {
     private fun timerView(state: TimerState, title: String, accentColor: Int, isStatic: Boolean): RemoteViews {
         val view = RemoteViews(packageName, R.layout.custom_timer_notification)
         view.setTextViewText(R.id.notification_title, title)
-        view.setTextViewText(R.id.notification_body, state.modeName)
+        view.setTextViewText(R.id.notification_body, appContainer.focusSession.activeMode.value?.let { localizedFocusModeName(this, it) })
         view.setTextColor(R.id.notification_title, accentColor)
         view.setTextColor(R.id.notification_chronometer, accentColor)
         view.setTextColor(R.id.notification_paused_text, accentColor)
@@ -251,18 +246,20 @@ class FocusTimerService : Service() {
     }
 
     /**
-     * Pause/resume and Stop. Pause/resume is left out while awaiting the next phase: resuming needs
-     * that phase's config, which only the focus screen knows. Stop's bookkeeping runs app-side via
-     * [FocusTimerManager.stopEvent], so it works while the app is in the background.
+     * Pause, Resume or Continue, then Stop. [FocusSession] does the bookkeeping, so they all work
+     * while the app is in the background.
      */
     private fun addActions(builder: NotificationCompat.Builder, state: TimerState) {
-        if (!state.isAwaitingContinue) {
-            builder.addAction(
-                if (state.isRunning) R.drawable.ic_action_pause else R.drawable.ic_action_play,
-                getString(if (state.isRunning) R.string.focusActionPause else R.string.focusActionResume),
-                serviceAction(1, if (state.isRunning) ACTION_PAUSE else ACTION_START),
-            )
+        val (label, action) = when (state.phase) {
+            TimerPhase.RUNNING -> R.string.focusActionPause to ACTION_PAUSE
+            TimerPhase.AWAITING_CONTINUE -> R.string.focusActionContinue to ACTION_CONTINUE
+            TimerPhase.PAUSED, TimerPhase.IDLE -> R.string.focusActionResume to ACTION_START
         }
+        builder.addAction(
+            if (state.isRunning) R.drawable.ic_action_pause else R.drawable.ic_action_play,
+            getString(label),
+            serviceAction(1, action),
+        )
         builder.addAction(R.drawable.ic_action_stop, getString(R.string.focusActionStop), serviceAction(2, ACTION_STOP))
     }
 
@@ -281,6 +278,9 @@ class FocusTimerService : Service() {
         const val ACTION_START = "ACTION_START"
         const val ACTION_PAUSE = "ACTION_PAUSE"
         const val ACTION_STOP = "ACTION_STOP"
+
+        /** Moves on to the next phase while the timer waits between two. */
+        const val ACTION_CONTINUE = "ACTION_CONTINUE"
 
         const val ACTION_DISCARD = "ACTION_DISCARD"
     }

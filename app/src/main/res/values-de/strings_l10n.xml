@@ -368,7 +368,6 @@
     <string name="calendarHeaderTue">D</string>
     <string name="calendarHeaderWed">M</string>
     <string name="calendarLabelFocusOngoing">Laufend</string>
-    <string name="calendarLabelSelect">Wähle einen Tag, um Details zu sehen</string>
     <string name="calendarMonthlyReportTitle">Monatsbericht</string>
     <string name="calendarYearlyReportTitle">Jahresbericht</string>
     <string name="calendarReportComparedHint">Änderungen im Vergleich zu %1$s.</string>

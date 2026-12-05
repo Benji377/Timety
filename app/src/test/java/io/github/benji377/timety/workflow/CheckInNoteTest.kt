@@ -10,15 +10,15 @@ import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.repository.CheckInChange
+import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.get
+import io.github.benji377.timety.testutil.idle
 import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import kotlinx.coroutines.flow.first
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.idle
-import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -167,15 +167,15 @@ class CheckInNoteTest {
     @Test
     fun theNotePrompt_isOffByDefault_andComesWithABackup() = drive {
         val settings = container.settingsRepository
-        assertFalse(settings.askHabitCheckInNoteFlow.first())
+        assertFalse(settings.askHabitCheckInNote.get())
 
         settings.saveAskHabitCheckInNote(true)
         val exported = settings.exportAll()
         assertEquals(true, exported["askHabitCheckInNote"])
 
         settings.restoreAll(emptyMap())
-        assertFalse("not in the backup, so back to its default", settings.askHabitCheckInNoteFlow.first())
+        assertFalse("not in the backup, so back to its default", settings.askHabitCheckInNote.get())
         settings.restoreAll(exported)
-        assertTrue(settings.askHabitCheckInNoteFlow.first())
+        assertTrue(settings.askHabitCheckInNote.get())
     }
 }

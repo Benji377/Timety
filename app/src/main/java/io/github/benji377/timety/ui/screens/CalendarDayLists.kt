@@ -32,27 +32,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
-import io.github.benji377.timety.data.model.focus.FocusTargetType
 import io.github.benji377.timety.data.model.focus.color
 import io.github.benji377.timety.data.model.focus.displayName
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
+import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NoteText
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.focus.EditSessionDialog
 import io.github.benji377.timety.ui.components.focus.localizedFocusModeName
+import io.github.benji377.timety.ui.components.habit.HabitCheckInProgress
+import io.github.benji377.timety.ui.components.task.PriorityEffortChips
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.forText
-import io.github.benji377.timety.data.model.task.Priority
-import io.github.benji377.timety.data.model.task.TaskSize
-import io.github.benji377.timety.ui.components.task.PriorityEffortChips
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.utils.showsPriorityEffort
@@ -60,7 +60,6 @@ import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.ui.components.habit.HabitCheckInProgress
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.task.due
 import java.time.Instant
@@ -178,7 +177,7 @@ internal fun TasksAccordion(
                     onClick = { onTaskClick(taskWithSubtasks) },
                     priority = task.priority,
                     size = task.size,
-                    dueTime = task.dueDate?.takeIf { task.hasDueTime },
+                    dueTime = task.dueAt,
                 )
             }
             recurringDue.forEach { task ->
@@ -356,7 +355,7 @@ internal fun FocusSessionsAccordion(
                             // Solid fallback instead of an alpha-faded tint -
                             // untagged sessions get the same neutral solid used for muted text
                             // elsewhere on this screen.
-                            tint = session.targetType.takeIf { it != FocusTargetType.TAG }?.color
+                            tint = session.targetType?.color
                                 ?: tags.firstOrNull()?.let { Color(it.colorValue) }
                                 ?: MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -14,14 +14,13 @@ import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.armedReminder
 import io.github.benji377.timety.testutil.bigText
 import io.github.benji377.timety.testutil.contentText
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.dropReminder
+import io.github.benji377.timety.testutil.idle
 import io.github.benji377.timety.testutil.ring
 import io.github.benji377.timety.testutil.shownNotification
 import io.github.benji377.timety.testutil.titleText
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.datetime.DeviceClock
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.idle
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -228,7 +227,7 @@ class ReceiverTest {
     fun eveningCheckIn_whenAllIsDoneAndTheMoodIsLogged_saysSo_withoutButtons() {
         drive {
             container.moodCheckInRepository.log(
-                MoodCheckInEntity(dayKey = AppDateUtils.dayKey(LocalDate.now(clock)), rating = DayRating.OK.value, createdAt = clock.instant()),
+                MoodCheckInEntity(day = LocalDate.now(clock), rating = DayRating.OK.value, createdAt = clock.instant()),
                 MoodFrequency.END_OF_DAY,
             )
         }
@@ -251,7 +250,7 @@ class ReceiverTest {
 
         great.actionIntent.send()
 
-        val today = AppDateUtils.dayKey(LocalDate.now(clock))
+        val today = LocalDate.now(clock)
         idle()
         assertTrue(drive { container.moodCheckInRepository.getForDay(today) }.isNotEmpty())
         assertEquals(DayRating.GREAT.value, drive { container.moodCheckInRepository.getForDay(today) }.single().rating)
@@ -261,22 +260,23 @@ class ReceiverTest {
 
     @Test
     fun aRatingForAnEarlierDay_isStoredOnThatDay_andNonsenseIsIgnored() {
-        val yesterday = AppDateUtils.dayKey(LocalDate.now(clock).minusDays(1))
+        val yesterday = LocalDate.now(clock).minusDays(1)
         fun rate(day: String?, rating: Int) = app.sendBroadcast(
             Intent(app, DayRatingReceiver::class.java)
                 .apply { day?.let { putExtra(DayRatingReceiver.EXTRA_DAY_KEY, it) } }
                 .putExtra(DayRatingReceiver.EXTRA_RATING, rating),
         )
 
-        rate(yesterday, DayRating.BAD.value)
-        rate(yesterday, 99)
+        rate(yesterday.toString(), DayRating.BAD.value)
+        rate(yesterday.toString(), 99)
         rate(null, DayRating.OK.value)
+        rate("not a day", DayRating.OK.value)
 
         idle()
         assertTrue(drive { container.moodCheckInRepository.getForDay(yesterday) }.isNotEmpty())
         idle()
         assertEquals(listOf(DayRating.BAD.value), drive { container.moodCheckInRepository.getForDay(yesterday) }.map { it.rating })
-        assertTrue(drive { container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now(clock))) }.isEmpty())
+        assertTrue(drive { container.moodCheckInRepository.getForDay(LocalDate.now(clock)) }.isEmpty())
     }
 
     @Test
@@ -284,14 +284,13 @@ class ReceiverTest {
         // Ten in the morning, after the midnight set time and before the late checkup.
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(container.clock)
-        val dayKey = AppDateUtils.dayKey(today)
         container.clock.travelTo(today.atTime(10, 0).atZone(zone).toInstant())
         drive {
             container.settingsRepository.saveMoodFrequency(MoodFrequency.SET_TIMES)
             container.settingsRepository.addMoodTime(0)
             container.settingsRepository.saveEndOfDayCheckupTime("23:59")
             container.moodCheckInRepository.log(
-                MoodCheckInEntity(dayKey = dayKey, rating = DayRating.BAD.value, createdAt = container.clock.instant().minusSeconds(2 * 3600L)),
+                MoodCheckInEntity(day = today, rating = DayRating.BAD.value, createdAt = container.clock.instant().minusSeconds(2 * 3600L)),
                 MoodFrequency.SET_TIMES,
             )
         }
@@ -300,7 +299,7 @@ class ReceiverTest {
             idle()
         }
         fun prompt() = app.shownNotification(NotificationService.MOOD_PROMPT_ID)
-        fun ratings() = drive { container.moodCheckInRepository.getForDay(dayKey) }.map { DayRating.fromValue(it.rating) }
+        fun ratings() = drive { container.moodCheckInRepository.getForDay(today) }.map { DayRating.fromValue(it.rating) }
 
         firePrompt()
         assertEquals("the prompt asks with three moods", 3, prompt()!!.actions.size)
@@ -320,7 +319,7 @@ class ReceiverTest {
         assertNotNull(prompt())
         drive {
             container.settingsRepository.saveMoodCheckIns(false)
-            reminders.scheduleMoodPrompt(container.settingsRepository.moodScheduleFlow.first(), ZonedDateTime.now(container.clock))
+            reminders.scheduleMoodPrompt(container.settingsRepository.moodSchedule.get(), ZonedDateTime.now(container.clock))
         }
         idle()
         assertNull("turning mood off dismisses the showing prompt", prompt())
@@ -346,7 +345,7 @@ class ReceiverTest {
         val muchLater = DeviceClock.millis() + 60_000
         assertFalse("a stray alarm from a killed session stays silent", FocusTimerManager.isPhaseChimeExpected(muchLater))
 
-        FocusTimerManager.setMode("Focus", totalPhaseSeconds = 60, isRestPhase = false)
+        FocusTimerManager.setMode(totalPhaseSeconds = 60, isRestPhase = false)
         FocusTimerManager.startTimer()
         try {
             app.sendBroadcast(Intent(app, TimerSoundReceiver::class.java))

@@ -41,9 +41,9 @@ class RestartJourneyTest : JourneyTest() {
 
         openTab(BottomNavItem.Tasks)
         startNewTask(TASK)
-        tapDesc(str(R.string.taskDetailsLabelDueDateSet))
+        tap(str(R.string.taskDetailsLabelDueDateSet))
         pickDate(tomorrow)
-        tapDesc(str(R.string.taskDetailsLabelDueTime))
+        tap(str(R.string.taskDetailsLabelDueTime))
         pickTime(LocalTime.of(10, 0), use24Hour = true)
         tap(str(R.string.reminderFieldAdd))
         tap(str(R.string.taskDetailsReminderOptionOnce))

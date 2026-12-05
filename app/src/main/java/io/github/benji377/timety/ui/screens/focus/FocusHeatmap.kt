@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,15 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.color
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.stats.SectionHeader
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.util.stats.HeatmapGrid
 import io.github.benji377.timety.util.stats.HeatmapDay
-import kotlinx.coroutines.launch
+import io.github.benji377.timety.util.stats.HeatmapGrid
 import java.time.DayOfWeek
 import java.util.Locale
 
@@ -54,8 +52,7 @@ import java.util.Locale
 internal fun FocusHeatmap(grid: HeatmapGrid) {
     val locale = remember { Locale.getDefault() }
     val scrollState = rememberScrollState()
-    val scope = rememberCoroutineScope()
-    val snackbarHostState = LocalSnackbarHostState.current
+    val snackbars = LocalSnackbars.current
     val dateFormatCode = LocalDateFormatSettings.current.dateFormatCode
 
     // Anchor on the current week (rightmost column) by default, same as GitHub's own graph:
@@ -149,7 +146,7 @@ internal fun FocusHeatmap(grid: HeatmapGrid) {
                                     )
                                     val minutesStr =
                                         AppDateFormatUtils.formatMinutesCompact(day.minutes)
-                                    scope.launch { snackbarHostState.showSnackbar("$dateStr: $minutesStr") }
+                                    snackbars.show("$dateStr: $minutesStr")
                                 },
                             )
                         }

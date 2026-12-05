@@ -1,5 +1,7 @@
 package io.github.benji377.timety.ui.components.focus
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -157,12 +159,17 @@ private fun ConnectorLine(
 /** Returns the localized display name for a system focus mode, or [mode]'s own name otherwise. */
 @Composable
 @ReadOnlyComposable
-fun localizedFocusModeName(mode: FocusModeEntity): String {
-    if (!mode.isSystem) return mode.name
-    return when (mode.id) {
-        FocusModeEntity.SYSTEM_STOPWATCH_ID -> stringResource(R.string.focusModeStopwatch)
-        FocusModeEntity.SYSTEM_FLEXIBLE_ID -> stringResource(R.string.focusModeFlexible)
-        FocusModeEntity.SYSTEM_POMODORO_ID -> stringResource(R.string.focusModePomodoro)
-        else -> mode.name
-    }
-}
+fun localizedFocusModeName(mode: FocusModeEntity): String =
+    systemModeName(mode)?.let { stringResource(it) } ?: mode.name
+
+/** [localizedFocusModeName] outside of composition, in [context]'s language. */
+fun localizedFocusModeName(context: Context, mode: FocusModeEntity): String =
+    systemModeName(mode)?.let { context.getString(it) } ?: mode.name
+
+@StringRes
+private fun systemModeName(mode: FocusModeEntity): Int? = when (mode.id) {
+    FocusModeEntity.SYSTEM_STOPWATCH_ID -> R.string.focusModeStopwatch
+    FocusModeEntity.SYSTEM_FLEXIBLE_ID -> R.string.focusModeFlexible
+    FocusModeEntity.SYSTEM_POMODORO_ID -> R.string.focusModePomodoro
+    else -> null
+}.takeIf { mode.isSystem }

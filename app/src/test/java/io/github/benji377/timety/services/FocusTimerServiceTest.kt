@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.allAlarms
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.idle
 import io.github.benji377.timety.testutil.intent
 import org.junit.After
@@ -22,8 +23,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 
 /**
- * Lifecycle of [FocusTimerService]: it must not stop itself on the idle state it sees before the
- * first start command, which on slow phones crashed the app (#272).
+ * Lifecycle of [FocusTimerService]: it stops when a session ends, never on the idle state it sees
+ * before the first start command, which on slow phones crashed the app (#272).
  */
 @RunWith(RobolectricTestRunner::class)
 class FocusTimerServiceTest {
@@ -79,11 +80,9 @@ class FocusTimerServiceTest {
     }
 
     @Test
-    fun stickyRestartWithoutASession_stopsTheService() {
-        // After the process is killed, START_STICKY restarts the service with a null intent and an
-        // idle timer: there is nothing to show, so it must not linger.
+    fun aNotificationActionAfterTheSessionEnded_stopsTheService() {
         controller.create()
-        startCommand(null, 1)
+        startCommand(Intent().setAction(FocusTimerService.ACTION_PAUSE), 1)
         idle()
 
         assertTrue(isStoppedBySelf())
@@ -91,7 +90,7 @@ class FocusTimerServiceTest {
 
     @Test
     fun aCountdown_armsItsPhaseEndChime_andPausingCancelsIt() {
-        FocusTimerManager.setMode("Focus", totalPhaseSeconds = 25 * 60, isRestPhase = false)
+        FocusTimerManager.setMode(totalPhaseSeconds = 25 * 60, isRestPhase = false)
         controller.create()
         startCommand(Intent().setAction(FocusTimerService.ACTION_START), 1)
         idle()
@@ -109,7 +108,7 @@ class FocusTimerServiceTest {
 
     @Test
     fun swipingTheAppAway_endsTheSession_withoutLoggingIt() {
-        FocusTimerManager.setMode("Focus", totalPhaseSeconds = 60, isRestPhase = false)
+        FocusTimerManager.setMode(totalPhaseSeconds = 60, isRestPhase = false)
         controller.create()
         startCommand(Intent().setAction(FocusTimerService.ACTION_START), 1)
         idle()
@@ -124,7 +123,7 @@ class FocusTimerServiceTest {
 
     @Test
     fun aStopFromTheNotification_endsTheSession() {
-        FocusTimerManager.setMode("Focus", totalPhaseSeconds = 60, isRestPhase = false)
+        FocusTimerManager.setMode(totalPhaseSeconds = 60, isRestPhase = false)
         controller.create()
         startCommand(Intent().setAction(FocusTimerService.ACTION_START), 1)
         idle()
@@ -134,6 +133,21 @@ class FocusTimerServiceTest {
 
         assertFalse(FocusTimerManager.timerState.value.isSessionActive)
         assertTrue(isStoppedBySelf())
+    }
+
+    @Test
+    fun theNotificationsActions_areInTheAppsLanguage() {
+        drive { appRule.container.settingsRepository.saveAppLocaleCode("de") }
+        // Built after the change: the service takes the language when it is created.
+        controller.destroy()
+        controller = Robolectric.buildService(FocusTimerService::class.java)
+        FocusTimerManager.setMode(totalPhaseSeconds = 60, isRestPhase = false)
+        controller.create()
+        startCommand(Intent().setAction(FocusTimerService.ACTION_START), 1)
+        idle()
+
+        val actions = shadowOf(controller.get()).lastForegroundNotification.actions.map { it.title.toString() }
+        assertEquals(listOf("Pausieren", "Stoppen"), actions)
     }
 
     private fun chimeAlarm() = ApplicationProvider.getApplicationContext<android.content.Context>().allAlarms()

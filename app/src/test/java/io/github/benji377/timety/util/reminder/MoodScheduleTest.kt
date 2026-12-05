@@ -21,7 +21,7 @@ class MoodScheduleTest {
         day.atTime(hour, minute).atZone(zone)
 
     private fun checkIn(hour: Int, minute: Int = 0) =
-        MoodCheckInEntity(dayKey = today.toString(), rating = 2, createdAt = at(hour, minute).toInstant())
+        MoodCheckInEntity(day = today, rating = 2, createdAt = at(hour, minute).toInstant())
 
     private fun schedule(
         frequency: MoodFrequency = MoodFrequency.SET_TIMES,

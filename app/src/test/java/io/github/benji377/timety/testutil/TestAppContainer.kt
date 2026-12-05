@@ -18,12 +18,15 @@ import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.data.repository.UserRepository
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.di.AppDispatchers
+import io.github.benji377.timety.di.focusSession
 import io.github.benji377.timety.services.BackupService
+import io.github.benji377.timety.services.FocusTimerManager
 import io.github.benji377.timety.services.Reminders
 import io.github.benji377.timety.services.SystemReminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.TestDispatcher
 import java.io.File
 import java.time.Instant
@@ -78,7 +81,7 @@ class TestAppContainer(
     override val userRepository = UserRepository(database.userDao(), dispatchers.io)
     override val moodCheckInRepository = MoodCheckInRepository(database.moodCheckInDao(), dispatchers.io)
     override val tagRepository = TagRepository(database.tagDao(), dispatchers.io)
-    override val settingsRepository = SettingsRepository(testDataStore)
+    override val settingsRepository = SettingsRepository(testDataStore, dataStoreScope)
 
     val recordedReminders = RecordingReminders()
     val recordedWidgets = RecordingWidgets()
@@ -98,11 +101,20 @@ class TestAppContainer(
     }
     override val widgets = recordedWidgets
     override val backupService =
-        BackupService(context, database, settingsRepository, reminders, widgets, dispatchers.io, clock)
+        BackupService(context, database, settingsRepository, reminders, dispatchers.io, clock)
+
+    override fun tableChanges(vararg tables: String): Flow<Set<String>> =
+        database.invalidationTracker.createFlow(*tables, emitInitialState = false)
+
+    // Built eagerly, so it subscribes to the app's timer before a test can emit anything.
+    override val focusSession = focusSession(FocusTimerManager)
 
     /** Releases the database and settings file; call from `@After` in every test that builds one. */
     fun close() {
         applicationScope.cancel()
+        // Lets the cancelled coroutines finish, so the focus session's collectors leave the app's
+        // timer: left subscribed, they fill its event buffer and later tests' events are dropped.
+        testDispatcher.scheduler.advanceUntilIdle()
         database.close()
         dataStoreScope.cancel()
         dataStoreFile.delete()

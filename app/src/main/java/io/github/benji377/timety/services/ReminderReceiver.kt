@@ -3,18 +3,15 @@ package io.github.benji377.timety.services
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.di.appContainer
-import io.github.benji377.timety.util.LocaleHelper
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.inAppLanguage
 import io.github.benji377.timety.util.reminder.EveningSummary
 import io.github.benji377.timety.util.reminder.EveningSummaryBuilder
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -60,10 +57,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val quickHabitId = intent.getStringExtra(NotificationService.EXTRA_QUICK_HABIT_ID)
         if (channelId == NotificationService.CHANNEL_QUICK_HABITS && quickHabitId != null) {
             launchAsync(appContext) {
-                // A deleted or disabled quick habit ends its alarm chain here.
-                if (!quickHabitIsActive(appContext, quickHabitId)) return@launchAsync
-                notificationService.showNotification(notificationId, channelId, title, body)
-                notificationService.rescheduleIfRepeating(intent)
+                showQuickHabit(appContext, notificationService, notificationId, title, body, quickHabitId)
             }
             return
         }
@@ -82,6 +76,22 @@ class ReminderReceiver : BroadcastReceiver() {
         notificationService.rescheduleIfRepeating(intent)
     }
 
+    /** Shows a quick habit's reminder and arms its next one; a deleted or disabled one ends its chain here. */
+    private suspend fun showQuickHabit(
+        context: Context,
+        notificationService: NotificationService,
+        notificationId: Int,
+        title: String,
+        body: String,
+        quickHabitId: String,
+    ) {
+        val container = context.appContainer
+        val quickHabit = container.quickHabitRepository.allQuickHabits.first()
+            .find { it.id == quickHabitId && it.isEnabled } ?: return
+        notificationService.showNotification(notificationId, NotificationService.CHANNEL_QUICK_HABITS, title, body)
+        container.reminders.scheduleQuickHabit(quickHabit)
+    }
+
     /**
      * The evening check-in: what is still open today, with rating buttons while there is a
      * mood to ask for.
@@ -92,7 +102,7 @@ class ReminderReceiver : BroadcastReceiver() {
         notificationId: Int,
         title: String,
     ) {
-        val localized = localizedContext(context)
+        val localized = context.inAppLanguage()
         val summary = eveningSummary(context)
         val preview = summary.takeUnless { it.isAllDone }?.preview(EVENING_MAX_LINES)
         val body = when {
@@ -143,30 +153,17 @@ class ReminderReceiver : BroadcastReceiver() {
         body: String,
     ) {
         val container = context.appContainer
-        val schedule = container.settingsRepository.moodScheduleFlow.first()
+        val schedule = container.settingsRepository.moodSchedule.get()
         val now = ZonedDateTime.now(container.clock)
         // Looks a little ahead, so a clock nudged back can't arm the same prompt again.
         container.reminders.scheduleMoodPrompt(schedule, now.plusMinutes(1))
         if (schedule.promptsAt(now, todaysCheckIns(container))) {
-            notificationService.showMoodPrompt(title, body, localizedContext(context))
+            notificationService.showMoodPrompt(title, body, context.inAppLanguage())
         }
     }
 
     private suspend fun todaysCheckIns(container: AppContainer): List<MoodCheckInEntity> =
-        container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now(container.clock)))
-
-    /** Whether the quick habit still exists and is enabled; a failed read keeps the chain going. */
-    private suspend fun quickHabitIsActive(context: Context, id: String): Boolean {
-        return try {
-            context.appContainer.quickHabitRepository.allQuickHabits.first()
-                .any { it.id == id && it.isEnabled }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Couldn't read quick habit $id; keeping its reminders", e)
-            true
-        }
-    }
+        container.moodCheckInRepository.getForDay(LocalDate.now(container.clock))
 
     /** [habitId] with its completions, or null if the habit no longer exists. */
     private suspend fun storedHabit(context: Context, habitId: String): HabitWithCompletions? {
@@ -177,7 +174,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private suspend fun asksForMood(context: Context): Boolean {
         val container = context.appContainer
-        return container.settingsRepository.moodScheduleFlow.first()
+        return container.settingsRepository.moodSchedule.get()
             .checkupAsks(ZonedDateTime.now(container.clock), todaysCheckIns(container))
     }
 
@@ -196,14 +193,8 @@ class ReminderReceiver : BroadcastReceiver() {
         )
     }
 
-    /** [context] wrapped in the user's chosen app locale. */
-    private suspend fun localizedContext(context: Context): Context {
-        val app = context.applicationContext
-        return LocaleHelper.wrap(app, app.appContainer.settingsRepository.appLocaleCodeFlow.first())
-    }
-
     private suspend fun motivationBody(context: Context): String {
-        val localized = localizedContext(context)
+        val localized = context.inAppLanguage()
         val quotes = listOf(
             localized.getString(R.string.notificationQuote1),
             localized.getString(R.string.notificationQuote2),
@@ -234,8 +225,6 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     private companion object {
-        const val TAG = "ReminderReceiver"
-
         /** InboxStyle shows at most five lines; the rest collapse into a "+N more" footer. */
         const val EVENING_MAX_LINES = 5
     }

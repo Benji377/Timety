@@ -6,13 +6,11 @@ import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
-import io.github.benji377.timety.data.repository.SettingsRepository
-import io.github.benji377.timety.util.LocaleHelper
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.inAppLanguage
 import io.github.benji377.timety.util.reminder.MoodSchedule
 import io.github.benji377.timety.util.task.due
-import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -209,7 +207,7 @@ class ReminderScheduler private constructor(private val context: Context, privat
             intervalMinutes = quickHabit.intervalMinutes,
             startMinuteOfDay = quickHabit.startMinuteOfDay,
             endMinuteOfDay = quickHabit.endMinuteOfDay,
-            allowedWeekdays = HabitUtils.parseWeekdays(quickHabit.targetWeekdays),
+            allowedWeekdays = quickHabit.targetWeekdays.orEmpty(),
         )
     }
 
@@ -270,10 +268,7 @@ class ReminderScheduler private constructor(private val context: Context, privat
         private const val TASK_ID_SLOTS = 11
 
         /** Builds a scheduler whose string resources are resolved in the app's configured locale. */
-        suspend fun create(context: Context, settings: SettingsRepository, clock: Clock): ReminderScheduler {
-            val appContext = context.applicationContext
-            val code = settings.appLocaleCodeFlow.first()
-            return ReminderScheduler(LocaleHelper.wrap(appContext, code), clock)
-        }
+        suspend fun create(context: Context, clock: Clock): ReminderScheduler =
+            ReminderScheduler(context.inAppLanguage(), clock)
     }
 }

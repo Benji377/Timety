@@ -37,7 +37,7 @@ class CompleteTaskAction : ActionCallback {
     ) {
         val taskId = parameters[TaskIdKey] ?: return
         val container = context.appContainer
-        CompletionActions(container.reminders, container.widgets, container.clock).completeTask(container.taskRepository, taskId)
+        CompletionActions(container.reminders, container.clock).completeTask(container.taskRepository, taskId)
     }
 }
 
@@ -54,7 +54,7 @@ class CompleteRecurringTaskAction : ActionCallback {
         val taskId = parameters[RecurringTaskIdKey] ?: return
         val container = context.appContainer
         val task = container.recurringTaskRepository.getTaskById(taskId) ?: return
-        CompletionActions(container.reminders, container.widgets, container.clock).completeRecurringOccurrence(
+        CompletionActions(container.reminders, container.clock).completeRecurringOccurrence(
             container.recurringTaskRepository,
             task,
             autoSkip = container.settingsRepository.recurringAutoSkipWindow(),
@@ -77,6 +77,5 @@ class ToggleHabitCompletionAction : ActionCallback {
         container.habitRepository.tapCheckIn(habitId, container.clock.instant()) ?: return
         // Done drops today's remaining reminders; undone brings them back.
         container.reminders.refreshHabit(habitId)
-        container.widgets.refreshHabits()
     }
 }

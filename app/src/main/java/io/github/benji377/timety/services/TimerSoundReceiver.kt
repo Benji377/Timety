@@ -21,7 +21,6 @@ class TimerSoundReceiver : BroadcastReceiver() {
         private const val TAG = "TimerSoundReceiver"
 
         private val activePools = mutableSetOf<SoundPool>()
-        private var lastPlayTimeMs: Long = 0
 
         // The ding clip is ~8s; hold the broadcast (goAsync allows ~10s) until it finished,
         // then release. A released pool cuts playback short, so this cannot be much lower.
@@ -31,8 +30,6 @@ class TimerSoundReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val now = context.appContainer.clock.millis()
         if (!FocusTimerManager.isPhaseChimeExpected(now)) return
-        if (now - lastPlayTimeMs < 2000) return
-        lastPlayTimeMs = now
 
         val pendingResult = goAsync()
 

@@ -49,7 +49,6 @@ import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.stats.FocusPatterns
 import io.github.benji377.timety.util.stats.FocusSessionDayStats
 import io.github.benji377.timety.util.stats.MoodStats
@@ -86,8 +85,8 @@ fun StatsMoodScreen(
         MoodDaySheet(
             day = day,
             percent = percents[day],
-            checkIns = checkInsByDay?.get(AppDateUtils.dayKey(day)).orEmpty(),
-            everyAnswerCounts = moodSchedule?.frequency == MoodFrequency.SET_TIMES,
+            checkIns = checkInsByDay?.get(day).orEmpty(),
+            everyAnswerCounts = moodSchedule.frequency == MoodFrequency.SET_TIMES,
             onPick = { moodViewModel.log(day, it) },
             onRemove = { moodViewModel.remove(it) },
             onDismiss = { sheetDay = null },

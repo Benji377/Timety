@@ -31,7 +31,8 @@ data class HabitEntity(
     // Days per week or month for flexible habits; the column keeps its original weekly-only name.
     @ColumnInfo(name = "targetDaysPerWeek")
     val targetCount: Int? = null,
-    val targetWeekdays: String? = null, // Stored as a JSON string, e.g. "[1,3,5]".
+    /** ISO weekdays (1 = Monday) of a specific-days habit, else null; stored as text, e.g. "[1,3,5]". */
+    val targetWeekdays: Set<Int>? = null,
     // Check-ins a day needs to count as done; above 1 only for daily and specific-day habits.
     val timesPerDay: Int = 1,
     val reminderTimes: String? = null, // Minutes from midnight as a JSON string, e.g. "[480,1200]".
@@ -48,6 +49,43 @@ data class HabitEntity(
      */
     val pinnedAt: Instant? = null,
 )
+
+/**
+ * When a habit is due: [HabitEntity.frequency] with the one field that goes with it. Read it with
+ * [HabitEntity.schedule] and set it with [HabitEntity.withSchedule], so the fields can't disagree.
+ */
+sealed interface HabitSchedule {
+    data object Daily : HabitSchedule
+
+    /** On these ISO weekdays (1 = Monday). */
+    data class OnWeekdays(val days: Set<Int>) : HabitSchedule
+
+    /** On any [target] days of a Monday-based week. */
+    data class PerWeek(val target: Int) : HabitSchedule
+
+    /** On any [target] days of a calendar month; such a habit has no due days or reminders. */
+    data class PerMonth(val target: Int) : HabitSchedule
+}
+
+/** When the habit is due. */
+val HabitEntity.schedule: HabitSchedule
+    get() = when (frequency) {
+        HabitFrequency.DAILY -> HabitSchedule.Daily
+        HabitFrequency.WEEKLY_EXACT -> HabitSchedule.OnWeekdays(targetWeekdays.orEmpty())
+        HabitFrequency.WEEKLY_FLEXIBLE -> HabitSchedule.PerWeek(targetCount ?: 1)
+        HabitFrequency.MONTHLY_FLEXIBLE -> HabitSchedule.PerMonth(targetCount ?: 1)
+    }
+
+/** [this] due on [schedule]; the fields of other schedules are cleared. */
+fun HabitEntity.withSchedule(schedule: HabitSchedule): HabitEntity = when (schedule) {
+    HabitSchedule.Daily -> copy(frequency = HabitFrequency.DAILY, targetCount = null, targetWeekdays = null)
+    is HabitSchedule.OnWeekdays ->
+        copy(frequency = HabitFrequency.WEEKLY_EXACT, targetCount = null, targetWeekdays = schedule.days)
+    is HabitSchedule.PerWeek ->
+        copy(frequency = HabitFrequency.WEEKLY_FLEXIBLE, targetCount = schedule.target, targetWeekdays = null)
+    is HabitSchedule.PerMonth ->
+        copy(frequency = HabitFrequency.MONTHLY_FLEXIBLE, targetCount = schedule.target, targetWeekdays = null)
+}
 
 /** A habit paired with all of its completion records, for a Room `@Relation` query. */
 data class HabitWithCompletions(

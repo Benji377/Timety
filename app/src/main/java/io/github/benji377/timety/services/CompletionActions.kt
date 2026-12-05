@@ -1,27 +1,22 @@
 package io.github.benji377.timety.services
 
+import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
+import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
+import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
-import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
+import io.github.benji377.timety.data.repository.HabitRepository
 import io.github.benji377.timety.data.repository.RecurringTaskRepository
 import io.github.benji377.timety.data.repository.TaskRepository
+import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.task.RecurrenceUtils
-import io.github.benji377.timety.widget.WidgetRefresher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
+import java.time.LocalDate
 
-/** What [CompletionActions.completeRecurringOccurrence] changed, so an Undo action can revert it. */
-data class RecurringCompletionUndo(
-    val occurrenceId: Long,
-    val previousDueDate: Instant,
-    /** The task as stored after completion, i.e. with the advanced due date. */
-    val advancedTask: RecurringTaskEntity,
-    /** The checklist as it was before completion unticked it, so Undo can tick it back. */
-    val subtasksBefore: List<RecurringSubtaskEntity> = emptyList(),
-)
 
 /**
  * Completion side effects shared by every entry point that checks off a task or a recurring
@@ -30,7 +25,6 @@ data class RecurringCompletionUndo(
  */
 class CompletionActions(
     private val reminders: Reminders,
-    private val widgets: WidgetRefresher,
     private val clock: Clock,
 ) {
     /**
@@ -47,7 +41,6 @@ class CompletionActions(
         val updated = task.copy(isCompleted = true, completedAt = clock.instant(), pinnedAt = null)
         taskRepository.updateTask(updated)
         reminders.scheduleTask(updated)
-        widgets.refreshTasks()
         return true
     }
 
@@ -71,34 +64,14 @@ class CompletionActions(
         status: OccurrenceStatus = OccurrenceStatus.COMPLETED,
         autoSkip: Duration = Duration.ZERO,
     ): RecurringCompletionUndo? {
+        val now = clock.instant()
+        // Skipping passes over exactly one round; only doing the work can count for the next.
+        val window = if (status == OccurrenceStatus.COMPLETED) autoSkip else Duration.ZERO
+        // The lock keeps a resync from arming the old round's reminders after these.
         val undo = recurringTaskRepository.completionMutex.withLock {
-            val stored = recurringTaskRepository.getTaskById(task.id) ?: return null
-            if (stored.dueDate != task.dueDate) return null
-            val now = clock.instant()
-            val subtasks = if (status == OccurrenceStatus.COMPLETED) {
-                recurringTaskRepository.getSubtasks(stored.id)
-            } else {
-                emptyList()
-            }
-            val occurrenceId = recurringTaskRepository.insertOccurrence(
-                RecurringOccurrenceEntity(
-                    recurringTaskId = stored.id,
-                    completedAt = now,
-                    status = status,
-                    previousDueDate = stored.dueDate,
-                    // Nothing to report without a checklist, rather than "0/0".
-                    subtasksDone = subtasks.takeIf { it.isNotEmpty() }?.count { it.isCompleted },
-                    subtasksTotal = subtasks.size.takeIf { it > 0 },
-                )
-            )
-            if (subtasks.any { it.isCompleted }) recurringTaskRepository.resetSubtasks(stored.id)
-            // Skipping passes over exactly one round; only doing the work can count for the next.
-            val window = if (status == OccurrenceStatus.COMPLETED) autoSkip else Duration.ZERO
-            val advanced = stored.copy(dueDate = RecurrenceUtils.nextDueDate(stored, now, autoSkip = window))
-            recurringTaskRepository.updateTask(advanced)
-            RecurringCompletionUndo(occurrenceId, stored.dueDate, advanced, subtasks)
+            recurringTaskRepository.logRound(task, status, now) { RecurrenceUtils.nextDueDate(it, now, autoSkip = window) }
+                ?.also { rescheduleRecurring(it.advancedTask) }
         }
-        rescheduleRecurring(undo.advancedTask)
         return undo
     }
 
@@ -113,21 +86,30 @@ class CompletionActions(
         recurringTaskRepository: RecurringTaskRepository,
         occurrence: RecurringOccurrenceEntity,
     ) {
-        val restored = recurringTaskRepository.completionMutex.withLock {
-            val task = recurringTaskRepository.getTaskById(occurrence.recurringTaskId)
-            val previous = occurrence.previousDueDate
-            val restorable = task != null && previous != null &&
-                recurringTaskRepository.getLatestAdvancingOccurrenceId(task.id) == occurrence.id &&
+        recurringTaskRepository.completionMutex.withLock {
+            recurringTaskRepository.uncheckRound(occurrence) { task, previous ->
                 task.dueDate in RecurrenceUtils.possibleNextDueDates(task.copy(dueDate = previous), occurrence.completedAt)
-            recurringTaskRepository.deleteOccurrenceById(occurrence.id)
-            if (restorable) task.copy(dueDate = previous).also { recurringTaskRepository.updateTask(it) } else null
+            }?.let { rescheduleRecurring(it) }
         }
-        if (restored != null) rescheduleRecurring(restored) else widgets.refreshTasks()
+    }
+
+    /**
+     * Checks [habitId] off for today unless it already is, as a finished focus session does.
+     * Shares the completion lock with the in-app and widget toggles, which read, check and write
+     * the same rows; without it, a concurrent tap could add a second completion.
+     */
+    suspend fun completeHabitToday(habits: HabitRepository, habitId: String) {
+        val habit = habits.getHabitById(habitId) ?: return
+        habits.completionMutex.withLock {
+            val completions = habits.getCompletionsForHabit(habitId).first()
+            if (HabitUtils.isCompletedOn(HabitWithCompletions(habit, completions), LocalDate.now(clock))) return
+            habits.insertCompletion(HabitCompletionEntity(habitId = habitId, completionDate = clock.instant()))
+        }
+        reminders.refreshHabit(habitId)
     }
 
     private suspend fun rescheduleRecurring(task: RecurringTaskEntity) {
         reminders.cancelRecurring(task.id)
         reminders.scheduleRecurring(task)
-        widgets.refreshTasks()
     }
 }

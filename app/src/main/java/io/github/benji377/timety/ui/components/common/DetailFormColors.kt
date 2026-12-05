@@ -6,27 +6,12 @@ import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 
 /**
- * Colors for [NeoOutlinedTextField]s on the detail screens. Values keep full contrast in both
- * modes; only the chrome signals editability.
- *
- * - View mode ([isEditing] = false): muted label/icons and a recessed surfaceVariant container.
- * - Edit mode ([isEditing] = true): for fields that stay `enabled = false` while editing because
- *   they open a picker on tap (due dates, reminder times), styled like a normal active field.
- *
- * Fields using `enabled = isEditing` get the view-mode branch automatically; only tap-to-pick
- * fields need to pass `detailFieldColors(isEditing)` explicitly.
+ * Colors for [NeoOutlinedTextField]s and [NeoPickerField]s on the detail screens. Values keep full
+ * contrast in both modes; only the chrome signals editability: a field with `enabled = false`
+ * (view mode) gets a muted label and icons on a recessed surfaceVariant container.
  */
 @Composable
-fun detailFieldColors(isEditing: Boolean = false): TextFieldColors = if (isEditing) {
-    OutlinedTextFieldDefaults.colors(
-        disabledContainerColor = MaterialTheme.colorScheme.surface,
-        disabledTextColor = MaterialTheme.colorScheme.onSurface,
-        disabledBorderColor = MaterialTheme.colorScheme.outline,
-        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-} else {
+fun detailFieldColors(): TextFieldColors =
     OutlinedTextFieldDefaults.colors(
         focusedContainerColor = MaterialTheme.colorScheme.surface,
         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -48,4 +33,3 @@ fun detailFieldColors(isEditing: Boolean = false): TextFieldColors = if (isEditi
         disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
         disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}

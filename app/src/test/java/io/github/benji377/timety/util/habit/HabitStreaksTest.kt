@@ -14,7 +14,7 @@ class HabitStreaksTest {
     private fun habit(
         frequency: HabitFrequency,
         targetCount: Int? = null,
-        targetWeekdays: String? = null,
+        targetWeekdays: Set<Int>? = null,
     ) = HabitEntity(
         id = "h1",
         name = "Test Habit",
@@ -37,7 +37,7 @@ class HabitStreaksTest {
     @Test
     fun weeklyExact_countsOnlyScheduledDays() {
         // Every Monday and Friday for three weeks: the gaps between them aren't misses.
-        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,5]")
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
         val streaks = HabitStreaks.streaks(mondayFriday, oct(12, 16, 19, 23, 26), today)
         assertEquals(5 to 5, streaks)
     }
@@ -45,28 +45,28 @@ class HabitStreaksTest {
     @Test
     fun weeklyExact_twoMissedScheduledDaysBreakTheStreak() {
         // Monday 19 and Friday 23 are both missed.
-        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,5]")
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
         val streaks = HabitStreaks.streaks(mondayFriday, oct(12, 16, 26), today)
         assertEquals(1 to 2, streaks)
     }
 
     @Test
     fun weeklyExact_ignoresCompletionsOnUnscheduledDays() {
-        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,5]")
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
         assertEquals(0 to 0, HabitStreaks.streaks(mondayFriday, oct(21, 28), today))
     }
 
     @Test
     fun weeklyExact_lastScheduledDayCountsOnAnUnscheduledToday() {
         // Today is Wednesday, so Monday 26 is already over: missing it and Friday 23 ends the run.
-        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,5]")
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
         assertEquals(0 to 2, HabitStreaks.streaks(mondayFriday, oct(16, 19), today))
     }
 
     @Test
     fun weeklyExact_openScheduledTodayIsNotAMiss() {
         // Today is Friday 30, scheduled but not done yet.
-        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,5]")
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
         val streaks = HabitStreaks.streaks(mondayFriday, oct(12, 16, 19, 23, 26), LocalDate.of(2026, 10, 30))
         assertEquals(5 to 5, streaks)
     }
@@ -74,7 +74,7 @@ class HabitStreaksTest {
     @Test
     fun weeklyExact_afterTheWeeksLastScheduledDayItCounts() {
         // Today is Saturday 31: Friday 30 and Monday 26 were both missed.
-        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,5]")
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
         val streaks = HabitStreaks.streaks(mondayFriday, oct(23), LocalDate.of(2026, 10, 31))
         assertEquals(0 to 1, streaks)
     }

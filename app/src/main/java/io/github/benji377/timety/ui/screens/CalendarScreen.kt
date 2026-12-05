@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +41,7 @@ import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
@@ -52,11 +50,9 @@ import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.calendar.CalendarDayItems
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -86,17 +82,17 @@ fun CalendarScreen(
     val sessions by focusViewModel.allSessions.collectAsState()
     val recurringItems by recurringViewModel.allRecurringTasks.collectAsState()
     val completeRecurring =
-        rememberRecurringCompleter(recurringViewModel, LocalSnackbarHostState.current)
+        rememberRecurringCompleter(recurringViewModel)
     val toggleTaskCompletion = rememberTaskCompletionToggle(taskViewModel, focusViewModel)
     val zone = ZoneId.systemDefault()
 
-    var focusedMonth by remember { mutableStateOf(LocalDate.now(clock).withDayOfMonth(1)) }
-    var selectedDate by remember { mutableStateOf<LocalDate?>(LocalDate.now(clock)) }
+    var focusedMonth by rememberSaveable { mutableStateOf(LocalDate.now(clock).withDayOfMonth(1)) }
+    var selectedDate by rememberSaveable { mutableStateOf(LocalDate.now(clock)) }
     // The report being shown, as (period, first day); a Pair of Serializables survives rotation.
     var openReport by rememberSaveable { mutableStateOf<Pair<ReportPeriod, LocalDate>?>(null) }
 
     val dayItems = remember(selectedDate, tasks, recurringItems, habitsWithCompletions, sessions) {
-        selectedDate?.let { CalendarDayItems.of(it, tasks, recurringItems, habitsWithCompletions, sessions, zone) }
+        CalendarDayItems.of(selectedDate, tasks, recurringItems, habitsWithCompletions, sessions, zone)
     }
 
     openReport?.let { (period, start) ->
@@ -127,8 +123,8 @@ fun CalendarScreen(
         MoodDaySheet(
             day = day,
             percent = moodPercents?.get(day),
-            checkIns = moodCheckIns?.get(AppDateUtils.dayKey(day)).orEmpty(),
-            everyAnswerCounts = moodSchedule?.frequency == MoodFrequency.SET_TIMES,
+            checkIns = moodCheckIns?.get(day).orEmpty(),
+            everyAnswerCounts = moodSchedule.frequency == MoodFrequency.SET_TIMES,
             onPick = { moodViewModel.log(day, it) },
             onRemove = { moodViewModel.remove(it) },
             onDismiss = { moodSheetDay = null },
@@ -209,65 +205,57 @@ fun CalendarScreen(
                         color = MaterialTheme.colorScheme.outline
                     )
             ) {
-                if (selectedDate == null || dayItems == null) {
-                    Text(
-                        text = stringResource(R.string.calendarLabelSelect),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                } else {
-                    val d = selectedDate!!
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(8.dp)
-                    ) {
-                        // Days still to come can't be rated yet.
-                        if (showMood && !d.isAfter(LocalDate.now(clock))) item {
-                            MoodDayRow(
-                                percent = moodPercents?.get(d),
-                                checkInCount = moodCheckIns?.get(AppDateUtils.dayKey(d)).orEmpty().size,
-                                onClick = { moodSheetDay = d },
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
-                        }
-                        item {
-                            HabitsAccordion(
-                                habits = dayItems.habits,
-                                selectedDate = d,
-                                onToggle = { habit, isCompleted ->
-                                    if (isCompleted) {
-                                        habitViewModel.unmarkCompletionOnDate(habit.habit.id, d)
-                                    } else {
-                                        val retroInstant = d.atTime(LocalTime.now(clock)).atZone(zone).toInstant()
-                                        habitViewModel.markCompletionOnDate(
-                                            habit.habit.id,
-                                            retroInstant
-                                        )
-                                    }
-                                },
-                                onHabitClick = { habit -> onNavigateToHabit(habit.habit.id) }
-                            )
-                        }
-                        item {
-                            TasksAccordion(
-                                tasks = dayItems.tasks,
-                                recurringDue = dayItems.recurringDue,
-                                recurringDone = dayItems.recurringDone,
-                                onToggle = { task -> toggleTaskCompletion(task.task) },
-                                onTaskClick = { task -> onNavigateToTask(task.task.id) },
-                                onCompleteRecurring = completeRecurring,
-                                onUncheckRecurring = { occurrence ->
-                                    recurringViewModel.uncheckOccurrence(occurrence)
-                                },
-                                onRecurringClick = { task -> onNavigateToRecurring(task.id) },
-                            )
-                        }
-                        item {
-                            FocusSessionsAccordion(
-                                sessions = dayItems.sessions,
-                                focusViewModel = focusViewModel
-                            )
-                        }
+                val d = selectedDate
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(8.dp)
+                ) {
+                    // Days still to come can't be rated yet.
+                    if (showMood && !d.isAfter(LocalDate.now(clock))) item {
+                        MoodDayRow(
+                            percent = moodPercents?.get(d),
+                            checkInCount = moodCheckIns?.get(d).orEmpty().size,
+                            onClick = { moodSheetDay = d },
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                    item {
+                        HabitsAccordion(
+                            habits = dayItems.habits,
+                            selectedDate = d,
+                            onToggle = { habit, isCompleted ->
+                                if (isCompleted) {
+                                    habitViewModel.unmarkCompletionOnDate(habit.habit.id, d)
+                                } else {
+                                    val retroInstant = d.atTime(LocalTime.now(clock)).atZone(zone).toInstant()
+                                    habitViewModel.markCompletionOnDate(
+                                        habit.habit.id,
+                                        retroInstant
+                                    )
+                                }
+                            },
+                            onHabitClick = { habit -> onNavigateToHabit(habit.habit.id) }
+                        )
+                    }
+                    item {
+                        TasksAccordion(
+                            tasks = dayItems.tasks,
+                            recurringDue = dayItems.recurringDue,
+                            recurringDone = dayItems.recurringDone,
+                            onToggle = { task -> toggleTaskCompletion(task.task) },
+                            onTaskClick = { task -> onNavigateToTask(task.task.id) },
+                            onCompleteRecurring = completeRecurring,
+                            onUncheckRecurring = { occurrence ->
+                                recurringViewModel.uncheckOccurrence(occurrence)
+                            },
+                            onRecurringClick = { task -> onNavigateToRecurring(task.id) },
+                        )
+                    }
+                    item {
+                        FocusSessionsAccordion(
+                            sessions = dayItems.sessions,
+                            focusViewModel = focusViewModel
+                        )
                     }
                 }
             }

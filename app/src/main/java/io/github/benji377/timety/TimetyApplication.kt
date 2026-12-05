@@ -7,6 +7,9 @@ import io.github.benji377.timety.di.DefaultAppContainer
 import io.github.benji377.timety.services.FocusDndController
 import io.github.benji377.timety.services.NotificationService
 import io.github.benji377.timety.util.deleteLegacyAvatar
+import io.github.benji377.timety.util.inAppLanguage
+import io.github.benji377.timety.widget.keepWidgetsCurrent
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 
 /**
@@ -30,6 +33,16 @@ open class TimetyApplication : Application() {
         val applicationScope = container.applicationScope
 
         applicationScope.launch { deleteLegacyAvatar(filesDir) }
+        container.keepWidgetsCurrent()
+
+        // Channel names and widgets carry text in the app's language: name the channels in it once
+        // the setting is read, and redo both whenever it changes.
+        applicationScope.launch {
+            container.settingsRepository.appLocaleCode.flow.withIndex().collect { (index, _) ->
+                NotificationService(inAppLanguage(), container.clock).ensureChannels()
+                if (index > 0) container.widgets.refreshAll()
+            }
+        }
 
         applicationScope.launch {
             // Self-heal all reminder alarms on process start: a force-stop wipes them, and on

@@ -20,16 +20,20 @@ import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.di.focusSession
 import io.github.benji377.timety.services.FocusTimer
 import io.github.benji377.timety.services.FocusTimerManager
+import io.github.benji377.timety.services.TimerPhase
+import io.github.benji377.timety.testutil.SchedulerClock
+import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.get
+import io.github.benji377.timety.testutil.idle
 import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.ModeDeleteBlocker
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.idle
-import io.github.benji377.timety.testutil.TestApplicationRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
@@ -63,25 +68,24 @@ class FocusAutoCompleteTest {
     private val now: Instant by lazy { clock.instant().truncatedTo(ChronoUnit.MILLIS) }
     private val mode = FocusModeEntity("mode-1", "Deep work", FocusModeType.CUSTOM)
 
+    // Two phases, so finishing the first one waits for "continue" instead of ending the session.
+    private val modePhases = listOf(
+        SessionPhaseEntity(modeId = mode.id, type = PhaseType.FOCUS, durationMinutes = PHASE_MINUTES, orderIndex = 0),
+        SessionPhaseEntity(modeId = mode.id, type = PhaseType.REST, durationMinutes = 5, orderIndex = 1),
+    )
+
     @Before
     fun setUp() {
         viewModels = TestViewModels(application, container)
         drive {
-            // Two phases, so finishing the first one waits for "continue" instead of ending the session.
-            container.focusRepository.insertModeWithPhases(
-                mode,
-                listOf(
-                    SessionPhaseEntity(modeId = mode.id, type = PhaseType.FOCUS, durationMinutes = PHASE_MINUTES, orderIndex = 0),
-                    SessionPhaseEntity(modeId = mode.id, type = PhaseType.REST, durationMinutes = 5, orderIndex = 1),
-                ),
-            )
+            container.focusRepository.insertModeWithPhases(mode, modePhases)
             container.settingsRepository.saveAutoCompleteFocus(true)
         }
         focusViewModel = viewModels.get()
-        // The timer events are fire-and-forget: one emitted before the view model subscribes is lost.
+        // The timer events are fire-and-forget: one emitted before the session subscribes is lost.
         idle()
         assertTrue(
-            "the view model should subscribe to the timer events",
+            "the focus session should subscribe to the timer events",
             FocusTimerManager.phaseCompleteEvent.subscriptionCount.value > 0 &&
                 FocusTimerManager.stopEvent.subscriptionCount.value > 0,
         )
@@ -106,8 +110,8 @@ class FocusAutoCompleteTest {
             container.taskRepository.insertTask(task)
         }
         focusViewModel.setSelectedTarget(FocusTargetSelection.of(FocusTargetType.TASK, task.id, task.title))
-        focusViewModel.setActiveSessionMode(sprint.id)
-        FocusTimerManager.setMode(sprint.name, totalPhaseSeconds = 60, isRestPhase = false)
+        val sprintPhases = listOf(SessionPhaseEntity(modeId = sprint.id, type = PhaseType.FOCUS, durationMinutes = 1, orderIndex = 0))
+        assertTrue(focusViewModel.startSession(sprint, sprintPhases, flexibleMinutes = 25, stopwatchLimitSeconds = 0))
         FocusTimerManager.startTimer()
 
         // What the timer emits when the minute is up.
@@ -123,6 +127,27 @@ class FocusAutoCompleteTest {
     }
 
     @Test
+    fun aSession_runsThroughItsPhases_andTheLastOneLogsIt() {
+        // A timer of its own, on the test's virtual time, so the phases really run out.
+        val scheduler = appRule.dispatcher.scheduler
+        val timer = FocusTimer(SchedulerClock(scheduler), container.applicationScope)
+        val session = container.focusSession(timer)
+        assertTrue(session.start(mode, modePhases, flexibleMinutes = 25, stopwatchLimitSeconds = 0))
+        timer.startTimer()
+
+        advanceSeconds(PHASE_MINUTES * 60L)
+        assertEquals(TimerPhase.AWAITING_CONTINUE, timer.timerState.value.phase)
+        assertTrue("there is a next phase", session.prepareNextPhase())
+        assertEquals(1, session.phaseIndex.value)
+        assertTrue("the rest phase is next", timer.timerState.value.isRestPhase)
+
+        timer.startTimer()
+        advanceSeconds(5 * 60L)
+        assertFalse("the last phase ends the session", timer.timerState.value.isSessionActive)
+        assertEquals("only focus time counts", PHASE_MINUTES * 60, awaitSingleSession().totalSecondsFocused)
+    }
+
+    @Test
     fun retargetingASessionToAGoal_storesTheTargetAndTheNote_butAddsNoProgress() {
         val task = TaskEntity(id = "task-retarget", title = "Outline", createdAt = now)
         val goal = GoalEntity(
@@ -131,7 +156,7 @@ class FocusAutoCompleteTest {
             colorValue = 0,
             targetValue = 5,
             unitLabel = "chapters",
-            targetDate = now.plus(30, ChronoUnit.DAYS),
+            targetDate = now.plus(30, ChronoUnit.DAYS).atZone(ZoneId.systemDefault()).toLocalDate(),
             createdAt = now,
         )
         drive {
@@ -207,7 +232,7 @@ class FocusAutoCompleteTest {
             colorValue = 0,
             targetValue = 100,
             unitLabel = "km",
-            targetDate = now.plus(30, ChronoUnit.DAYS),
+            targetDate = now.plus(30, ChronoUnit.DAYS).atZone(ZoneId.systemDefault()).toLocalDate(),
             createdAt = now,
         )
         drive { container.goalRepository.insertGoal(goal) }
@@ -376,7 +401,7 @@ class FocusAutoCompleteTest {
         logTwoMinutes()
 
         val session = awaitSingleSession()
-        assertEquals(FocusTargetType.TAG, session.targetType)
+        assertNull(session.targetType)
         assertNull(session.targetId)
         idle()
         assertEquals(emptySet<String>(), sessionTagIds(session.id))
@@ -393,7 +418,7 @@ class FocusAutoCompleteTest {
         val session = awaitSingleSession()
         idle()
         assertTrue(sessionTagIds(session.id) == setOf(work.id))
-        assertEquals(FocusTargetType.TAG, session.targetType)
+        assertNull(session.targetType)
         assertNull("a tag lives in session_tags only", session.targetId)
         assertNull(session.targetLabel)
         assertEquals("Work", session.displayName(listOf(work)))
@@ -462,13 +487,20 @@ class FocusAutoCompleteTest {
 
     private fun startSession(target: FocusTargetSelection?) {
         focusViewModel.setSelectedTarget(target)
-        focusViewModel.setActiveSessionMode(mode.id)
+        assertTrue(focusViewModel.startSession(mode, modePhases, flexibleMinutes = 25, stopwatchLimitSeconds = 0))
     }
 
     private fun logTwoMinutes() {
         FocusTimerManager.stopEvent.tryEmit(
             FocusTimer.StopInfo(elapsedFocusSeconds = 120, wasRestPhase = false, discard = false)
         )
+    }
+
+    /** Runs [seconds] of virtual time; [idle] can't while a timer ticks, as its loop never ends. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun advanceSeconds(seconds: Long) {
+        appRule.dispatcher.scheduler.advanceTimeBy(seconds * 1000)
+        appRule.dispatcher.scheduler.runCurrent()
     }
 
     private fun awaitSingleSession(): FocusSessionEntity {
@@ -484,18 +516,10 @@ class FocusAutoCompleteTest {
         container.tagRepository.tagsByItem(TaggedItemType.SESSION).value()[sessionId].orEmpty()
             .mapTo(HashSet()) { it.id }
 
-    /**
-     * Finishes a focus phase and waits until the view model has handled it. Raising "awaiting
-     * continue" is the handler's last step, so it also means the phase's time has been banked.
-     */
+    /** Finishes the first, focus phase; the rest phase after it keeps the session going. */
     private fun finishFocusPhase() {
-        focusViewModel.setAwaitingContinue(false)
         FocusTimerManager.phaseCompleteEvent.tryEmit(false to PHASE_MINUTES * 60)
         idle()
-        assertTrue(
-            "the finished phase should be handled",
-            focusViewModel.awaitingContinue.value,
-        )
     }
 
     private fun stopSession() {

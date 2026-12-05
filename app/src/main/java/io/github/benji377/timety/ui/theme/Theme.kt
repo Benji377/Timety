@@ -4,7 +4,6 @@ import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -73,9 +72,6 @@ internal val LightColorScheme = lightColorScheme(
 )
 
 val LocalIsDarkTheme = androidx.compose.runtime.staticCompositionLocalOf { false }
-val LocalSnackbarHostState = androidx.compose.runtime.staticCompositionLocalOf<SnackbarHostState> {
-    error("No SnackbarHostState provided")
-}
 
 /** Applies the app's fixed light/dark Material 3 color scheme, typography, and shapes. */
 @Composable

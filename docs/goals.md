@@ -30,10 +30,12 @@ To correct a mistake, open the goal and remove the entry from its **Progress Log
 
 ## Pace
 
-Each goal shows how you're doing compared with a steady pace from the day you created it to the deadline:
+Each goal shows how you're doing compared with a steady pace from the day you created it to the deadline, counted in whole days:
 
-- **On track**: right where a steady pace would put you.
-- **Ahead by** or **Behind by**: how many units you're ahead of or behind that pace.
+- **On track**: within 5% of the target of where a steady pace would put you. For a goal of 100 pages, that's up to 5 pages either way, so one entry more or less doesn't flip it.
+- **Ahead by** or **Behind by**: how many units you're ahead of or behind that pace, once you're further off than that.
+
+The mark on the progress bar shows where a steady pace would put you today. Goals and [Statistics](stats.md) use the same rule, so they always agree.
 
 Below that you see how many days are left, **Due today**, or how many days it's overdue.
 

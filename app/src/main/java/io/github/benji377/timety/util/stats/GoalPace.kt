@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** Where an active goal stands against a steady pace towards its deadline. */
 enum class GoalPaceStatus {
@@ -16,14 +17,17 @@ enum class GoalPaceStatus {
 }
 
 /**
- * An active goal's pace. [expectedFraction] is where a steady pace would be today, [progressFraction]
- * where the goal is, both 0 to 1. [projectedFinish] continues the pace so far; it is null without
- * any progress, or once the target is reached.
+ * An active goal's pace, counted in whole days from the day it was created to its deadline day.
+ * [expectedFraction] is where a steady pace would be today, [progressFraction] where the goal is,
+ * both 0 to 1, and [expectedValue] the progress a steady pace would have logged by today.
+ * [projectedFinish] continues the pace so far; it is null without any progress, or once the target
+ * is reached. Within 5% of the target of the steady pace counts as on pace.
  */
 data class GoalPace(
     val status: GoalPaceStatus,
     val expectedFraction: Float,
     val progressFraction: Float,
+    val expectedValue: Int,
     val projectedFinish: LocalDate?,
 ) {
     companion object {
@@ -36,7 +40,7 @@ data class GoalPace(
         /** The pace of [goal] with [progress] logged so far, as of [today]. */
         fun of(goal: GoalEntity, progress: Int, today: LocalDate, zone: ZoneId): GoalPace {
             val createdOn = goal.createdAt.atZone(zone).toLocalDate()
-            val deadline = goal.targetDate.atZone(zone).toLocalDate()
+            val deadline = goal.targetDate
             val totalDays = ChronoUnit.DAYS.between(createdOn, deadline).coerceAtLeast(1)
             val elapsedDays = ChronoUnit.DAYS.between(createdOn, today).coerceAtLeast(0)
             val target = goal.targetValue.coerceAtLeast(1).toDouble()
@@ -55,14 +59,18 @@ data class GoalPace(
             } else {
                 null
             }
-            return GoalPace(status, expected.toFloat(), actual.toFloat(), projected)
+            return GoalPace(status, expected.toFloat(), actual.toFloat(), (expected * target).roundToInt(), projected)
         }
+
+        /** Whole days from [today] until the deadline; zero on the deadline day, negative once overdue. */
+        fun daysLeft(goal: GoalEntity, today: LocalDate): Long =
+            ChronoUnit.DAYS.between(today, goal.targetDate)
 
         /** Days a finished goal beat its deadline by; negative when late, null while it is active. */
         fun daysEarly(goal: GoalEntity, zone: ZoneId): Long? = goal.completedAt?.let { completedAt ->
             ChronoUnit.DAYS.between(
                 completedAt.atZone(zone).toLocalDate(),
-                goal.targetDate.atZone(zone).toLocalDate(),
+                goal.targetDate,
             )
         }
     }

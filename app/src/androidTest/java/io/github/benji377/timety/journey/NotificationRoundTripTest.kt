@@ -12,7 +12,6 @@ import io.github.benji377.timety.services.NotificationService
 import io.github.benji377.timety.services.ReminderReceiver
 import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.ui.components.mood.labelRes
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -40,7 +39,7 @@ class NotificationRoundTripTest : JourneyTest() {
     }
 
     private val manager get() = context.getSystemService(NotificationManager::class.java)
-    private val todayKey get() = AppDateUtils.dayKey(LocalDate.now())
+    private val todayKey get() = LocalDate.now()
 
     private fun ratingsToday(): List<DayRating> =
         runBlocking { container.moodCheckInRepository.getForDay(todayKey) }.mapNotNull { DayRating.fromValue(it.rating) }

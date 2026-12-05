@@ -23,7 +23,7 @@ class HabitRatesTest {
     private fun habit(
         frequency: HabitFrequency,
         targetCount: Int? = null,
-        targetWeekdays: String? = null,
+        targetWeekdays: Set<Int>? = null,
         createdAt: Instant = Instant.EPOCH,
     ) = HabitEntity(
         id = "h",
@@ -66,14 +66,14 @@ class HabitRatesTest {
     @Test
     fun exactWeekdays_finishedWeek_ignoresOffScheduleCheckIns() {
         // Monday, Wednesday, Friday; the Tuesday check-in doesn't count.
-        val result = rate(habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,3,5]"), oct(19, 20, 21))
+        val result = rate(habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 3, 5)), oct(19, 20, 21))
         assertEquals(HabitRate(2, 3), result)
     }
 
     @Test
     fun exactWeekdays_runningWeek_expectsOnlyScheduledDaysSoFar() {
         val result = rate(
-            habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = "[1,3,5]"),
+            habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 3, 5)),
             oct(19),
             today = monday.plusDays(2),
         )

@@ -17,7 +17,7 @@ class TaskFilterEngineTest {
             id = title,
             title = title,
             description = description,
-            dueDate = due?.let { now.plusSeconds(it * 3600) },
+            dueAt = due?.let { now.plusSeconds(it * 3600) },
             priority = priority,
             size = size,
             createdAt = now,

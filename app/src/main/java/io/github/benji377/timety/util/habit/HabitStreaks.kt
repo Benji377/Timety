@@ -1,7 +1,8 @@
 package io.github.benji377.timety.util.habit
 
 import io.github.benji377.timety.data.model.habit.HabitEntity
-import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
+import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.stats.StreakCalculator
 import java.time.LocalDate
@@ -23,18 +24,17 @@ object HabitStreaks {
 
     /** The steps [habit] met, numbered as described on [HabitStreaks]. */
     internal fun metSteps(habit: HabitEntity, completions: List<LocalDate>): Set<Long> {
-        val weekdays = scheduledWeekdays(habit)
-        return when (habit.frequency) {
-            HabitFrequency.DAILY -> completions.mapTo(mutableSetOf()) { it.toEpochDay() }
+        return when (val schedule = habit.schedule) {
+            HabitSchedule.Daily -> completions.mapTo(mutableSetOf()) { it.toEpochDay() }
             // Completions on unscheduled days don't count towards the streak.
-            HabitFrequency.WEEKLY_EXACT -> completions
-                .filter { it.dayOfWeek.value in weekdays }
-                .mapTo(mutableSetOf()) {
-                    weekIndex(it) * weekdays.size + weekdays.indexOf(it.dayOfWeek.value)
-                }
-
-            HabitFrequency.WEEKLY_FLEXIBLE -> periodsMet(completions, habit) { weekIndex(it) }
-            HabitFrequency.MONTHLY_FLEXIBLE -> periodsMet(completions, habit) { monthIndex(it) }
+            is HabitSchedule.OnWeekdays -> {
+                val weekdays = stepDays(schedule)
+                completions
+                    .filter { it.dayOfWeek.value in weekdays }
+                    .mapTo(mutableSetOf()) { weekIndex(it) * weekdays.size + weekdays.indexOf(it.dayOfWeek.value) }
+            }
+            is HabitSchedule.PerWeek -> periodsMet(completions, schedule.target) { weekIndex(it) }
+            is HabitSchedule.PerMonth -> periodsMet(completions, schedule.target) { monthIndex(it) }
         }
     }
 
@@ -44,29 +44,26 @@ object HabitStreaks {
      * day before it already counts.
      */
     internal fun currentStep(habit: HabitEntity, today: LocalDate): Long {
-        val weekdays = scheduledWeekdays(habit)
-        return when (habit.frequency) {
-            HabitFrequency.DAILY -> today.toEpochDay()
-            HabitFrequency.WEEKLY_EXACT ->
-                weekIndex(today) * weekdays.size + weekdays.count { it < today.dayOfWeek.value }
-
-            HabitFrequency.WEEKLY_FLEXIBLE -> weekIndex(today)
-            HabitFrequency.MONTHLY_FLEXIBLE -> monthIndex(today)
+        return when (val schedule = habit.schedule) {
+            HabitSchedule.Daily -> today.toEpochDay()
+            is HabitSchedule.OnWeekdays -> stepDays(schedule).let { days ->
+                weekIndex(today) * days.size + days.count { it < today.dayOfWeek.value }
+            }
+            is HabitSchedule.PerWeek -> weekIndex(today)
+            is HabitSchedule.PerMonth -> monthIndex(today)
         }
     }
 
-    // An exact-weekday habit always has at least one weekday; all seven keeps a corrupt row
-    // from dividing the weeks into zero steps.
-    private fun scheduledWeekdays(habit: HabitEntity): List<Int> =
-        HabitUtils.parseWeekdays(habit.targetWeekdays).filter { it in 1..7 }.sorted()
-            .ifEmpty { (1..7).toList() }
+    // A specific-days habit always has a day; all seven keeps a broken row from dividing the weeks
+    // into zero steps.
+    private fun stepDays(schedule: HabitSchedule.OnWeekdays): List<Int> =
+        schedule.days.sorted().ifEmpty { (1..7).toList() }
 
     private fun periodsMet(
         completions: List<LocalDate>,
-        habit: HabitEntity,
+        target: Int,
         periodOf: (LocalDate) -> Long,
     ): Set<Long> {
-        val target = habit.targetCount ?: 1
         return completions.groupingBy(periodOf).eachCount().filterValues { it >= target }.keys
     }
 

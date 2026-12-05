@@ -1,9 +1,11 @@
 package io.github.benji377.timety.data.model.focus
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 import java.time.Instant
 
 /** Type of interruption logged against a focus session. */
@@ -102,7 +104,8 @@ data class FocusSessionEntity(
     val endTime: Instant? = null,
     val totalSecondsFocused: Int = 0,
     val isCompleted: Boolean = false,
-    val targetType: FocusTargetType = FocusTargetType.TAG,
+    /** The type of the item this is logged against; null when none, its tags then say what it was for. */
+    val targetType: FocusTargetType? = null,
     val targetId: String? = null,
     val targetLabel: String? = null,
     val note: String = "",
@@ -129,3 +132,13 @@ data class DistractionEntity(
     val type: DistractionType = DistractionType.DISTRACTED,
     val note: String = ""
 )
+
+/** A focus mode with its phases, for a Room `@Relation` query. */
+data class FocusModeWithPhases(
+    @Embedded val mode: FocusModeEntity,
+    @Relation(parentColumn = "id", entityColumn = "modeId")
+    val unorderedPhases: List<SessionPhaseEntity>,
+) {
+    /** Room returns `@Relation` rows unordered; these are in phase order. */
+    val phases: List<SessionPhaseEntity> get() = unorderedPhases.sortedBy { it.orderIndex }
+}

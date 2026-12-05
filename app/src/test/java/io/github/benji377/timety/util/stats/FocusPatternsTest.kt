@@ -215,7 +215,7 @@ class FocusPatternsTest {
     }
 
     private fun checkIn(day: LocalDate, hour: Int, rating: DayRating, ratedDay: LocalDate = day) =
-        MoodCheckInEntity(dayKey = ratedDay.toString(), rating = rating.value, createdAt = at(day, hour))
+        MoodCheckInEntity(day = ratedDay, rating = rating.value, createdAt = at(day, hour))
 
     @Test
     fun bestMoodDayPart_findsTheBestPart_onceEachHasEnough() {

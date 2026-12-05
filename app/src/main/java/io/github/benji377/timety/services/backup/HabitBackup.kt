@@ -3,9 +3,12 @@ package io.github.benji377.timety.services.backup
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitStackEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
+import io.github.benji377.timety.data.model.habit.schedule
+import io.github.benji377.timety.data.model.habit.withSchedule
 import io.github.benji377.timety.util.habit.HabitUtils
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,7 +21,7 @@ internal fun HabitWithCompletions.toBackupJson(): JSONObject = JSONObject().appl
     put("name", habit.name)
     put("frequency", habit.frequency.name)
     put("targetDaysPerWeek", orNull(habit.targetCount))
-    put("targetWeekdays", orNull(habit.targetWeekdays))
+    put("targetWeekdays", orNull(habit.targetWeekdays?.let(HabitUtils::serializeWeekdays)))
     put("timesPerDay", habit.timesPerDay)
     put("reminderTimes", orNull(habit.reminderTimes))
     put("createdAt", habit.createdAt.toString())
@@ -44,7 +47,7 @@ internal fun habitFromBackup(json: JSONObject, now: Instant): HabitWithCompletio
         name = json.stringOrNull("name") ?: "",
         frequency = frequency,
         targetCount = json.intOrNull("targetDaysPerWeek"),
-        targetWeekdays = json.stringOrNull("targetWeekdays"),
+        targetWeekdays = HabitUtils.parseWeekdays(json.stringOrNull("targetWeekdays")).ifEmpty { null },
         timesPerDay = if (frequency.allowsTimesPerDay) {
             json.optInt("timesPerDay", 1).coerceIn(1, HabitUtils.MAX_TIMES_PER_DAY)
         } else 1,
@@ -61,12 +64,19 @@ internal fun habitFromBackup(json: JSONObject, now: Instant): HabitWithCompletio
         sortOrder = json.optInt("sortOrder", 0),
         // A habit in a stack is never pinned; older backups restore unpinned.
         pinnedAt = json.instantOrNull("pinnedAt")?.takeIf { json.stringOrNull("stackName").isNullOrBlank() },
-    )
+    ).let { it.withSchedule(it.schedule.clamped()) }
     val notes = json.optJSONObject("completionNotes")
     val completions = json.instantList("completions").map {
         HabitCompletionEntity(habitId = id, completionDate = it, note = notes?.optString(it.toString()).orEmpty())
     }
     return HabitWithCompletions(habit, completions)
+}
+
+/** [this] with a target the editor could have set: one day up to a whole week or a February. */
+private fun HabitSchedule.clamped(): HabitSchedule = when (this) {
+    HabitSchedule.Daily, is HabitSchedule.OnWeekdays -> this
+    is HabitSchedule.PerWeek -> HabitSchedule.PerWeek(target.coerceIn(1, HabitUtils.MAX_TARGET_PER_WEEK))
+    is HabitSchedule.PerMonth -> HabitSchedule.PerMonth(target.coerceIn(1, HabitUtils.MAX_TARGET_PER_MONTH))
 }
 
 internal fun HabitStackEntity.toBackupJson(): JSONObject = JSONObject().apply {
@@ -86,7 +96,7 @@ internal fun QuickHabitEntity.toBackupJson(): JSONObject = JSONObject().apply {
     put("intervalMinutes", intervalMinutes)
     put("startMinuteOfDay", orNull(startMinuteOfDay))
     put("endMinuteOfDay", orNull(endMinuteOfDay))
-    put("targetWeekdays", orNull(targetWeekdays))
+    put("targetWeekdays", orNull(targetWeekdays?.takeIf { it.isNotEmpty() }?.let(HabitUtils::serializeWeekdays)))
     put("isEnabled", isEnabled)
     put("createdAt", createdAt.toString())
 }
@@ -97,7 +107,7 @@ internal fun quickHabitFromBackup(json: JSONObject, now: Instant) = QuickHabitEn
     intervalMinutes = json.optInt("intervalMinutes", 60).coerceAtLeast(1),
     startMinuteOfDay = json.intOrNull("startMinuteOfDay"),
     endMinuteOfDay = json.intOrNull("endMinuteOfDay"),
-    targetWeekdays = json.stringOrNull("targetWeekdays"),
+    targetWeekdays = HabitUtils.parseWeekdays(json.stringOrNull("targetWeekdays")).ifEmpty { null },
     isEnabled = json.optBoolean("isEnabled", true),
     createdAt = json.instantOrNull("createdAt") ?: now,
 )

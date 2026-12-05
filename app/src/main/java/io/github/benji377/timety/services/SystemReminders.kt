@@ -14,6 +14,7 @@ import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.reminder.MoodSchedule
+import io.github.benji377.timety.util.task.due
 import io.github.benji377.timety.widget.MidnightWidgetRefresh
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -33,7 +34,7 @@ class SystemReminders(
     private val quickHabitRepository: QuickHabitRepository,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : Reminders {
-    private suspend fun scheduler() = ReminderScheduler.create(context, settings, clock)
+    private suspend fun scheduler() = ReminderScheduler.create(context, clock)
 
     override suspend fun scheduleTask(task: TaskEntity) = scheduler().scheduleTaskReminders(task)
 
@@ -74,13 +75,13 @@ class SystemReminders(
         // Android caps an app's pending alarms (500). The few app-wide alarms go first, so if a
         // huge number of reminders ever reaches the cap, the ones left out are item reminders.
         armSafely("daily motivation") {
-            scheduler.scheduleDailyMotivation(settings.dailyMotivationTimeFlow.first())
+            scheduler.scheduleDailyMotivation(settings.dailyMotivationTime.get())
         }
         armSafely("evening check-in") {
-            scheduler.scheduleEndOfDayCheckup(settings.endOfDayCheckupTimeFlow.first())
+            scheduler.scheduleEndOfDayCheckup(settings.endOfDayCheckupTime.get())
         }
         armSafely("mood prompt") {
-            scheduler.scheduleMoodPrompt(settings.moodScheduleFlow.first(), ZonedDateTime.now(clock))
+            scheduler.scheduleMoodPrompt(settings.moodSchedule.get(), ZonedDateTime.now(clock))
         }
         armSafely("midnight widget refresh") { MidnightWidgetRefresh.schedule(context, clock) }
 
@@ -88,7 +89,7 @@ class SystemReminders(
         // Only items with something ahead: completed or past ones were cancelled when they
         // changed, and re-cancelling each of them costs a dozen system calls on every start.
         fun hasReminderAhead(task: TaskEntity) = !task.isCompleted &&
-            (task.reminders.any { it.isAfter(now) } || task.dueDate?.isAfter(now) == true)
+            (task.reminders.any { it.isAfter(now) } || task.due?.at?.isAfter(now) == true)
         taskRepository.allTasks.first()
             .map { it.task }
             .filter(::hasReminderAhead)

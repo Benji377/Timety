@@ -9,17 +9,18 @@ import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.services.BackupService
 import io.github.benji377.timety.testutil.RecordingReminders
+import io.github.benji377.timety.testutil.TestApplicationRule
+import io.github.benji377.timety.testutil.drive
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
-import io.github.benji377.timety.testutil.drive
-import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.LocalDate
 
 /** Restore paths around the data step: what happens after it commits, and data from older backups. */
 @RunWith(AndroidJUnit4::class)
@@ -53,7 +54,7 @@ class BackupRestoreEdgesTest {
             override suspend fun resyncAll() = error("alarm refresh failed")
         }
         val service = BackupService(
-            context, container.database, container.settingsRepository, failingReminders, container.widgets, container.dispatchers.io, container.clock,
+            context, container.database, container.settingsRepository, failingReminders, container.dispatchers.io, container.clock,
         )
         val result = service.importFromJson(backup(profileImagePath = null))
         assertTrue("the data is in, so the import succeeded: $result", result.isSuccess)
@@ -69,7 +70,7 @@ class BackupRestoreEdgesTest {
     @Test
     fun oldDayRatings_becomeOneCheckInPerDay_andReplaceWhatWasThere() = drive {
         container.moodCheckInRepository.log(
-            MoodCheckInEntity(dayKey = "2026-09-09", rating = DayRating.OK.value, createdAt = Instant.EPOCH),
+            MoodCheckInEntity(day = LocalDate.of(2026, 9, 9), rating = DayRating.OK.value, createdAt = Instant.EPOCH),
             MoodFrequency.END_OF_DAY,
         )
         val json = backup(profileImagePath = null).put("dayRatings", JSONArray().apply {
@@ -84,7 +85,7 @@ class BackupRestoreEdgesTest {
         val restored = container.moodCheckInRepository.allCheckIns.first()
         assertEquals(
             listOf("2026-08-11" to 3, "2026-08-12" to 1),
-            restored.map { it.dayKey to it.rating },
+            restored.map { it.day.toString() to it.rating },
         )
         assertTrue(restored.all { it.createdAt == Instant.parse("2026-08-11T20:00:00Z") })
         assertEquals("every check-in gets its own id", 2, restored.map { it.id }.toSet().size)

@@ -11,6 +11,8 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.di.AppContainer
+import io.github.benji377.timety.services.FocusLinkRepositories
+import io.github.benji377.timety.services.FocusTimerManager
 
 /**
  * Returns a [VM] scoped to the current activity rather than the current navigation destination,
@@ -44,7 +46,6 @@ fun <T : ViewModel> buildViewModel(modelClass: Class<T>, application: Applicatio
             container.taskRepository,
             container.tagRepository,
             container.reminders,
-            container.widgets,
             container.clock,
         )
         modelClass.isAssignableFrom(RecurringTaskViewModel::class.java) -> RecurringTaskViewModel(
@@ -52,14 +53,12 @@ fun <T : ViewModel> buildViewModel(modelClass: Class<T>, application: Applicatio
             container.tagRepository,
             container.settingsRepository,
             container.reminders,
-            container.widgets,
             container.clock,
         )
         modelClass.isAssignableFrom(HabitViewModel::class.java) -> HabitViewModel(
             container.habitRepository,
             container.tagRepository,
             container.reminders,
-            container.widgets,
             container.dispatchers.default,
             container.clock,
         )
@@ -69,15 +68,14 @@ fun <T : ViewModel> buildViewModel(modelClass: Class<T>, application: Applicatio
             GoalViewModel(container.goalRepository, container.tagRepository, container.clock)
         modelClass.isAssignableFrom(FocusViewModel::class.java) -> FocusViewModel(
             container.focusRepository,
-            container.settingsRepository,
+            container.focusSession,
+            FocusTimerManager,
             FocusLinkRepositories(
                 container.habitRepository,
                 container.taskRepository,
                 container.recurringTaskRepository,
                 container.tagRepository,
             ),
-            container.reminders,
-            container.widgets,
             container.clock,
         )
         modelClass.isAssignableFrom(UserViewModel::class.java) -> UserViewModel(container.userRepository)
@@ -88,7 +86,6 @@ fun <T : ViewModel> buildViewModel(modelClass: Class<T>, application: Applicatio
             container.settingsRepository,
             container.backupService,
             container.reminders,
-            container.widgets,
             container.dispatchers.io,
             container.clock,
         )

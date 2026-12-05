@@ -23,7 +23,7 @@ class CalendarDayItemsTest {
     private val monday = LocalDate.of(2026, 10, 26)
     private fun noonOf(day: LocalDate): Instant = day.atTime(12, 0).toInstant(zone)
 
-    private fun habit(id: String, frequency: HabitFrequency, weekdays: String? = null, doneOn: LocalDate? = null) =
+    private fun habit(id: String, frequency: HabitFrequency, weekdays: Set<Int>? = null, doneOn: LocalDate? = null) =
         HabitWithCompletions(
             HabitEntity(
                 id = id, name = id, frequency = frequency, targetWeekdays = weekdays,
@@ -33,7 +33,7 @@ class CalendarDayItemsTest {
         )
 
     private fun task(id: String, due: LocalDate, priority: Priority) = TaskWithSubtasks(
-        TaskEntity(id = id, title = id, dueDate = noonOf(due), priority = priority, createdAt = Instant.EPOCH),
+        TaskEntity(id = id, title = id, dueAt = noonOf(due), priority = priority, createdAt = Instant.EPOCH),
         emptyList(),
     )
 
@@ -69,8 +69,8 @@ class CalendarDayItemsTest {
         val habits = listOf(
             habit("monthlyDone", HabitFrequency.MONTHLY_FLEXIBLE, doneOn = monday),
             habit("monthly", HabitFrequency.MONTHLY_FLEXIBLE),
-            habit("mondays", HabitFrequency.WEEKLY_EXACT, weekdays = "[1]"),
-            habit("tuesdays", HabitFrequency.WEEKLY_EXACT, weekdays = "[2]"),
+            habit("mondays", HabitFrequency.WEEKLY_EXACT, weekdays = setOf(1)),
+            habit("tuesdays", HabitFrequency.WEEKLY_EXACT, weekdays = setOf(2)),
             habit("daily", HabitFrequency.DAILY, doneOn = monday),
         )
         assertEquals(

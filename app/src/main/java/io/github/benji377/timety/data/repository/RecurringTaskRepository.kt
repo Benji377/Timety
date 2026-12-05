@@ -1,6 +1,8 @@
 package io.github.benji377.timety.data.repository
 
 import io.github.benji377.timety.data.local.dao.RecurringTaskDao
+import io.github.benji377.timety.data.model.task.OccurrenceStatus
+import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
@@ -21,8 +23,8 @@ class RecurringTaskRepository(
     val allRecurringTasks: Flow<List<RecurringTaskWithOccurrences>> =
         recurringTaskDao.getAllWithOccurrences().map { tasks -> tasks.map { it.withSortedSubtasks() } }
 
-    // Serializes completing and unchecking across the app, the widget and focus auto-complete,
-    // which all read the due date, then write it; this repository is a process-wide singleton.
+    // Orders the reminders armed after a round is logged or unchecked against a resync, so the
+    // older due date's can't land last. The writes themselves are transactions in the DAO.
     val completionMutex = Mutex()
 
     fun observeTask(id: String): Flow<RecurringTaskWithOccurrences?> =
@@ -40,6 +42,9 @@ class RecurringTaskRepository(
     suspend fun insertTask(task: RecurringTaskEntity) = withContext(io) {
         recurringTaskDao.insert(task)
     }
+
+    suspend fun insertWithSubtasks(task: RecurringTaskEntity, subtasks: List<RecurringSubtaskEntity>) =
+        withContext(io) { recurringTaskDao.insertWithSubtasks(task, subtasks) }
 
     suspend fun updateTask(task: RecurringTaskEntity) = withContext(io) {
         recurringTaskDao.update(task)
@@ -90,6 +95,20 @@ class RecurringTaskRepository(
     suspend fun resetSubtasks(taskId: String) = withContext(io) {
         recurringTaskDao.resetSubtasks(taskId)
     }
+
+    /** See [RecurringTaskDao.logRound]. */
+    suspend fun logRound(
+        task: RecurringTaskEntity,
+        status: OccurrenceStatus,
+        now: Instant,
+        nextDueDate: (RecurringTaskEntity) -> Instant,
+    ): RecurringCompletionUndo? = withContext(io) { recurringTaskDao.logRound(task, status, now, nextDueDate) }
+
+    /** See [RecurringTaskDao.uncheckRound]. */
+    suspend fun uncheckRound(
+        occurrence: RecurringOccurrenceEntity,
+        isWhereItLeftIt: (task: RecurringTaskEntity, previousDueDate: Instant) -> Boolean,
+    ): RecurringTaskEntity? = withContext(io) { recurringTaskDao.uncheckRound(occurrence, isWhereItLeftIt) }
 
     suspend fun setPinnedAt(id: String, pinnedAt: Instant?) = withContext(io) {
         recurringTaskDao.setPinnedAt(id, pinnedAt)

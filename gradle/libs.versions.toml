@@ -3,6 +3,8 @@ agp = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.15"
 detekt = "1.23.8"
+# The last compose-rules line built for detekt 1.23; 0.5 and later need detekt 2.
+composeRules = "0.4.23"
 
 coreKtx = "1.19.1"
 lifecycleRuntimeKtx = "2.11.1"
@@ -56,6 +58,7 @@ coil-svg = { group = "io.coil-kt", name = "coil-svg", version.ref = "coil" }
 
 leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
 compose-lint-checks = { group = "com.slack.lint.compose", name = "compose-lint-checks", version.ref = "composeLintChecks" }
+compose-rules-detekt = { group = "io.nlopez.compose.rules", name = "detekt", version.ref = "composeRules" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }

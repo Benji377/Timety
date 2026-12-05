@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,32 +54,33 @@ import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
-import io.github.benji377.timety.ui.components.common.PickerTapTarget
+import io.github.benji377.timety.ui.components.common.NeoPickerField
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.components.common.TagFilterRow
-import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.GoalColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.GoalViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.util.goal.GoalUtils
 import io.github.benji377.timety.util.habit.HabitIcons
+import io.github.benji377.timety.util.stats.GoalPace
+import io.github.benji377.timety.util.stats.GoalPaceStatus
 import io.github.benji377.timety.util.tag.TagFilter
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 
 /**
  * Lists the user's goals: active ones as cards with an expected-vs-actual pace indicator and a
@@ -293,7 +295,7 @@ private fun GoalCard(
                         progress.toFloat() / goal.targetValue
                     } else 1f,
                     // The tick is pace guidance for active goals only.
-                    expectedFraction = if (isCompleted) null else GoalUtils.expectedFraction(goal, LocalClock.current.instant()),
+                    expectedFraction = if (isCompleted) null else goalPace(goalWithEntries).expectedFraction,
                     color = if (isCompleted) SuccessColor else goalColor,
                 )
                 Spacer(Modifier.height(AppTheme.spaceSmall))
@@ -336,17 +338,19 @@ private fun GoalCard(
 private fun PaceSummaryRow(goalWithEntries: GoalWithEntries) {
     val clock = LocalClock.current
     val goal = goalWithEntries.goal
-    val delta = goalWithEntries.progress - GoalUtils.expectedProgress(goal, clock.instant())
-    val daysLeft = GoalUtils.daysLeft(goal, LocalDate.now(clock)).toInt()
+    val pace = goalPace(goalWithEntries)
+    val daysLeft = GoalPace.daysLeft(goal, LocalDate.now(clock)).toInt()
+    // Outside the on-pace band the gap is at least one unit, even where rounding says zero.
+    val gap = abs(goalWithEntries.progress - pace.expectedValue).coerceAtLeast(1)
 
-    val paceText = when {
-        delta > 0 -> stringResource(R.string.goalPaceAhead, delta, goal.unitLabel)
-        delta < 0 -> stringResource(R.string.goalPaceBehind, -delta, goal.unitLabel)
-        else -> stringResource(R.string.goalPaceOnTrack)
+    val paceText = when (pace.status) {
+        GoalPaceStatus.AHEAD -> stringResource(R.string.goalPaceAhead, gap, goal.unitLabel)
+        GoalPaceStatus.BEHIND, GoalPaceStatus.OVERDUE -> stringResource(R.string.goalPaceBehind, gap, goal.unitLabel)
+        GoalPaceStatus.ON_PACE -> stringResource(R.string.goalPaceOnTrack)
     }
-    val paceColor = when {
-        delta < 0 -> MaterialTheme.colorScheme.error
-        else -> SuccessColor
+    val paceColor = when (pace.status) {
+        GoalPaceStatus.BEHIND, GoalPaceStatus.OVERDUE -> MaterialTheme.colorScheme.error
+        GoalPaceStatus.AHEAD, GoalPaceStatus.ON_PACE -> SuccessColor
     }
     val deadlineText = when {
         daysLeft > 0 -> pluralStringResource(R.plurals.goalDaysLeft, daysLeft, daysLeft)
@@ -372,6 +376,16 @@ private fun PaceSummaryRow(goalWithEntries: GoalWithEntries) {
         )
     }
 }
+
+/** The pace of an active goal as of today, the same as Stats shows. */
+@Composable
+@ReadOnlyComposable
+private fun goalPace(goalWithEntries: GoalWithEntries): GoalPace = GoalPace.of(
+    goalWithEntries.goal,
+    goalWithEntries.progress,
+    LocalDate.now(LocalClock.current),
+    ZoneId.systemDefault(),
+)
 
 /** Progress bar with an optional vertical tick mark at the pace-expected fraction. */
 @Composable
@@ -448,23 +462,17 @@ private fun GoalEntryDialog(
                 )
                 Spacer(Modifier.height(AppTheme.spaceLarge))
                 val dateLabel = stringResource(R.string.goalEntryDialogLabelDate)
-                Box {
-                    NeoOutlinedTextField(
-                        value = AppDateFormatUtils.formatDateTime(
-                            timestamp,
-                            dateFmt.dateFormatCode,
-                            dateFmt.use24HourFormat,
-                        ),
-                        onValueChange = {},
-                        readOnly = true,
-                        enabled = false,
-                        label = { Text(dateLabel) },
-                        trailingIcon = { Icon(AppIcons.EditFilled, null) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = detailFieldColors(isEditing = true),
-                    )
-                    PickerTapTarget(label = dateLabel, enabled = true, onClick = { showDateTimePicker = true })
-                }
+                NeoPickerField(
+                    value = AppDateFormatUtils.formatDateTime(
+                        timestamp,
+                        dateFmt.dateFormatCode,
+                        dateFmt.use24HourFormat,
+                    ),
+                    label = dateLabel,
+                    onClick = { showDateTimePicker = true },
+                    trailingIcon = { Icon(AppIcons.EditFilled, null) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
         confirmButton = {

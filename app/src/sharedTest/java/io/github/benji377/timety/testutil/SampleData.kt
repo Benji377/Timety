@@ -18,7 +18,6 @@ import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.di.AppContainer
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -111,7 +110,8 @@ data class SampleData(val tag: TagEntity?) {
                     endTime = start.plus(Duration.ofMinutes(45)),
                     totalSecondsFocused = 45 * 60,
                     isCompleted = true,
-                    targetType = if (daysAgo == 0L) FocusTargetType.TASK else FocusTargetType.TAG,
+                    // No linked item is a null target since v9.
+                    targetType = if (daysAgo == 0L) FocusTargetType.TASK else null,
                     targetId = if (daysAgo == 0L) today.id else null,
                     targetLabel = if (daysAgo == 0L) TASK_TODAY else null,
                     note = if (daysAgo == 0L) SESSION_NOTE else "",
@@ -123,7 +123,7 @@ data class SampleData(val tag: TagEntity?) {
             (1L..5L).forEach { daysAgo ->
                 container.moodCheckInRepository.log(
                     MoodCheckInEntity(
-                        dayKey = AppDateUtils.dayKey(LocalDate.now(container.clock).minusDays(daysAgo)),
+                        day = LocalDate.now(container.clock).minusDays(daysAgo),
                         rating = DayRating.entries[(daysAgo % 3).toInt()].value,
                         createdAt = container.clock.instant().minus(Duration.ofDays(daysAgo)),
                     ),

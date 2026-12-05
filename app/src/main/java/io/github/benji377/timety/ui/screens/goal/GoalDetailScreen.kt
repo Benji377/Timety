@@ -1,6 +1,5 @@
 package io.github.benji377.timety.ui.screens.goal
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,10 +43,9 @@ import io.github.benji377.timety.ui.components.common.IconPickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDatePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
-import io.github.benji377.timety.ui.components.common.PickerTapTarget
+import io.github.benji377.timety.ui.components.common.NeoPickerField
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagPicker
-import io.github.benji377.timety.ui.components.common.detailFieldColors
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
@@ -55,6 +53,7 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.GoalColor
 import io.github.benji377.timety.ui.theme.PickerPalette
 import io.github.benji377.timety.ui.utils.ColorSaver
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.rememberFormSource
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
@@ -62,10 +61,7 @@ import io.github.benji377.timety.ui.viewmodel.GoalViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
 import java.util.UUID
 
 /**
@@ -108,11 +104,7 @@ fun GoalDetailScreen(
     var unitLabel by rememberSaveable(formGoalId) { mutableStateOf(existingGoal?.unitLabel ?: "") }
     var unitError by remember { mutableStateOf(false) }
     var targetDate by rememberSaveable(formGoalId) {
-        mutableStateOf(
-            existingGoal?.targetDate
-                ?: LocalDate.now(clock).plusDays(30).atTime(LocalTime.of(23, 59))
-                    .atZone(ZoneId.systemDefault()).toInstant()
-        )
+        mutableStateOf(existingGoal?.targetDate ?: LocalDate.now(clock).plusDays(30))
     }
     // Null until the user changes them, so a save doesn't overwrite tags still loading.
     var pickedTagIds by rememberSaveable(formGoalId) { mutableStateOf<Set<String>?>(null) }
@@ -298,20 +290,15 @@ fun GoalDetailScreen(
             // Deadline.
             item {
                 val deadlineLabel = stringResource(R.string.goalDetailLabelDeadline)
-                Box {
-                    NeoOutlinedTextField(
-                        value = AppDateFormatUtils.formatDate(targetDate, dateFmt.dateFormatCode),
-                        onValueChange = {},
-                        readOnly = true,
-                        enabled = false,
-                        label = { Text(deadlineLabel) },
-                        leadingIcon = { Icon(AppIcons.EventFilled, null) },
-                        trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = detailFieldColors(isEditing),
-                    )
-                    PickerTapTarget(label = deadlineLabel, enabled = isEditing, onClick = { showDatePicker = true })
-                }
+                NeoPickerField(
+                    value = AppDateFormatUtils.formatDate(targetDate, dateFmt.dateFormatCode),
+                    label = deadlineLabel,
+                    onClick = { showDatePicker = true },
+                    enabled = isEditing,
+                    leadingIcon = { Icon(AppIcons.EventFilled, null) },
+                    trailingIcon = { if (isEditing) Icon(AppIcons.EditFilled, null) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
 
@@ -383,13 +370,11 @@ fun GoalDetailScreen(
             )
         }
 
-        // Deadline picker dialog. The deadline is a whole day, stored as its end so pacing and
-        // days-left treat the chosen date as still "in time".
         if (showDatePicker) {
             NeoDatePickerDialog(
                 initialDate = targetDate,
                 onConfirm = { date ->
-                    targetDate = date.atTime(LocalTime.of(23, 59)).atZone(ZoneId.systemDefault()).toInstant()
+                    targetDate = date
                     showDatePicker = false
                 },
                 onDismiss = { showDatePicker = false },

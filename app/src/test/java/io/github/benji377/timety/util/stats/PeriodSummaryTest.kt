@@ -26,7 +26,7 @@ class PeriodSummaryTest {
     private fun task(id: String, due: Instant?, completedAt: Instant? = null) = TaskEntity(
         id = id,
         title = id,
-        dueDate = due,
+        dueAt = due,
         isCompleted = completedAt != null,
         completedAt = completedAt,
         createdAt = at(monday.minusDays(30), 9),

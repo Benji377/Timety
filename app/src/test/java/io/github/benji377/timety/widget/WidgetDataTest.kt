@@ -12,12 +12,13 @@ import io.github.benji377.timety.testutil.ReminderCall
 import io.github.benji377.timety.testutil.ReminderOp
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.armedReminder
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.idle
 import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.util.habit.StackLock
-import io.github.benji377.timety.testutil.drive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -134,12 +135,13 @@ class WidgetDataTest {
     fun checkingATaskOnTheWidget_completesIt_andResyncsItsReminders() {
         val task = Fixtures.task(dueDate = Fixtures.inHours(3), reminders = listOf(Fixtures.inHours(1)))
         drive { container.taskRepository.insertTask(task) }
+        val refreshesBefore = container.recordedWidgets.taskRefreshes
 
         drive { CompleteTaskAction().onAction(app, glanceId, actionParametersOf(TaskIdKey to task.id)) }
 
         assertTrue(drive { container.taskRepository.getTaskById(task.id) }!!.isCompleted)
         assertEquals(listOf(ReminderCall(ReminderOp.SCHEDULE_TASK, task.id)), container.recordedReminders.calls)
-        assertEquals(1, container.recordedWidgets.taskRefreshes)
+        assertEquals(refreshesBefore + 1, container.recordedWidgets.taskRefreshes)
         drive { CompleteTaskAction().onAction(app, glanceId, actionParametersOf()) }
     }
 
@@ -159,11 +161,24 @@ class WidgetDataTest {
     fun tappingAHabitOnTheWidget_checksItIn_andRefreshesItsReminder() {
         val habit = Fixtures.habit(reminderMinutes = listOf(9 * 60))
         drive { container.habitRepository.insertHabit(habit) }
+        val refreshesBefore = container.recordedWidgets.habitRefreshes
 
         drive { ToggleHabitCompletionAction().onAction(app, glanceId, actionParametersOf(HabitIdKey to habit.id)) }
 
         assertEquals(1, drive { container.habitRepository.getCompletionsSince(Instant.EPOCH) }.size)
         assertEquals(listOf(ReminderCall(ReminderOp.REFRESH_HABIT, habit.id)), container.recordedReminders.calls)
-        assertEquals(1, container.recordedWidgets.habitRefreshes)
+        assertEquals(refreshesBefore + 1, container.recordedWidgets.habitRefreshes)
+    }
+
+    @Test
+    fun aBurstOfWrites_redrawsTheTaskWidgetOnce_andHabitsLeaveIt() {
+        idle()
+        val tasksBefore = container.recordedWidgets.taskRefreshes
+        drive {
+            repeat(3) { container.taskRepository.insertTask(Fixtures.task()) }
+            container.habitRepository.insertHabit(Fixtures.habit())
+        }
+
+        assertEquals(tasksBefore + 1, container.recordedWidgets.taskRefreshes)
     }
 }

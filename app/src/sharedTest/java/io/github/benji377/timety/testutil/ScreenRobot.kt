@@ -110,6 +110,19 @@ interface ScreenRobot {
         compose.waitUntil(TIMEOUT_MS) { !exists(text) }
     }
 
+    /**
+     * Lets the snackbars showing time out, as a user who waits. They live as long as the app, so
+     * one can still cover a button on another screen, and the test clock never moves on its own.
+     */
+    fun waitOutSnackbars() {
+        repeat(MAX_QUEUED_SNACKBARS) {
+            if (!exists(str(R.string.commonLabelUndo))) return
+            compose.mainClock.advanceTimeBy(TIMEOUT_MS)
+            compose.waitForIdle()
+        }
+        throw AssertionError("Expected: the snackbars time out\nOn screen: ${screenText()}")
+    }
+
     fun tap(text: String, substring: Boolean = false) {
         val matcher = hasText(text, substring = substring)
         scrollTo(matcher)
@@ -245,6 +258,9 @@ interface ScreenRobot {
         // Enough for any list the tests seed; a scroll past the end stops the walk sooner.
         const val MAX_UNKNOWN_ITEMS = 200
         const val TIMEOUT_MS = 5_000L
+
+        // Snackbars queue and time out one after another.
+        const val MAX_QUEUED_SNACKBARS = 5
 
         // Material's own label on the time picker's hour field.
         const val SELECT_HOUR = "Select hour"

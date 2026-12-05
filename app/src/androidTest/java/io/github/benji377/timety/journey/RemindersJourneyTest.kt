@@ -53,8 +53,7 @@ class RemindersJourneyTest : JourneyTest() {
             id = "journey-task",
             title = TASK,
             createdAt = Instant.now(),
-            dueDate = due,
-            hasDueTime = true,
+            dueAt = due,
             reminders = listOf(due.minus(Duration.ofHours(1))),
         )
         container.taskRepository.insertTask(task)
@@ -101,7 +100,7 @@ class RemindersJourneyTest : JourneyTest() {
         tap(str(R.string.taskDetailsReminderOptionOnTheDay))
         if (exists(str(R.string.commonLabelClose))) tap(str(R.string.commonLabelClose))
         save()
-        assertTrue("clearing the time makes it all day", awaitTrue { task(renamed)?.task?.hasDueTime == false })
+        assertTrue("clearing the time makes it all day", awaitTrue { task(renamed)?.task?.dueDay != null })
         assertEquals("an all-day reminder rings at nine on the day", listOf(dayReminder), task(renamed)!!.task.reminders)
         armed(dayReminder, "the day reminder is armed")
         notArmed(hourBefore, "the timed one is gone")
@@ -124,11 +123,13 @@ class RemindersJourneyTest : JourneyTest() {
         expect(str(R.string.taskListEmpty), "the list is empty again")
 
         val eleven = LocalTime.of(11, 0)
+        // The Undo of checking off the task would otherwise sit over the Habits + button.
+        waitOutSnackbars()
         openTab(BottomNavItem.Habits)
         tapDesc(str(R.string.commonLabelAdd))
         typeInto(str(R.string.habitDetailLabelName), HABIT)
         setSlider(2f)
-        tapDesc(str(R.string.reminderFieldAdd))
+        tap(str(R.string.reminderFieldAdd))
         tap(str(R.string.habitDetailReminderAddTime))
         pickTime(eleven, use24Hour = true)
         if (exists(str(R.string.commonLabelClose))) tap(str(R.string.commonLabelClose))
@@ -186,7 +187,7 @@ class RemindersJourneyTest : JourneyTest() {
         expect(str(R.string.quickHabitsScreenEmpty))
 
         val appWide = runBlocking {
-            setOf(settings.dailyMotivationTimeFlow.first(), settings.endOfDayCheckupTimeFlow.first()).map(LocalTime::parse).toSet()
+            setOf(settings.dailyMotivationTime.get(), settings.endOfDayCheckupTime.get()).map(LocalTime::parse).toSet()
         }
         val left = DeviceAlarms.reminders().map { it.atZone(zone).toLocalTime().withSecond(0).withNano(0) }
         assertTrue("only the app-wide alarms are left: ${DeviceAlarms.describe()}", left.all { it in appWide })

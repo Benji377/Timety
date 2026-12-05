@@ -17,6 +17,7 @@ import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,14 +74,14 @@ class TaskEditorFlowTest(private val use24Hour: Boolean, private val datePattern
 
         tap(str(R.string.taskDetailsLabelDueDateSet))
         pickDate(tomorrow)
-        tapDesc(str(R.string.taskDetailsLabelDueTime))
+        tap(str(R.string.taskDetailsLabelDueTime))
         pickTime(dueTime, use24Hour)
         expect(time(dueTime), "the due time shows in its field")
 
         tap(str(R.string.reminderFieldAdd))
         tap(str(R.string.taskDetailsReminderOptionHour))
         if (exists(str(R.string.commonLabelClose))) tap(str(R.string.commonLabelClose))
-        tapDesc(str(R.string.reminderFieldLabel))
+        tap(str(R.string.reminderFieldLabel))
         tap(str(R.string.taskDetailsReminderOptionHalfHour))
         if (exists(str(R.string.commonLabelClose))) tap(str(R.string.commonLabelClose))
 
@@ -92,8 +93,7 @@ class TaskEditorFlowTest(private val use24Hour: Boolean, private val datePattern
 
         val saved = task("Pack for the trip")!!
         assertEquals("Passport and charger", saved.task.description)
-        assertEquals(due, saved.task.dueDate)
-        assertTrue(saved.task.hasDueTime)
+        assertEquals(due, saved.task.dueAt)
         assertEquals(Priority.HIGH, saved.task.priority)
         assertEquals(TaskSize.LARGE, saved.task.size)
         assertEquals(listOf("Passport", "Charger"), saved.subtasks.sortedBy { it.sortOrder }.map { it.title })
@@ -127,7 +127,7 @@ class TaskEditorFlowTest(private val use24Hour: Boolean, private val datePattern
         if (exists(str(R.string.commonLabelClose))) tap(str(R.string.commonLabelClose))
         save()
         val allDay = task("Pack for the trip")!!.task
-        assertFalse("clearing the time makes it all day", allDay.hasDueTime)
+        assertNotNull("clearing the time makes it all day", allDay.dueDay)
         assertEquals(
             "an all-day reminder rings at nine on the day",
             listOf(tomorrow.atTime(9, 0).atZone(zone).toInstant()),

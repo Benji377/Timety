@@ -3,6 +3,7 @@ package io.github.benji377.timety.data.repository
 import io.github.benji377.timety.data.local.dao.FocusDao
 import io.github.benji377.timety.data.model.focus.DistractionEntity
 import io.github.benji377.timety.data.model.focus.FocusModeEntity
+import io.github.benji377.timety.data.model.focus.FocusModeWithPhases
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.focus.SessionPhaseEntity
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,15 +16,12 @@ class FocusRepository(
     private val io: CoroutineDispatcher,
 ) {
     val allModes: Flow<List<FocusModeEntity>> = focusDao.getAllModes()
+    val allModesWithPhases: Flow<List<FocusModeWithPhases>> = focusDao.getAllModesWithPhases()
     val allSessions: Flow<List<FocusSessionEntity>> = focusDao.getAllSessions()
     val allDistractions: Flow<List<DistractionEntity>> = focusDao.getAllDistractions()
 
     suspend fun insertModeWithPhases(mode: FocusModeEntity, phases: List<SessionPhaseEntity>) =
-        withContext(io) {
-            focusDao.insertMode(mode)
-            focusDao.deletePhasesForMode(mode.id)
-            focusDao.insertPhases(phases)
-        }
+        withContext(io) { focusDao.saveModeWithPhases(mode, phases) }
 
     suspend fun deleteMode(mode: FocusModeEntity) = withContext(io) {
         focusDao.deleteMode(mode)
@@ -32,9 +30,6 @@ class FocusRepository(
     suspend fun modeHasSessions(modeId: String): Boolean = withContext(io) {
         focusDao.countSessionsForMode(modeId) > 0
     }
-
-    fun getPhasesForMode(modeId: String): Flow<List<SessionPhaseEntity>> =
-        focusDao.getPhasesForMode(modeId)
 
     suspend fun insertSession(session: FocusSessionEntity) = withContext(io) {
         focusDao.insertSession(session)
@@ -51,6 +46,9 @@ class FocusRepository(
     suspend fun insertDistraction(distraction: DistractionEntity) = withContext(io) {
         focusDao.insertDistraction(distraction)
     }
+
+    suspend fun insertSessionWithDistractions(session: FocusSessionEntity, distractions: List<DistractionEntity>) =
+        withContext(io) { focusDao.insertSessionWithDistractions(session, distractions) }
 
     suspend fun clearAll() = withContext(io) {
         focusDao.clearAllSessions()

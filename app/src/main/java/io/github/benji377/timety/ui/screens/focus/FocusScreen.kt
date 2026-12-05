@@ -59,6 +59,7 @@ import io.github.benji377.timety.data.model.focus.SessionPhaseEntity
 import io.github.benji377.timety.data.model.focus.icon
 import io.github.benji377.timety.services.FocusTimerManager
 import io.github.benji377.timety.services.FocusTimerService
+import io.github.benji377.timety.services.TimerPhase
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoCard
@@ -76,6 +77,7 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
@@ -85,21 +87,12 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
-import io.github.benji377.timety.ui.utils.LocalClock
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
-// durationMinutes encodes special cases: 0 means a stopwatch phase with no fixed length, and -1
-// means a flexible phase whose length is set by the user via flexibleMinutes.
-private fun secondsForPhase(
-    phase: SessionPhaseEntity,
-    flexibleMinutes: Int
-): Int = when (phase.durationMinutes) {
-    0 -> 0
-    -1 -> flexibleMinutes * 60
-    else -> phase.durationMinutes * 60
-}
+/** A session end waiting for the user to confirm it in a dialog. */
+private enum class PendingSessionEnd { STOP, RESET }
 
 /**
  * Test tags for the transport controls. Their icons swap with timer state and carry no content
@@ -132,22 +125,24 @@ fun FocusScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Only phase-transition flags are collected here: the raw TimerState emits once a
-    // second while running, which would recompose this whole screen per tick. TimerGauge
-    // collects the full state itself, so tick updates stay local to the dial.
-    val timerFlags by FocusTimerManager.timerFlags.collectAsState()
-    val isRunning = timerFlags.isRunning
-    val isPaused = timerFlags.isPaused
+    // Only the timer's phase is collected here: the raw TimerState emits once a second while
+    // running, which would recompose this whole screen per tick. TimerGauge collects the full
+    // state itself, so tick updates stay local to the dial.
+    val timerPhase by FocusTimerManager.phase.collectAsState()
+    val isRunning = timerPhase == TimerPhase.RUNNING
+    val isPaused = timerPhase == TimerPhase.PAUSED
+    val awaitingContinue = timerPhase == TimerPhase.AWAITING_CONTINUE
 
     val allModes by focusViewModel.allModes.collectAsState()
+    val modesWithPhases by focusViewModel.allModesWithPhases.collectAsState()
     val modeId by focusViewModel.currentModeId.collectAsState()
-    val activeMode = allModes.find { it.id == modeId } ?: allModes.firstOrNull()
-    // Also the notification's label, so system modes show in the app language there too.
+    // A session shows its own mode, whichever one is picked for the next.
+    val sessionMode by focusViewModel.activeSessionMode.collectAsState()
+    val activeMode = sessionMode ?: allModes.find { it.id == modeId } ?: allModes.firstOrNull()
     val activeModeName =
         if (activeMode != null) localizedFocusModeName(activeMode) else stringResource(R.string.focusModeSelect)
-    var activePhases by remember { mutableStateOf<List<SessionPhaseEntity>>(emptyList()) }
+    val activePhases = modesWithPhases.find { it.mode.id == activeMode?.id }?.phases.orEmpty()
     val phaseIndex by focusViewModel.currentPhaseIndex.collectAsState()
-    val awaitingContinue by focusViewModel.awaitingContinue.collectAsState()
 
     val selectedTarget by focusViewModel.selectedTarget.collectAsState()
     val allSessions by focusViewModel.allSessions.collectAsState()
@@ -172,29 +167,15 @@ fun FocusScreen(
     var showTargetSelection by remember { mutableStateOf(false) }
     var showTimeMachine by remember { mutableStateOf(false) }
     var showDistraction by remember { mutableStateOf(false) }
-    var showStopConfirmation by remember { mutableStateOf(false) }
-    var showResetConfirmation by remember { mutableStateOf(false) }
+    // Saveable, like whether asking is what paused the timer, so a rebuild keeps the dialog open.
+    var pendingEnd by rememberSaveable { mutableStateOf<PendingSessionEnd?>(null) }
+    var pausedToAsk by rememberSaveable { mutableStateOf(false) }
 
-    // Whether opening the dialog is what paused the timer, as opposed to it already being
-    // paused by the user beforehand. Resuming on cancel must require both this AND the timer
-    // still being paused right now: this flag alone can't tell a live pause from one that has
-    // since been ended by other means (e.g. the notification's Stop action), and isPaused alone
-    // can't tell a dialog-induced pause from a pause the user made deliberately before opening
-    // the dialog.
-    var pausedForStop by rememberSaveable { mutableStateOf(false) }
-    var pausedForReset by rememberSaveable { mutableStateOf(false) }
-
-    // If the session ends by some other means while a confirmation dialog is open (e.g. the
-    // user stops it from the notification shade), the dialog would otherwise linger on a dead
-    // session. Closing it here also means its onDismiss can safely key off the live isPaused
-    // state below without racing a dialog that refuses to go away. The pause flags go too, so
-    // they can't resume a later session the user paused on purpose.
-    LaunchedEffect(isRunning, isPaused, awaitingContinue) {
-        if (!isRunning && !isPaused && !awaitingContinue) {
-            showStopConfirmation = false
-            showResetConfirmation = false
-            pausedForStop = false
-            pausedForReset = false
+    // A session ended elsewhere (the notification's Stop) leaves nothing to confirm or resume.
+    LaunchedEffect(timerPhase) {
+        if (timerPhase == TimerPhase.IDLE) {
+            pendingEnd = null
+            pausedToAsk = false
         }
     }
 
@@ -207,56 +188,11 @@ fun FocusScreen(
         }
     }
 
-    // Load the active mode's phases and reset the phase cursor whenever the mode changes.
-    // The reset must be skipped while a session is active: the ViewModel is shared
-    // activity-wide, so re-entering this screen mid-session would otherwise rewind the
-    // phase cursor of the running session.
-    LaunchedEffect(activeMode?.id) {
-        if (!isRunning && !isPaused && !awaitingContinue) {
-            focusViewModel.resetPhaseIndex()
-        }
-        if (activeMode != null) {
-            focusViewModel.getPhasesForMode(activeMode.id).collect { phases ->
-                activePhases = phases.sortedBy { it.orderIndex }
-            }
-        } else {
-            activePhases = emptyList()
-        }
-    }
-
-    fun continueToNextPhase() {
-        val nextIndex = phaseIndex + 1
-        if (activeMode == null || nextIndex >= activePhases.size) {
-            // Bookkeeping (log + reset flags) happens via FocusTimerManager.stopEvent.
-            sendAction(FocusTimerService.ACTION_STOP)
-            return
-        }
-        val phase = activePhases[nextIndex]
-        focusViewModel.setCurrentPhaseIndex(nextIndex)
-        focusViewModel.setAwaitingContinue(false)
-        focusViewModel.setActiveSessionMode(activeMode.id)
-        FocusTimerManager.setMode(
-            name = activeModeName,
-            totalPhaseSeconds = secondsForPhase(phase, flexibleMinutes),
-            isRestPhase = phase.type == PhaseType.REST,
-            isStopwatch = activeMode.type == FocusModeType.STOPWATCH,
-            stopwatchLimitSeconds = maxStopwatchMins * 60,
-        )
-        sendAction(FocusTimerService.ACTION_START)
-    }
-
-    fun startFromScratch() {
+    fun startSession() {
         val mode = activeMode ?: return
-        val phase = activePhases.getOrNull(phaseIndex) ?: return
-        focusViewModel.setActiveSessionMode(mode.id)
-        FocusTimerManager.setMode(
-            name = activeModeName,
-            totalPhaseSeconds = secondsForPhase(phase, flexibleMinutes),
-            isRestPhase = phase.type == PhaseType.REST,
-            isStopwatch = mode.type == FocusModeType.STOPWATCH,
-            stopwatchLimitSeconds = maxStopwatchMins * 60,
-        )
-        sendAction(FocusTimerService.ACTION_START)
+        if (focusViewModel.startSession(mode, activePhases, flexibleMinutes, maxStopwatchMins * 60)) {
+            sendAction(FocusTimerService.ACTION_START)
+        }
     }
 
     // A habit target is locked if it belongs to an in-order stack and the habit before it in that
@@ -267,11 +203,11 @@ fun FocusScreen(
             false
         } else {
             val hwc = habitsWithCompletions.find { it.habit.id == target.id }
-            val stackName = hwc?.habit?.stackName?.trim()
-            if (hwc == null || stackName.isNullOrEmpty()) {
+            val stackName = hwc?.habit?.stackName
+            if (hwc == null || stackName == null) {
                 false
             } else {
-                val stackHabits = habitsWithCompletions.filter { it.habit.stackName?.trim() == stackName }
+                val stackHabits = habitsWithCompletions.filter { it.habit.stackName == stackName }
                 val locks = HabitUtils.stackLocksOn(stackHabits, LocalDate.now(clock), stackName !in unorderedStacks)
                 locks[target.id] == StackLock.WAITING_FOR_PREVIOUS
             }
@@ -300,25 +236,24 @@ fun FocusScreen(
         focusViewModel.setCurrentModeId(allModes[nextIndex].id)
     }
 
-    // A rebuild (e.g. a theme switch) drops an open confirmation dialog; that counts as Cancel.
-    LaunchedEffect(Unit) {
-        if ((pausedForStop || pausedForReset) && isPaused) sendAction(FocusTimerService.ACTION_START)
-        pausedForStop = false
-        pausedForReset = false
+    // The timer pauses while the dialog asks, and resumes on Cancel only if asking paused it.
+    fun requestEnd(end: PendingSessionEnd) {
+        if (timerPhase == TimerPhase.IDLE) return
+        pausedToAsk = isRunning
+        if (isRunning) sendAction(FocusTimerService.ACTION_PAUSE)
+        pendingEnd = end
     }
 
-    fun requestStop() {
-        if (!isRunning && !isPaused && !awaitingContinue) return
-        pausedForStop = isRunning
-        if (isRunning) sendAction(FocusTimerService.ACTION_PAUSE)
-        showStopConfirmation = true
-    }
-
-    fun requestReset() {
-        if (!isRunning && !isPaused && !awaitingContinue) return
-        pausedForReset = isRunning
-        if (isRunning) sendAction(FocusTimerService.ACTION_PAUSE)
-        showResetConfirmation = true
+    fun closeEndDialog(confirmed: Boolean) {
+        val end = pendingEnd ?: return
+        when {
+            confirmed -> sendAction(
+                if (end == PendingSessionEnd.RESET) FocusTimerService.ACTION_DISCARD else FocusTimerService.ACTION_STOP
+            )
+            pausedToAsk && isPaused -> sendAction(FocusTimerService.ACTION_START)
+        }
+        pendingEnd = null
+        pausedToAsk = false
     }
 
     Scaffold(
@@ -494,7 +429,7 @@ fun FocusScreen(
                 // giving them a border+shadow even while "invisible" would show a ghost circle.
                 if (secondaryEnabled) {
                     NeoIconButton(
-                        onClick = { requestReset() },
+                        onClick = { requestEnd(PendingSessionEnd.RESET) },
                         icon = AppIcons.RestartAlt,
                         contentDescription = stringResource(R.string.focusActionReset),
                         modifier = Modifier.testTag(FocusScreenTags.RESET),
@@ -510,15 +445,16 @@ fun FocusScreen(
                 NeoButton(
                     onClick = {
                         when {
-                            isRunning -> requestStop()
-                            awaitingContinue -> continueToNextPhase()
+                            isRunning -> requestEnd(PendingSessionEnd.STOP)
+                            awaitingContinue -> sendAction(FocusTimerService.ACTION_CONTINUE)
+                            isPaused -> sendAction(FocusTimerService.ACTION_START)
                             targetLocked -> scope.launch {
                                 snackbarHostState.showSnackbar(
                                     habitLockedMsg
                                 )
                             }
 
-                            else -> startFromScratch()
+                            else -> startSession()
                         }
                     },
                     modifier = Modifier
@@ -559,7 +495,7 @@ fun FocusScreen(
                     NeoIconButton(
                         onClick = {
                             // Paused, the big button already resumes, so this one stops.
-                            if (awaitingContinue || isPaused) requestStop()
+                            if (awaitingContinue || isPaused) requestEnd(PendingSessionEnd.STOP)
                             else sendAction(FocusTimerService.ACTION_PAUSE)
                         },
                         icon = if (awaitingContinue || isPaused) AppIcons.StopFilled else AppIcons.PauseFilled,
@@ -619,47 +555,15 @@ fun FocusScreen(
         )
     }
 
+    val isReset = pendingEnd == PendingSessionEnd.RESET
     ConfirmationDialog(
-        visible = showStopConfirmation,
-        title = stringResource(R.string.focusDialogSessionStopTitle),
-        content = stringResource(R.string.focusDialogSessionStopContent),
-        onConfirm = {
-            // Partial-phase banking + session logging happen via
-            // FocusTimerManager.stopEvent, shared with the notification's Stop action.
-            sendAction(FocusTimerService.ACTION_STOP)
-            pausedForStop = false
-            showStopConfirmation = false
-        },
-        onDismiss = {
-            // Resume only if opening this dialog is what paused the timer AND it is still
-            // actually paused right now. pausedForStop alone would resume a session that has
-            // since been stopped by other means (e.g. the notification's Stop action), starting
-            // a phantom new phase. isPaused alone would resume a timer the user had already
-            // paused themselves before requesting the stop.
-            if (pausedForStop && isPaused) sendAction(FocusTimerService.ACTION_START)
-            pausedForStop = false
-            showStopConfirmation = false
-        },
-    )
-
-    ConfirmationDialog(
-        visible = showResetConfirmation,
-        title = stringResource(R.string.focusDialogSessionResetTitle),
-        content = stringResource(R.string.focusDialogSessionResetContent),
-        onConfirm = {
-            sendAction(FocusTimerService.ACTION_DISCARD)
-            pausedForReset = false
-            showResetConfirmation = false
-        },
-        onDismiss = {
-            // See the Stop dialog's onDismiss above: resume requires both that this dialog
-            // paused the timer and that it is still paused now. Reset is reachable while the
-            // timer is already paused by the user (pausedForReset = false in that case), so
-            // isPaused alone would wrongly resume a timer the user had deliberately paused.
-            if (pausedForReset && isPaused) sendAction(FocusTimerService.ACTION_START)
-            pausedForReset = false
-            showResetConfirmation = false
-        },
+        visible = pendingEnd != null,
+        title = stringResource(if (isReset) R.string.focusDialogSessionResetTitle else R.string.focusDialogSessionStopTitle),
+        content = stringResource(
+            if (isReset) R.string.focusDialogSessionResetContent else R.string.focusDialogSessionStopContent
+        ),
+        onConfirm = { closeEndDialog(confirmed = true) },
+        onDismiss = { closeEndDialog(confirmed = false) },
     )
 }
 

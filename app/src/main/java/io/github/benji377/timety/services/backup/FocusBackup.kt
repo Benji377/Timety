@@ -56,7 +56,8 @@ internal fun sessionToBackupJson(session: FocusSessionEntity, distractions: List
         put("endTime", orNull(session.endTime?.toString()))
         put("totalSecondsFocused", session.totalSecondsFocused)
         put("isCompleted", session.isCompleted)
-        put("targetType", session.targetType.name)
+        // TAG, as older versions read it, for a session without an item.
+        put("targetType", (session.targetType ?: FocusTargetType.TAG).name)
         put("targetId", orNull(session.targetId))
         put("targetLabel", orNull(session.targetLabel))
         put("note", session.note)
@@ -71,9 +72,9 @@ internal fun sessionToBackupJson(session: FocusSessionEntity, distractions: List
 
 internal fun sessionFromBackup(json: JSONObject, now: Instant): Pair<FocusSessionEntity, List<DistractionEntity>> {
     val id = json.stringOrNull("id") ?: newId()
-    val targetType = json.enumOr("targetType", FocusTargetType.TAG)
-    // Older backups store the focus tag as a tag session's target; only items are targets now.
-    val hasItem = targetType != FocusTargetType.TAG
+    // TAG is a session without an item; older backups also stored the focus tag as its target.
+    val targetType = json.enumOr("targetType", FocusTargetType.TAG).takeUnless { it == FocusTargetType.TAG }
+    val hasItem = targetType != null
     val session = FocusSessionEntity(
         id = id,
         modeId = json.stringOrNull("modeId") ?: "",

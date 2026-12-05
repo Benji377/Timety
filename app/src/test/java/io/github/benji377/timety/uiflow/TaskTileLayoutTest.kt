@@ -24,7 +24,9 @@ import io.github.benji377.timety.ui.utils.AppUtils
 import io.github.benji377.timety.ui.utils.DateFormatSettings
 import io.github.benji377.timety.ui.utils.LocalTaskSkeleton
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.RecurringStatus
+import io.github.benji377.timety.util.task.withDue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -80,10 +82,8 @@ class TaskTileLayoutTest {
         title = "Errand",
         priority = priority,
         size = size,
-        dueDate = due,
-        hasDueTime = hasDueTime,
         createdAt = Instant.EPOCH,
-    )
+    ).withDue(due?.let { Due(it, hasDueTime) })
 
     private fun show(skeleton: FormSkeleton<TaskInput>, content: @Composable () -> Unit) {
         compose.setContent {

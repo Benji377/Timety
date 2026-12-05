@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "cb8fba800456970d764ea077b9525f72",
+    "identityHash": "c13ecbd0146568a2c59baa86f15e7f90",
     "entities": [
       {
         "tableName": "tasks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, `dueDate` INTEGER, `hasDueTime` INTEGER NOT NULL, `location` TEXT NOT NULL, `priority` TEXT NOT NULL, `size` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, `completedAt` INTEGER, `createdAt` INTEGER NOT NULL, `reminders` TEXT NOT NULL, `place` TEXT, `pinnedAt` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, `dueAt` INTEGER, `dueDay` INTEGER, `location` TEXT NOT NULL, `priority` TEXT NOT NULL, `size` TEXT NOT NULL, `isCompleted` INTEGER NOT NULL, `completedAt` INTEGER, `createdAt` INTEGER NOT NULL, `reminders` TEXT NOT NULL, `place` TEXT, `pinnedAt` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -27,15 +27,14 @@
             "notNull": true
           },
           {
-            "fieldPath": "dueDate",
-            "columnName": "dueDate",
+            "fieldPath": "dueAt",
+            "columnName": "dueAt",
             "affinity": "INTEGER"
           },
           {
-            "fieldPath": "hasDueTime",
-            "columnName": "hasDueTime",
-            "affinity": "INTEGER",
-            "notNull": true
+            "fieldPath": "dueDay",
+            "columnName": "dueDay",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "location",
@@ -542,7 +541,7 @@
       },
       {
         "tableName": "focus_sessions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `modeId` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER, `totalSecondsFocused` INTEGER NOT NULL, `isCompleted` INTEGER NOT NULL, `targetType` TEXT NOT NULL, `targetId` TEXT, `targetLabel` TEXT, `note` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`modeId`) REFERENCES `focus_modes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `modeId` TEXT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER, `totalSecondsFocused` INTEGER NOT NULL, `isCompleted` INTEGER NOT NULL, `targetType` TEXT, `targetId` TEXT, `targetLabel` TEXT, `note` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`modeId`) REFERENCES `focus_modes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "id",
@@ -582,8 +581,7 @@
           {
             "fieldPath": "targetType",
             "columnName": "targetType",
-            "affinity": "TEXT",
-            "notNull": true
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "targetId",
@@ -1090,7 +1088,7 @@
       },
       {
         "tableName": "mood_checkins",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `dayKey` TEXT NOT NULL, `rating` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `day` INTEGER NOT NULL, `rating` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -1099,9 +1097,9 @@
             "notNull": true
           },
           {
-            "fieldPath": "dayKey",
-            "columnName": "dayKey",
-            "affinity": "TEXT",
+            "fieldPath": "day",
+            "columnName": "day",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -1125,13 +1123,13 @@
         },
         "indices": [
           {
-            "name": "index_mood_checkins_dayKey",
+            "name": "index_mood_checkins_day",
             "unique": false,
             "columnNames": [
-              "dayKey"
+              "day"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_mood_checkins_dayKey` ON `${TABLE_NAME}` (`dayKey`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mood_checkins_day` ON `${TABLE_NAME}` (`day`)"
           }
         ]
       },
@@ -1479,7 +1477,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cb8fba800456970d764ea077b9525f72')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c13ecbd0146568a2c59baa86f15e7f90')"
     ]
   }
 }

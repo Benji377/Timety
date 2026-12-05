@@ -18,9 +18,15 @@ import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.reminder.MoodSchedule
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import java.time.Duration
 import java.time.LocalTime
 
@@ -32,6 +38,23 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
 )
+
+/**
+ * One setting: its [flow] of changes, its current [value] at hand for a first frame, and [get],
+ * which also sees a change saved a moment ago.
+ */
+class Setting<T>(
+    private val dataStore: DataStore<Preferences>,
+    private val snapshot: StateFlow<Preferences?>,
+    private val read: (Preferences) -> T,
+) {
+    val flow: Flow<T> = dataStore.data.map(read).distinctUntilChanged()
+
+    /** The stored value, or the default until the settings have loaded. */
+    val value: T get() = read(snapshot.value ?: emptyPreferences())
+
+    suspend fun get(): T = read(dataStore.data.first())
+}
 
 /** Display theme options, persisted using their [storageValue] string. */
 enum class ThemeMode(val storageValue: String) {
@@ -62,7 +85,16 @@ enum class AccordionKey(val storageKey: String, val defaultExpanded: Boolean) {
 }
 
 /** Repository for user preferences backed by DataStore, covering theme, formatting, and reminder-timing settings. */
-class SettingsRepository(private val dataStore: DataStore<Preferences>) {
+class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: CoroutineScope) {
+    // Loaded once and kept, so every setting has its stored value at hand without waiting.
+    private val snapshot: StateFlow<Preferences?> = dataStore.data.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Waits until the stored settings are loaded: until then, [Setting.value] is the default. */
+    suspend fun awaitLoaded() {
+        snapshot.filterNotNull().first()
+    }
+
+    private fun <T> setting(read: (Preferences) -> T) = Setting(dataStore, snapshot, read)
 
     companion object {
         const val DEFAULT_LOCATION_API_ENDPOINT = "https://photon.komoot.io/api/"
@@ -76,36 +108,46 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         // Off until the user opts in, so nobody's schedule changes on update.
         const val DEFAULT_AUTO_SKIP_HOURS = 0
 
-        val THEME_PREF = stringPreferencesKey("theme")
-        val USE_24_HOUR_FORMAT = booleanPreferencesKey("use24HourFormat")
-        val DATE_FORMAT = stringPreferencesKey("dateFormat")
-        val AUTO_COMPLETE_FOCUS = booleanPreferencesKey("autoCompleteFocus")
-        val ASK_FOCUS_ON_TASK_COMPLETE = booleanPreferencesKey("askFocusOnTaskComplete")
-        val ASK_HABIT_CHECK_IN_NOTE = booleanPreferencesKey("askHabitCheckInNote")
-        val SHOW_HOME_GREETING = booleanPreferencesKey("showHomeGreeting")
-        val DAILY_GOAL_MINS = intPreferencesKey("dailyGoalMins")
-        val DAILY_GOAL_WEEKDAYS = stringPreferencesKey("dailyGoalWeekdays")
-        val MAX_STOPWATCH_MINS = intPreferencesKey("maxStopwatchMins")
-        val MAX_NODE_MINS = intPreferencesKey("maxNodeMins")
-        val UPCOMING_TASKS_HORIZON = intPreferencesKey("upcomingTasksHorizon")
-        val RECURRING_AUTO_SKIP_HOURS = intPreferencesKey("recurringAutoSkipHours")
-        val DAILY_MOTIVATION_TIME = stringPreferencesKey("dailyMotivationTime")
-        val END_OF_DAY_CHECKUP_TIME = stringPreferencesKey("endOfDayCheckupTime")
-        val LOCATION_API_ENDPOINT = stringPreferencesKey("locationApiEndpoint")
-        val APP_LOCALE_CODE = stringPreferencesKey("appLocaleCode")
-        val KEEP_SCREEN_ON_DURING_FOCUS = booleanPreferencesKey("keepScreenOnDuringFocus")
-        val AUTO_DND_ENABLED = booleanPreferencesKey("autoDndEnabled")
-        val AUTO_DND_LIFT_DURING_BREAKS = booleanPreferencesKey("autoDndLiftDuringBreaks")
-        val MOOD_CHECK_INS = booleanPreferencesKey("moodCheckIns")
-        val MOOD_FREQUENCY = stringPreferencesKey("moodFrequency")
-        val MOOD_TIMES = stringPreferencesKey("moodTimes")
-        val MOOD_WEEKDAYS = stringPreferencesKey("moodWeekdays")
-        val BLOCK_SCREEN_CAPTURE = booleanPreferencesKey("blockScreenCapture")
+        // Every user setting is declared through userBoolean/userInt/userString, which also lists
+        // it for backup and restore, so a new setting can't be left out of backups by accident.
+        // Device state uses the plain key functions and stays out of backups.
+        private val userBooleanKeys = mutableListOf<Preferences.Key<Boolean>>()
+        private val userIntKeys = mutableListOf<Preferences.Key<Int>>()
+        private val userStringKeys = mutableListOf<Preferences.Key<String>>()
+        private fun userBoolean(name: String) = booleanPreferencesKey(name).also { userBooleanKeys += it }
+        private fun userInt(name: String) = intPreferencesKey(name).also { userIntKeys += it }
+        private fun userString(name: String) = stringPreferencesKey(name).also { userStringKeys += it }
+
+        val THEME_PREF = userString("theme")
+        val USE_24_HOUR_FORMAT = userBoolean("use24HourFormat")
+        val DATE_FORMAT = userString("dateFormat")
+        val AUTO_COMPLETE_FOCUS = userBoolean("autoCompleteFocus")
+        val ASK_FOCUS_ON_TASK_COMPLETE = userBoolean("askFocusOnTaskComplete")
+        val ASK_HABIT_CHECK_IN_NOTE = userBoolean("askHabitCheckInNote")
+        val SHOW_HOME_GREETING = userBoolean("showHomeGreeting")
+        val DAILY_GOAL_MINS = userInt("dailyGoalMins")
+        val DAILY_GOAL_WEEKDAYS = userString("dailyGoalWeekdays")
+        val MAX_STOPWATCH_MINS = userInt("maxStopwatchMins")
+        val MAX_NODE_MINS = userInt("maxNodeMins")
+        val UPCOMING_TASKS_HORIZON = userInt("upcomingTasksHorizon")
+        val RECURRING_AUTO_SKIP_HOURS = userInt("recurringAutoSkipHours")
+        val DAILY_MOTIVATION_TIME = userString("dailyMotivationTime")
+        val END_OF_DAY_CHECKUP_TIME = userString("endOfDayCheckupTime")
+        val LOCATION_API_ENDPOINT = userString("locationApiEndpoint")
+        val APP_LOCALE_CODE = userString("appLocaleCode")
+        val KEEP_SCREEN_ON_DURING_FOCUS = userBoolean("keepScreenOnDuringFocus")
+        val AUTO_DND_ENABLED = userBoolean("autoDndEnabled")
+        val AUTO_DND_LIFT_DURING_BREAKS = userBoolean("autoDndLiftDuringBreaks")
+        val MOOD_CHECK_INS = userBoolean("moodCheckIns")
+        val MOOD_FREQUENCY = userString("moodFrequency")
+        val MOOD_TIMES = userString("moodTimes")
+        val MOOD_WEEKDAYS = userString("moodWeekdays")
+        val BLOCK_SCREEN_CAPTURE = userBoolean("blockScreenCapture")
 
         // The switched-on inputs of each editor; missing means an update from before Settings >
         // Forms, which keeps the inputs it had (see FormSkeleton.parse).
-        val TASK_INPUTS_ON = stringPreferencesKey("taskInputsOn")
-        val HABIT_INPUTS_ON = stringPreferencesKey("habitInputsOn")
+        val TASK_INPUTS_ON = userString("taskInputsOn")
+        val HABIT_INPUTS_ON = userString("habitInputsOn")
 
         // Not backed up: whether the user chose "Don't ask again" on the exact-alarm prompt. A
         // device-level answer, like the permission itself. Replaces "exactAlarmPromptShown",
@@ -120,39 +162,24 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         // Not a user-facing setting: whether the per-weekday habit alarms of older versions were
         // cancelled on this device. Not backed up, and a restore keeps it.
         val LEGACY_HABIT_ALARMS_CLEARED = booleanPreferencesKey("legacyHabitAlarmsCleared")
-
-        private val RESTORABLE_BOOLEAN_KEYS = listOf(
-            USE_24_HOUR_FORMAT, AUTO_COMPLETE_FOCUS, ASK_FOCUS_ON_TASK_COMPLETE, SHOW_HOME_GREETING,
-            KEEP_SCREEN_ON_DURING_FOCUS, AUTO_DND_ENABLED, AUTO_DND_LIFT_DURING_BREAKS,
-            BLOCK_SCREEN_CAPTURE, MOOD_CHECK_INS, ASK_HABIT_CHECK_IN_NOTE,
-        )
-        private val RESTORABLE_INT_KEYS = listOf(
-            DAILY_GOAL_MINS, MAX_STOPWATCH_MINS, MAX_NODE_MINS, UPCOMING_TASKS_HORIZON,
-            RECURRING_AUTO_SKIP_HOURS,
-        )
-        private val RESTORABLE_STRING_KEYS = listOf(
-            THEME_PREF, DATE_FORMAT, DAILY_GOAL_WEEKDAYS, DAILY_MOTIVATION_TIME,
-            END_OF_DAY_CHECKUP_TIME, LOCATION_API_ENDPOINT, APP_LOCALE_CODE, TASK_INPUTS_ON,
-            HABIT_INPUTS_ON, MOOD_FREQUENCY, MOOD_TIMES, MOOD_WEEKDAYS,
-        )
     }
 
-    val themePrefFlow: Flow<ThemeMode> =
-        dataStore.data.map { ThemeMode.fromStorage(it[THEME_PREF]) }
-    val use24HourFormatFlow: Flow<Boolean> = dataStore.data.map { it[USE_24_HOUR_FORMAT] ?: true }
-    val dateFormatFlow: Flow<String> = dataStore.data.map { it[DATE_FORMAT] ?: DEFAULT_DATE_FORMAT }
-    val autoCompleteFocusFlow: Flow<Boolean> =
-        dataStore.data.map { it[AUTO_COMPLETE_FOCUS] ?: false }
-    val askFocusOnTaskCompleteFlow: Flow<Boolean> =
-        dataStore.data.map { it[ASK_FOCUS_ON_TASK_COMPLETE] ?: true }
-    val askHabitCheckInNoteFlow: Flow<Boolean> =
-        dataStore.data.map { it[ASK_HABIT_CHECK_IN_NOTE] ?: false }
-    val moodCheckInsFlow: Flow<Boolean> = dataStore.data.map { it[MOOD_CHECK_INS] ?: true }
-    val moodFrequencyFlow: Flow<MoodFrequency> =
-        dataStore.data.map { MoodFrequency.fromStorage(it[MOOD_FREQUENCY]) }
+    val themePref: Setting<ThemeMode> =
+        setting { ThemeMode.fromStorage(it[THEME_PREF]) }
+    val use24HourFormat: Setting<Boolean> = setting { it[USE_24_HOUR_FORMAT] ?: true }
+    val dateFormat: Setting<String> = setting { it[DATE_FORMAT] ?: DEFAULT_DATE_FORMAT }
+    val autoCompleteFocus: Setting<Boolean> =
+        setting { it[AUTO_COMPLETE_FOCUS] ?: false }
+    val askFocusOnTaskComplete: Setting<Boolean> =
+        setting { it[ASK_FOCUS_ON_TASK_COMPLETE] ?: true }
+    val askHabitCheckInNote: Setting<Boolean> =
+        setting { it[ASK_HABIT_CHECK_IN_NOTE] ?: false }
+    val moodCheckIns: Setting<Boolean> = setting { it[MOOD_CHECK_INS] ?: true }
+    val moodFrequency: Setting<MoodFrequency> =
+        setting { MoodFrequency.fromStorage(it[MOOD_FREQUENCY]) }
 
     /** The mood settings and the evening checkup's time together, as one consistent read. */
-    val moodScheduleFlow: Flow<MoodSchedule> = dataStore.data.map { prefs ->
+    val moodSchedule: Setting<MoodSchedule> = setting { prefs ->
         MoodSchedule(
             enabled = prefs[MOOD_CHECK_INS] ?: true,
             frequency = MoodFrequency.fromStorage(prefs[MOOD_FREQUENCY]),
@@ -161,61 +188,61 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             checkup = localTime(prefs[END_OF_DAY_CHECKUP_TIME] ?: DEFAULT_END_OF_DAY_CHECKUP_TIME),
         )
     }
-    val showHomeGreetingFlow: Flow<Boolean> =
-        dataStore.data.map { it[SHOW_HOME_GREETING] ?: true }
+    val showHomeGreeting: Setting<Boolean> =
+        setting { it[SHOW_HOME_GREETING] ?: true }
 
     // Missing or empty weekdays mean every day.
-    val dailyFocusTargetFlow: Flow<DailyFocusTarget> = dataStore.data.map { prefs ->
+    val dailyFocusTarget: Setting<DailyFocusTarget> = setting { prefs ->
         DailyFocusTarget(
             minutes = prefs[DAILY_GOAL_MINS] ?: DailyFocusTarget.DEFAULT_MINUTES,
             weekdays = weekdays(prefs[DAILY_GOAL_WEEKDAYS]),
         )
     }
-    val maxStopwatchMinsFlow: Flow<Int> = dataStore.data.map { it[MAX_STOPWATCH_MINS] ?: DEFAULT_MAX_STOPWATCH_MINS }
-    val maxNodeMinsFlow: Flow<Int> = dataStore.data.map { it[MAX_NODE_MINS] ?: DEFAULT_MAX_NODE_MINS }
-    val upcomingTasksHorizonFlow: Flow<Int> = dataStore.data.map { it[UPCOMING_TASKS_HORIZON] ?: DEFAULT_UPCOMING_TASKS_HORIZON }
+    val maxStopwatchMins: Setting<Int> = setting { it[MAX_STOPWATCH_MINS] ?: DEFAULT_MAX_STOPWATCH_MINS }
+    val maxNodeMins: Setting<Int> = setting { it[MAX_NODE_MINS] ?: DEFAULT_MAX_NODE_MINS }
+    val upcomingTasksHorizon: Setting<Int> = setting { it[UPCOMING_TASKS_HORIZON] ?: DEFAULT_UPCOMING_TASKS_HORIZON }
 
     /**
      * How close the next round of a recurring task may be for a late completion to count for it
      * too, in hours; 0 turns that off. Whole days are stored as multiples of 24.
      */
-    val recurringAutoSkipHoursFlow: Flow<Int> =
-        dataStore.data.map { it[RECURRING_AUTO_SKIP_HOURS] ?: DEFAULT_AUTO_SKIP_HOURS }
+    val recurringAutoSkipHours: Setting<Int> =
+        setting { it[RECURRING_AUTO_SKIP_HOURS] ?: DEFAULT_AUTO_SKIP_HOURS }
 
-    /** [recurringAutoSkipHoursFlow]'s current value, for completion code outside the UI. */
+    /** [recurringAutoSkipHours]'s current value, for completion code outside the UI. */
     suspend fun recurringAutoSkipWindow(): Duration =
-        Duration.ofHours(recurringAutoSkipHoursFlow.first().toLong())
-    val dailyMotivationTimeFlow: Flow<String> =
-        dataStore.data.map { it[DAILY_MOTIVATION_TIME] ?: DEFAULT_DAILY_MOTIVATION_TIME }
-    val endOfDayCheckupTimeFlow: Flow<String> =
-        dataStore.data.map { it[END_OF_DAY_CHECKUP_TIME] ?: DEFAULT_END_OF_DAY_CHECKUP_TIME }
-    val locationApiEndpointFlow: Flow<String> =
-        dataStore.data.map { it[LOCATION_API_ENDPOINT] ?: DEFAULT_LOCATION_API_ENDPOINT }
+        Duration.ofHours(recurringAutoSkipHours.get().toLong())
+    val dailyMotivationTime: Setting<String> =
+        setting { it[DAILY_MOTIVATION_TIME] ?: DEFAULT_DAILY_MOTIVATION_TIME }
+    val endOfDayCheckupTime: Setting<String> =
+        setting { it[END_OF_DAY_CHECKUP_TIME] ?: DEFAULT_END_OF_DAY_CHECKUP_TIME }
+    val locationApiEndpoint: Setting<String> =
+        setting { it[LOCATION_API_ENDPOINT] ?: DEFAULT_LOCATION_API_ENDPOINT }
 
     // Per-app locale: "system" (follow OS) or one of "en"/"de"/"it"/"lld"/"zh-CN".
-    val appLocaleCodeFlow: Flow<String> = dataStore.data.map { it[APP_LOCALE_CODE] ?: DEFAULT_APP_LOCALE_CODE }
-    val blockScreenCaptureFlow: Flow<Boolean> =
-        dataStore.data.map { it[BLOCK_SCREEN_CAPTURE] ?: false }
+    val appLocaleCode: Setting<String> = setting { it[APP_LOCALE_CODE] ?: DEFAULT_APP_LOCALE_CODE }
+    val blockScreenCapture: Setting<Boolean> =
+        setting { it[BLOCK_SCREEN_CAPTURE] ?: false }
 
-    val keepScreenOnDuringFocusFlow: Flow<Boolean> =
-        dataStore.data.map { it[KEEP_SCREEN_ON_DURING_FOCUS] ?: false }
-    val autoDndEnabledFlow: Flow<Boolean> = dataStore.data.map { it[AUTO_DND_ENABLED] ?: false }
-    val autoDndLiftDuringBreaksFlow: Flow<Boolean> =
-        dataStore.data.map { it[AUTO_DND_LIFT_DURING_BREAKS] ?: false }
-    val exactAlarmPromptDeclinedFlow: Flow<Boolean> =
-        dataStore.data.map { it[EXACT_ALARM_PROMPT_DECLINED] ?: false }
+    val keepScreenOnDuringFocus: Setting<Boolean> =
+        setting { it[KEEP_SCREEN_ON_DURING_FOCUS] ?: false }
+    val autoDndEnabled: Setting<Boolean> = setting { it[AUTO_DND_ENABLED] ?: false }
+    val autoDndLiftDuringBreaks: Setting<Boolean> =
+        setting { it[AUTO_DND_LIFT_DURING_BREAKS] ?: false }
+    val exactAlarmPromptDeclined: Setting<Boolean> =
+        setting { it[EXACT_ALARM_PROMPT_DECLINED] ?: false }
 
     /** Null means Auto-DND currently owns no filter to restore. */
-    val storedInterruptionFilterFlow: Flow<Int?> =
-        dataStore.data.map { it[STORED_INTERRUPTION_FILTER] }
+    val storedInterruptionFilter: Setting<Int?> =
+        setting { it[STORED_INTERRUPTION_FILTER] }
 
-    val taskSkeletonFlow: Flow<FormSkeleton<TaskInput>> =
-        dataStore.data.map { FormSkeleton.parse(it[TASK_INPUTS_ON]) }
-    val habitSkeletonFlow: Flow<FormSkeleton<HabitInput>> =
-        dataStore.data.map { FormSkeleton.parse(it[HABIT_INPUTS_ON]) }
+    val taskSkeleton: Setting<FormSkeleton<TaskInput>> =
+        setting { FormSkeleton.parse(it[TASK_INPUTS_ON]) }
+    val habitSkeleton: Setting<FormSkeleton<HabitInput>> =
+        setting { FormSkeleton.parse(it[HABIT_INPUTS_ON]) }
 
-    fun accordionExpandedFlow(key: AccordionKey): Flow<Boolean> =
-        dataStore.data.map { it[booleanPreferencesKey(key.storageKey)] ?: key.defaultExpanded }
+    fun accordionExpanded(key: AccordionKey): Setting<Boolean> =
+        setting { it[booleanPreferencesKey(key.storageKey)] ?: key.defaultExpanded }
 
     suspend fun saveAccordionExpanded(key: AccordionKey, expanded: Boolean) {
         dataStore.edit { it[booleanPreferencesKey(key.storageKey)] = expanded }
@@ -410,16 +437,16 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { prefs ->
             restorableKeys().forEach { prefs.remove(it) }
             restorableBooleanKeys().forEach { key -> (map[key.name] as? Boolean)?.let { prefs[key] = it } }
-            RESTORABLE_INT_KEYS.forEach { key -> (map[key.name] as? Int)?.let { prefs[key] = it } }
-            RESTORABLE_STRING_KEYS.forEach { key -> (map[key.name] as? String)?.let { prefs[key] = it } }
+            userIntKeys.forEach { key -> (map[key.name] as? Int)?.let { prefs[key] = it } }
+            userStringKeys.forEach { key -> (map[key.name] as? String)?.let { prefs[key] = it } }
         }
     }
 
     private fun restorableBooleanKeys(): List<Preferences.Key<Boolean>> =
-        RESTORABLE_BOOLEAN_KEYS + AccordionKey.entries.map { booleanPreferencesKey(it.storageKey) }
+        userBooleanKeys + AccordionKey.entries.map { booleanPreferencesKey(it.storageKey) }
 
     private fun restorableKeys(): Set<Preferences.Key<*>> =
-        (restorableBooleanKeys() + RESTORABLE_INT_KEYS + RESTORABLE_STRING_KEYS).toSet()
+        (restorableBooleanKeys() + userIntKeys + userStringKeys).toSet()
 
     /** A stored "HH:mm", read like the evening alarm reads it, so an unreadable one can't differ. */
     private fun localTime(stored: String): LocalTime {

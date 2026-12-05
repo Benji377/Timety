@@ -81,10 +81,10 @@ class HabitsSweepTest : SweepTest() {
         expect(str(R.string.habitDetailTitleView))
         tapDesc(str(R.string.commonLabelEdit))
         expect(str(R.string.habitDetailTitleEdit))
-        tapDesc(str(R.string.detailLabelIcon))
+        tap(str(R.string.detailLabelIcon))
         expect(str(R.string.habitDetailLabelIcon), "the icon picker opens")
         cancel()
-        tapDesc(str(R.string.habitDetailLabelColor))
+        tap(str(R.string.habitDetailLabelColor))
         expect(str(R.string.habitDetailLabelColorPicker), "the color picker opens")
         dismiss()
 
@@ -93,7 +93,7 @@ class HabitsSweepTest : SweepTest() {
         expect(str(R.string.habitDetailLabelPeriodWeek), "flexible habits ask for a period")
         tap(str(R.string.habitDetailLabelFrequencyDaily))
 
-        tapDesc(str(R.string.reminderFieldLabel))
+        tap(str(R.string.reminderFieldLabel))
         tap(str(R.string.habitDetailReminderAddTime))
         expectPicker("the reminder time picker")
         cancel()
@@ -147,7 +147,7 @@ class HabitsSweepTest : SweepTest() {
         tap(str(R.string.quickHabitSpecificDays))
         tapDesc(DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Locale.getDefault()))
         tapLast(str(R.string.quickHabitAddLabel))
-        assertEquals("[1]", quickHabit("Look away")!!.targetWeekdays)
+        assertEquals(setOf(1), quickHabit("Look away")!!.targetWeekdays)
 
         tapDesc(str(R.string.quickHabitEditTitle))
         expect(str(R.string.quickHabitEditTitle), "the edit dialog opens")
@@ -174,12 +174,12 @@ class HabitsSweepTest : SweepTest() {
         typeInto(str(R.string.goalDetailLabelName), "Read 10 books")
         typeInto(str(R.string.goalDetailLabelTarget), "10")
         typeInto(str(R.string.goalDetailLabelUnit), "books")
-        tapDesc(str(R.string.goalDetailLabelDeadline))
+        tap(str(R.string.goalDetailLabelDeadline))
         pickDate(deadline)
         tapDesc(str(R.string.commonLabelSave))
         val saved = goals().single().goal
         assertEquals(10, saved.targetValue)
-        assertEquals(deadline, saved.targetDate.atZone(zone).toLocalDate())
+        assertEquals(deadline, saved.targetDate)
 
         tapDesc(str(R.string.goalsLabelLogProgress))
         expect(str(R.string.goalEntryDialogTitle), "the log progress dialog opens")
@@ -207,10 +207,10 @@ class HabitsSweepTest : SweepTest() {
         tap("Read 10 books")
         expect(str(R.string.goalDetailTitleView))
         tapDesc(str(R.string.commonLabelEdit))
-        tapDesc(str(R.string.goalDetailLabelDeadline))
+        tap(str(R.string.goalDetailLabelDeadline))
         expectPicker("the deadline picker")
         cancel()
-        tapDesc(str(R.string.detailLabelIcon))
+        tap(str(R.string.detailLabelIcon))
         expect(str(R.string.goalDetailLabelIcon), "the icon picker opens")
         cancel()
     }

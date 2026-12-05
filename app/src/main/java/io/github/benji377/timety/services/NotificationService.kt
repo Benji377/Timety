@@ -20,7 +20,6 @@ import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.UserColor
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.QuickHabitScheduling
 import java.time.Clock
@@ -88,7 +87,7 @@ class NotificationService(private val context: Context, private val clock: Clock
         )
         channels.forEach { systemManager.createNotificationChannel(it) }
 
-        // Old channel IDs, superseded by bypass-DND versions below; drop the dead duplicates.
+        // Channel IDs from before the "_v2" ones; drop the dead duplicates.
         LEGACY_CHANNEL_IDS.forEach { systemManager.deleteNotificationChannel(it) }
     }
 
@@ -154,8 +153,8 @@ class NotificationService(private val context: Context, private val clock: Clock
     // Quick habits (interval reminders).
 
     /**
-     * Schedules the next occurrence of a quick habit as a single exact alarm; [rescheduleIfRepeating]
-     * chains the following one when it fires. Cancels any existing alarm first, so this doubles as
+     * Schedules the next occurrence of a quick habit as a single exact alarm; [ReminderReceiver]
+     * arms the following one from the stored quick habit when it fires. Cancels any existing alarm first, so this doubles as
      * the "reschedule after edit" path; a reminder already showing stays.
      */
     fun scheduleQuickHabit(
@@ -181,12 +180,8 @@ class NotificationService(private val context: Context, private val clock: Clock
             title = title,
             body = body,
             channelId = CHANNEL_QUICK_HABITS,
-            repeat = Repeat.INTERVAL,
+            repeat = Repeat.NONE,
             quickHabitId = id,
-            intervalMinutes = intervalMinutes,
-            startMinuteOfDay = startMinuteOfDay ?: -1,
-            endMinuteOfDay = endMinuteOfDay ?: -1,
-            weekdaysCsv = allowedWeekdays.sorted().joinToString(","),
         )
         scheduleExact(triggerAt.toEpochMilli(), notificationId, intent)
     }
@@ -293,7 +288,8 @@ class NotificationService(private val context: Context, private val clock: Clock
      * at post time, so a tap after midnight still rates the day that was asked about.
      */
     private fun NotificationCompat.Builder.addRatingActions(id: Int, localized: Context) = apply {
-        val dayKey = AppDateUtils.dayKey(LocalDate.now(clock))
+        // ISO text, whatever the locale, as older versions posted it too.
+        val dayKey = LocalDate.now(clock).toString()
         // Distinct request codes per rating and notification: extras alone don't distinguish
         // PendingIntents, and a morning prompt must not move last evening's actions to today.
         val requestCodeBase = if (id == MOOD_PROMPT_ID) MOOD_PROMPT_REQUEST_CODE_BASE else 0
@@ -356,27 +352,11 @@ class NotificationService(private val context: Context, private val clock: Clock
         else -> UserColor
     }.toArgb()
 
-    /** Re-arms a fired alarm for its next occurrence if it was scheduled as daily/weekly/interval repeating. */
+    /** Re-arms a fired daily alarm for the next day; other alarms are left alone. */
     internal fun rescheduleIfRepeating(intent: Intent) {
         val repeat = Repeat.fromExtra(intent.getStringExtra(EXTRA_REPEAT))
         if (repeat == Repeat.NONE) return
         val id = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
-        if (repeat == Repeat.INTERVAL) {
-            val weekdays = intent.getStringExtra(EXTRA_WEEKDAYS)
-                ?.split(",")
-                ?.mapNotNull { it.toIntOrNull() }
-                ?.toSet()
-                .orEmpty()
-            val triggerAt = QuickHabitScheduling.nextTrigger(
-                now = clock.instant(),
-                intervalMinutes = intent.getIntExtra(EXTRA_INTERVAL, 60),
-                startMinuteOfDay = intent.getIntExtra(EXTRA_START_MIN, -1).takeIf { it >= 0 },
-                endMinuteOfDay = intent.getIntExtra(EXTRA_END_MIN, -1).takeIf { it >= 0 },
-                allowedWeekdays = weekdays,
-            )
-            scheduleExact(triggerAt.toEpochMilli(), id, intent)
-            return
-        }
         val hour = intent.getIntExtra(EXTRA_HOUR, 0)
         val minute = intent.getIntExtra(EXTRA_MINUTE, 0)
         val triggerAt = nextReminderMillis(hour, minute, forceRollover = true)
@@ -428,10 +408,6 @@ class NotificationService(private val context: Context, private val clock: Clock
         quickHabitId: String? = null,
         hour: Int = -1,
         minute: Int = -1,
-        intervalMinutes: Int = -1,
-        startMinuteOfDay: Int = -1,
-        endMinuteOfDay: Int = -1,
-        weekdaysCsv: String = "",
     ): Intent = Intent(context, ReminderReceiver::class.java).apply {
         putExtra(EXTRA_NOTIFICATION_ID, notificationId)
         putExtra(EXTRA_TITLE, title)
@@ -442,10 +418,6 @@ class NotificationService(private val context: Context, private val clock: Clock
         quickHabitId?.let { putExtra(EXTRA_QUICK_HABIT_ID, it) }
         putExtra(EXTRA_HOUR, hour)
         putExtra(EXTRA_MINUTE, minute)
-        putExtra(EXTRA_INTERVAL, intervalMinutes)
-        putExtra(EXTRA_START_MIN, startMinuteOfDay)
-        putExtra(EXTRA_END_MIN, endMinuteOfDay)
-        putExtra(EXTRA_WEEKDAYS, weekdaysCsv)
     }
 
     private fun nextReminderMillis(
@@ -466,8 +438,10 @@ class NotificationService(private val context: Context, private val clock: Clock
         return scheduled.toInstant().toEpochMilli()
     }
 
+    // Quick-habit alarms armed by older versions may still carry "INTERVAL"; it reads as NONE, and the receiver
+    // re-arms those quick habits from the database.
     private enum class Repeat {
-        NONE, DAILY, INTERVAL;
+        NONE, DAILY;
 
         companion object {
             fun fromExtra(value: String?): Repeat = entries.find { it.name == value } ?: NONE
@@ -477,7 +451,9 @@ class NotificationService(private val context: Context, private val clock: Clock
     companion object {
         private const val TAG = "NotificationService"
 
-        // "_v2": channel flags are immutable after creation, so bypass-DND needs a new channel ID.
+        // The "_v2" IDs came with bypass-DND, but a new ID was never needed for it: Android ignores
+        // setBypassDnd on a new channel unless the app has DND access, and lets an app that has it
+        // update an existing channel. Don't bump the IDs again for this.
         const val CHANNEL_TASKS = "task_reminders_channel_v2"
         const val CHANNEL_HABITS = "habit_reminders_channel_v2"
         const val CHANNEL_QUICK_HABITS = "quick_habit_reminders_channel_v2"
@@ -508,10 +484,6 @@ class NotificationService(private val context: Context, private val clock: Clock
         internal const val EXTRA_HOUR = "hour"
         internal const val EXTRA_MINUTE = "minute"
         internal const val EXTRA_REPEAT = "repeat"
-        internal const val EXTRA_INTERVAL = "intervalMinutes"
-        internal const val EXTRA_START_MIN = "startMinuteOfDay"
-        internal const val EXTRA_END_MIN = "endMinuteOfDay"
-        internal const val EXTRA_WEEKDAYS = "allowedWeekdays"
 
         /** Deterministic notification/request-code ID of a habit's single pending reminder. */
         fun habitReminderId(habitId: String): Int = legacyHabitReminderId(habitId, null, 0)

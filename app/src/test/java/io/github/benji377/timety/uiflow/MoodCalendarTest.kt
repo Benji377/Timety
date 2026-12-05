@@ -9,7 +9,6 @@ import io.github.benji377.timety.ui.components.mood.labelRes
 import io.github.benji377.timety.ui.navigation.BottomNavItem
 import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import io.github.benji377.timety.ui.screens.stats.StatsPage
-import io.github.benji377.timety.util.datetime.AppDateUtils
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +25,7 @@ class MoodCalendarTest : SweepTest() {
     private val today get() = LocalDate.now(container.clock)
 
     private fun ratingsToday(): List<DayRating> =
-        drive { container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(today)) }
+        drive { container.moodCheckInRepository.getForDay(today) }
             .mapNotNull { DayRating.fromValue(it.rating) }.sorted()
 
     /** Moves the clock to [hour] today and back to Home, which reads the time when it opens. */
@@ -72,7 +71,7 @@ class MoodCalendarTest : SweepTest() {
         openTab(BottomNavItem.Settings)
         tap(str(SettingsPage.MOOD.summaryRes))
         tap(str(R.string.settingsLabelMoodCheckIns))
-        assertFalse(drive { container.settingsRepository.moodScheduleFlow.first() }.enabled)
+        assertFalse(drive { container.settingsRepository.moodSchedule.get() }.enabled)
         pressBack()
 
         openTab(BottomNavItem.Home)

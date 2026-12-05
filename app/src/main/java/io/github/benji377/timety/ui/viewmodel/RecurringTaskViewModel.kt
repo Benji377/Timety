@@ -2,19 +2,18 @@ package io.github.benji377.timety.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
+import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
-import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.repository.RecurringTaskRepository
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.services.CompletionActions
-import io.github.benji377.timety.services.RecurringCompletionUndo
 import io.github.benji377.timety.services.Reminders
-import io.github.benji377.timety.widget.WidgetRefresher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,10 +28,9 @@ class RecurringTaskViewModel(
     private val tagRepository: TagRepository,
     private val settingsRepository: SettingsRepository,
     private val reminders: Reminders,
-    private val widgets: WidgetRefresher,
     private val clock: Clock,
 ) : ViewModel() {
-    private val completionActions = CompletionActions(reminders, widgets, clock)
+    private val completionActions = CompletionActions(reminders, clock)
 
     val allRecurringTasks: StateFlow<List<RecurringTaskWithOccurrences>> =
         recurringTaskRepository.allRecurringTasks
@@ -52,11 +50,9 @@ class RecurringTaskViewModel(
         tagIds: Set<String> = emptySet(),
     ) {
         launchToCompletion {
-            recurringTaskRepository.insertTask(task)
-            subtasks.forEach { recurringTaskRepository.insertSubtask(it) }
+            recurringTaskRepository.insertWithSubtasks(task, subtasks)
             tagRepository.setItemTags(TaggedItemType.RECURRING_TASK, task.id, tagIds)
             reminders.scheduleRecurring(task)
-            widgets.refreshTasks()
         }
     }
 
@@ -66,7 +62,6 @@ class RecurringTaskViewModel(
             recurringTaskRepository.updateTask(task)
             tagIds?.let { tagRepository.setItemTags(TaggedItemType.RECURRING_TASK, task.id, it) }
             reminders.scheduleRecurring(task)
-            widgets.refreshTasks()
         }
     }
 
@@ -74,7 +69,6 @@ class RecurringTaskViewModel(
         launchToCompletion {
             recurringTaskRepository.deleteTask(task)
             reminders.cancelRecurring(task.id)
-            widgets.refreshTasks()
         }
     }
 
@@ -111,7 +105,6 @@ class RecurringTaskViewModel(
             // Items deleted since are skipped: an update of a missing row changes nothing.
             recurringTaskRepository.updateSubtasks(undo.subtasksBefore)
             reminders.scheduleRecurring(restored)
-            widgets.refreshTasks()
         }
     }
 

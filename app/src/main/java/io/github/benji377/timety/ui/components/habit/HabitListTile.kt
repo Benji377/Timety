@@ -32,23 +32,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.tag.TagEntity
+import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
+import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.ui.components.common.SwipeToDeleteBox
 import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
-import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.WifiOffColor
 import io.github.benji377.timety.util.habit.HabitIcons
 import io.github.benji377.timety.util.habit.StackLock
-import kotlinx.coroutines.launch
 
 /**
  * List row for a single habit, with a completion toggle, icon, name, notes, and optional progress
@@ -86,8 +85,7 @@ fun HabitListTile(
     val lockedMessage = stringResource(
         if (lock == StackLock.LATER_STEP_DONE) R.string.habitStackUncheckLaterFirst else R.string.focusSnackbarHabitLocked
     )
-    val snackbarHostState = LocalSnackbarHostState.current
-    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+    val snackbars = LocalSnackbars.current
 
     val content: @Composable () -> Unit = {
         HabitTileContent(
@@ -104,11 +102,7 @@ fun HabitListTile(
             onToggleCompleted = onToggleCompleted,
             onTap = onTap,
             onMarkPastCompletion = onMarkPastCompletion,
-            onLockedTap = {
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(lockedMessage)
-                }
-            },
+            onLockedTap = { snackbars.show(lockedMessage) },
         )
     }
     val tile: @Composable () -> Unit = {

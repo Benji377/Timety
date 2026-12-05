@@ -13,7 +13,6 @@ import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.services.Reminders
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.spliceOrder
-import io.github.benji377.timety.widget.WidgetRefresher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,7 +37,6 @@ class HabitViewModel(
     private val habitRepository: HabitRepository,
     private val tagRepository: TagRepository,
     private val reminders: Reminders,
-    private val widgets: WidgetRefresher,
     default: CoroutineDispatcher,
     private val clock: Clock,
 ) : ViewModel() {
@@ -72,7 +70,6 @@ class HabitViewModel(
             habitRepository.insertHabit(habit)
             tagRepository.setItemTags(TaggedItemType.HABIT, habit.id, tagIds)
             reminders.refreshHabit(habit.id)
-            widgets.refreshHabits()
         }
     }
 
@@ -99,7 +96,6 @@ class HabitViewModel(
     fun saveStack(oldName: String, newName: String, inOrder: Boolean, onResult: (StackRenameResult) -> Unit) {
         viewModelScope.launch {
             val result = habitRepository.saveStack(oldName, newName, inOrder)
-            if (result == StackRenameResult.SAVED) widgets.refreshHabits()
             onResult(result)
         }
     }
@@ -110,7 +106,6 @@ class HabitViewModel(
             habitRepository.updateHabit(habit)
             tagIds?.let { tagRepository.setItemTags(TaggedItemType.HABIT, habit.id, it) }
             reminders.refreshHabit(habit.id)
-            widgets.refreshHabits()
         }
     }
 
@@ -118,7 +113,6 @@ class HabitViewModel(
         launchToCompletion {
             habitRepository.deleteHabit(habit)
             reminders.cancelHabit(habit.id)
-            widgets.refreshHabits()
         }
     }
 
@@ -130,12 +124,11 @@ class HabitViewModel(
     fun commitStandaloneReorder(newSectionOrder: List<HabitEntity>) {
         viewModelScope.launch {
             val allStandalone = habitsWithCompletions.value.map { it.habit }
-                .filter { it.stackName.isNullOrBlank() }
+                .filter { it.stackName == null }
                 .sortedBy { it.sortOrder }
             val renumbered = spliceOrder(allStandalone, HabitEntity::id, newSectionOrder)
                 .mapIndexed { index, habit -> habit.copy(sortOrder = index) }
             habitRepository.updateHabits(renumbered)
-            widgets.refreshHabits()
         }
     }
 
@@ -147,12 +140,11 @@ class HabitViewModel(
     fun commitStackReorder(stackName: String, newSectionOrder: List<HabitEntity>) {
         viewModelScope.launch {
             val fullStack = habitsWithCompletions.value.map { it.habit }
-                .filter { it.stackName?.trim() == stackName }
+                .filter { it.stackName == stackName }
                 .sortedBy { it.stackOrder ?: Int.MAX_VALUE }
             val renumbered = spliceOrder(fullStack, HabitEntity::id, newSectionOrder)
                 .mapIndexed { index, habit -> habit.copy(stackOrder = index) }
             habitRepository.updateHabits(renumbered)
-            widgets.refreshHabits()
         }
     }
 
@@ -161,7 +153,6 @@ class HabitViewModel(
         viewModelScope.launch {
             val habits = habitsWithCompletions.value.map { it.habit }
             habitRepository.updateHabits(HabitUtils.renumberStacks(habits, newSectionOrder))
-            widgets.refreshHabits()
         }
     }
 
@@ -178,7 +169,6 @@ class HabitViewModel(
             onChange(change)
             // Done drops today's remaining reminders; undone brings them back.
             reminders.refreshHabit(habitId)
-            widgets.refreshHabits()
         }
     }
 
@@ -187,7 +177,6 @@ class HabitViewModel(
         viewModelScope.launch {
             habitRepository.completionMutex.withLock { habitRepository.deleteCompletion(completion) }
             reminders.refreshHabit(completion.habitId)
-            widgets.refreshHabits()
         }
     }
 
@@ -214,7 +203,6 @@ class HabitViewModel(
         viewModelScope.launch {
             habitRepository.undoCheckIn(change)
             reminders.refreshHabit(change.completion.habitId)
-            widgets.refreshHabits()
         }
     }
 
@@ -233,7 +221,6 @@ class HabitViewModel(
                 )
             }
             reminders.refreshHabit(habitId)
-            widgets.refreshHabits()
         }
     }
 
@@ -248,7 +235,6 @@ class HabitViewModel(
                 habitRepository.deleteCompletion(completion)
             }
             reminders.refreshHabit(habitId)
-            widgets.refreshHabits()
         }
     }
 }
