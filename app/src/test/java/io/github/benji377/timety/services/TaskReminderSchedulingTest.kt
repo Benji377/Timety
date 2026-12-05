@@ -9,13 +9,14 @@ import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
 import io.github.benji377.timety.testutil.armedReminder
 import io.github.benji377.timety.testutil.armedReminderIds
-import io.github.benji377.timety.testutil.awaitTrue
+import io.github.benji377.timety.testutil.armedReminders
 import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.RecurrenceUtils
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.idle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -38,7 +39,8 @@ import java.time.temporal.ChronoUnit
 @RunWith(RobolectricTestRunner::class)
 class TaskReminderSchedulingTest {
     @get:Rule
-    val appRule = TestApplicationRule()
+    val appRule = TestApplicationRule(realReminders = true)
+    private val clock get() = appRule.container.clock
 
     private val app get() = appRule.app
     private lateinit var viewModels: TestViewModels
@@ -51,7 +53,7 @@ class TaskReminderSchedulingTest {
     @After
     fun tearDown() = viewModels.clear()
 
-    private fun scheduler() = runBlocking { ReminderScheduler.create(app) }
+    private fun scheduler() = drive { ReminderScheduler.create(app, appRule.container.settingsRepository, appRule.container.clock) }
 
     private fun taskSlot(taskId: String, slot: Int) = taskId.hashCode() + slot
 
@@ -115,7 +117,7 @@ class TaskReminderSchedulingTest {
 
         scheduler().scheduleTaskReminders(task)
 
-        val expected = LocalDate.now(zone).plusDays(1).atTime(Due.DATE_ONLY_REMINDER_TIME).atZone(zone).toInstant()
+        val expected = LocalDate.now(clock).plusDays(1).atTime(Due.DATE_ONLY_REMINDER_TIME).atZone(zone).toInstant()
         assertEquals(expected, app.armedReminder(taskSlot(task.id, 0))!!.triggerAt)
     }
 
@@ -151,35 +153,59 @@ class TaskReminderSchedulingTest {
         val first = taskSlot(task.id, 0)
 
         vm.addTask(task, emptyList())
-        assertTrue("saving arms the reminder", awaitTrue { app.armedReminder(first)?.triggerAt == reminder })
+        idle()
+        assertTrue("saving arms the reminder", app.armedReminder(first)?.triggerAt == reminder)
 
         val moved = Fixtures.inHours(2)
         vm.updateTask(task.copy(reminders = listOf(moved)))
-        assertTrue("editing moves it", awaitTrue { app.armedReminder(first)?.triggerAt == moved })
+        idle()
+        assertTrue("editing moves it", app.armedReminder(first)?.triggerAt == moved)
 
         vm.toggleTaskCompletion(task.copy(reminders = listOf(moved)))
-        assertTrue("checking it off cancels it", awaitTrue { app.armedReminder(first) == null })
+        idle()
+        assertTrue("checking it off cancels it", app.armedReminder(first) == null)
 
         vm.toggleTaskCompletion(task.copy(reminders = listOf(moved), isCompleted = true))
-        assertTrue("unchecking brings it back", awaitTrue { app.armedReminder(first)?.triggerAt == moved })
+        idle()
+        assertTrue("unchecking brings it back", app.armedReminder(first)?.triggerAt == moved)
 
         vm.deleteTask(task)
-        assertTrue("deleting cancels it", awaitTrue { app.armedReminder(first) == null })
+        idle()
+        assertTrue("deleting cancels it", app.armedReminder(first) == null)
     }
 
     @Test
     fun completingFromAWidgetOrFocus_cancelsTheReminders() {
         val task = Fixtures.task(dueDate = Fixtures.inHours(3), reminders = listOf(Fixtures.inHours(1)))
         val repository = appRule.container.taskRepository
-        runBlocking { repository.insertTask(task) }
+        drive { repository.insertTask(task) }
         scheduler().scheduleTaskReminders(task)
 
-        val completed = runBlocking { CompletionActions.completeTask(app, repository, task.id) }
+        val completed = drive { CompletionActions(appRule.container.reminders, appRule.container.widgets, appRule.container.clock).completeTask(repository, task.id) }
 
         assertTrue(completed)
         assertNull(app.armedReminder(taskSlot(task.id, 0)))
-        assertTrue(runBlocking { repository.getTaskById(task.id)!!.isCompleted })
-        assertTrue("a second completion changes nothing", !runBlocking { CompletionActions.completeTask(app, repository, task.id) })
+        assertTrue(drive { repository.getTaskById(task.id)!!.isCompleted })
+        assertTrue("a second completion changes nothing", !drive { CompletionActions(appRule.container.reminders, appRule.container.widgets, appRule.container.clock).completeTask(repository, task.id) })
+    }
+
+    @Test
+    fun scheduleThenCancel_leavesNoAlarm_forTasksAndRecurringTasks() {
+        val reminders = appRule.container.reminders
+        val task = Fixtures.task(dueDate = Fixtures.inHours(5), reminders = listOf(Fixtures.inHours(1), Fixtures.inHours(2)))
+        val recurring = Fixtures.recurring(dueDate = Fixtures.inHours(5))
+        drive {
+            reminders.scheduleTask(task)
+            reminders.scheduleRecurring(recurring)
+        }
+        assertEquals(3, app.armedReminders().size)
+
+        drive {
+            reminders.cancelTask(task.id)
+            reminders.cancelRecurring(recurring.id)
+        }
+
+        assertTrue(app.armedReminders().isEmpty())
     }
 
     @Test
@@ -209,7 +235,7 @@ class TaskReminderSchedulingTest {
 
         assertEquals(due, app.armedReminder(recurringSlot(timed.id, 0))!!.triggerAt)
         assertEquals(
-            LocalDate.now(zone).plusDays(2).atTime(Due.DATE_ONLY_REMINDER_TIME).atZone(zone).toInstant(),
+            LocalDate.now(clock).plusDays(2).atTime(Due.DATE_ONLY_REMINDER_TIME).atZone(zone).toInstant(),
             app.armedReminder(recurringSlot(allDay.id, 0))!!.triggerAt,
         )
     }
@@ -220,20 +246,24 @@ class TaskReminderSchedulingTest {
         val task = Fixtures.recurring(dueDate = Fixtures.inHours(1))
         val slot = recurringSlot(task.id, 0)
         vm.addTask(task)
-        assertTrue(awaitTrue { app.armedReminder(slot)?.triggerAt == task.dueDate })
+        idle()
+        assertTrue(app.armedReminder(slot)?.triggerAt == task.dueDate)
 
         vm.completeOccurrence(task)
-        val afterComplete = awaitStored(task.id) { it.dueDate != task.dueDate }
-        assertEquals(RecurrenceUtils.nextDueDate(task, Instant.now()), afterComplete.dueDate)
-        assertTrue(awaitTrue { app.armedReminder(slot)?.triggerAt == afterComplete.dueDate })
+        val afterComplete = stored(task.id)
+        assertEquals(RecurrenceUtils.nextDueDate(task, clock.instant()), afterComplete.dueDate)
+        idle()
+        assertTrue(app.armedReminder(slot)?.triggerAt == afterComplete.dueDate)
 
         vm.completeOccurrence(afterComplete, OccurrenceStatus.SKIPPED)
-        val afterSkip = awaitStored(task.id) { it.dueDate != afterComplete.dueDate }
+        val afterSkip = stored(task.id)
         assertTrue(afterSkip.dueDate.isAfter(afterComplete.dueDate))
-        assertTrue(awaitTrue { app.armedReminder(slot)?.triggerAt == afterSkip.dueDate })
+        idle()
+        assertTrue(app.armedReminder(slot)?.triggerAt == afterSkip.dueDate)
 
         vm.deleteTask(afterSkip)
-        assertTrue(awaitTrue { app.armedReminder(slot) == null })
+        idle()
+        assertTrue(app.armedReminder(slot) == null)
     }
 
     @Test
@@ -242,23 +272,20 @@ class TaskReminderSchedulingTest {
         val task = Fixtures.recurring(dueDate = Fixtures.inHours(1))
         val slot = recurringSlot(task.id, 0)
         vm.addTask(task)
-        assertTrue(awaitTrue { app.armedReminder(slot) != null })
+        idle()
+        assertTrue(app.armedReminder(slot) != null)
 
         var undo: RecurringCompletionUndo? = null
         vm.completeOccurrence(task) { undo = it }
-        assertTrue(awaitTrue { undo != null })
+        idle()
+        assertTrue(undo != null)
         vm.undoCompleteOccurrence(undo!!)
 
-        assertTrue(awaitTrue { app.armedReminder(slot)?.triggerAt == task.dueDate })
-        assertEquals(task.dueDate, awaitStored(task.id) { it.dueDate == task.dueDate }.dueDate)
+        idle()
+        assertTrue(app.armedReminder(slot)?.triggerAt == task.dueDate)
+        assertEquals(task.dueDate, stored(task.id).dueDate)
     }
 
-    private fun awaitStored(id: String, until: (RecurringTaskEntity) -> Boolean): RecurringTaskEntity {
-        var stored: RecurringTaskEntity? = null
-        awaitTrue {
-            stored = runBlocking { appRule.container.recurringTaskRepository.getTaskById(id) }
-            stored?.let(until) == true
-        }
-        return stored!!
-    }
+    private fun stored(id: String): RecurringTaskEntity =
+        drive { appRule.container.recurringTaskRepository.getTaskById(id) }!!
 }

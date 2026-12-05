@@ -8,6 +8,8 @@ import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.services.NotificationService
 import io.github.benji377.timety.testutil.Fixtures
+import io.github.benji377.timety.testutil.ReminderCall
+import io.github.benji377.timety.testutil.ReminderOp
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.armedReminder
 import io.github.benji377.timety.testutil.value
@@ -15,7 +17,7 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.util.habit.StackLock
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.drive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -34,6 +36,7 @@ import java.time.temporal.ChronoUnit
 class WidgetDataTest {
     @get:Rule
     val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
 
     private val app get() = appRule.app
     private val container get() = appRule.container
@@ -50,13 +53,13 @@ class WidgetDataTest {
         val undated = Fixtures.task(title = "Undated")
         val recurringToday = Fixtures.recurring(title = "Plants", dueDate = Fixtures.startOfDay(0), hasDueTime = false)
         val recurringLater = Fixtures.recurring(title = "Rent", dueDate = Fixtures.startOfDay(5), hasDueTime = false)
-        runBlocking {
+        drive {
             listOf(overdue, today, soon, far, done, undated).forEach { container.taskRepository.insertTask(it) }
             container.recurringTaskRepository.insertTask(recurringToday)
             container.recurringTaskRepository.insertTask(recurringLater)
         }
 
-        val rows = runBlocking { loadTaskWidgetRows(container) }
+        val rows = drive { loadTaskWidgetRows(container) }
 
         assertEquals(listOf("Overdue", "Today", "Plants"), rows.due.map { it.title })
         assertEquals(listOf("Soon", "Rent"), rows.upcoming.map { it.title })
@@ -73,23 +76,23 @@ class WidgetDataTest {
     @Test
     fun taskWidget_followsTheHorizonSetting_andTheTimeFormat() {
         val inTwoDays = Fixtures.task(title = "Two days", dueDate = Fixtures.startOfDay(2), hasDueTime = false)
-        val laterToday = LocalTime.now().plusMinutes(5).truncatedTo(ChronoUnit.MINUTES)
+        val laterToday = LocalTime.now(clock).plusMinutes(5).truncatedTo(ChronoUnit.MINUTES)
         val timedToday = Fixtures.task(
             title = "Timed",
-            dueDate = LocalDate.now().atTime(laterToday).atZone(java.time.ZoneId.systemDefault()).toInstant(),
+            dueDate = LocalDate.now(clock).atTime(laterToday).atZone(java.time.ZoneId.systemDefault()).toInstant(),
         )
-        runBlocking {
+        drive {
             container.taskRepository.insertTask(inTwoDays)
             container.taskRepository.insertTask(timedToday)
             container.settingsRepository.saveUpcomingTasksHorizon(1)
             container.settingsRepository.saveUse24HourFormat(true)
         }
 
-        val rows = runBlocking { loadTaskWidgetRows(container) }
+        val rows = drive { loadTaskWidgetRows(container) }
 
         assertTrue("outside a one-day window", rows.upcoming.none { it.title == "Two days" })
         val timed = (rows.due + rows.upcoming).singleOrNull { it.title == "Timed" }
-        if (laterToday.isAfter(LocalTime.now())) {
+        if (laterToday.isAfter(LocalTime.now(clock))) {
             assertEquals("%02d:%02d".format(laterToday.hour, laterToday.minute), timed!!.dueLabel)
         }
     }
@@ -102,14 +105,14 @@ class WidgetDataTest {
         val notToday = Fixtures.habit(
             name = "Not today",
             frequency = HabitFrequency.WEEKLY_EXACT,
-            targetWeekdays = setOf(LocalDate.now().plusDays(1).dayOfWeek.value),
+            targetWeekdays = setOf(LocalDate.now(clock).plusDays(1).dayOfWeek.value),
         )
-        runBlocking {
+        drive {
             listOf(water, first, second, notToday).forEach { container.habitRepository.insertHabit(it) }
-            container.habitRepository.insertCompletion(HabitCompletionEntity(habitId = water.id, completionDate = Instant.now()))
+            container.habitRepository.insertCompletion(HabitCompletionEntity(habitId = water.id, completionDate = clock.instant()))
         }
 
-        val content = runBlocking { loadHabitWidgetContent(app, container) }
+        val content = drive { loadHabitWidgetContent(app, container) }
 
         assertEquals(3, content.dueCount)
         val rows = content.rows
@@ -128,42 +131,39 @@ class WidgetDataTest {
     }
 
     @Test
-    fun checkingATaskOnTheWidget_completesIt_andCancelsItsReminder() {
+    fun checkingATaskOnTheWidget_completesIt_andResyncsItsReminders() {
         val task = Fixtures.task(dueDate = Fixtures.inHours(3), reminders = listOf(Fixtures.inHours(1)))
-        runBlocking {
-            container.taskRepository.insertTask(task)
-            io.github.benji377.timety.services.ReminderScheduler.create(app).scheduleTaskReminders(task)
-        }
+        drive { container.taskRepository.insertTask(task) }
 
-        runBlocking { CompleteTaskAction().onAction(app, glanceId, actionParametersOf(TaskIdKey to task.id)) }
+        drive { CompleteTaskAction().onAction(app, glanceId, actionParametersOf(TaskIdKey to task.id)) }
 
-        assertTrue(runBlocking { container.taskRepository.getTaskById(task.id) }!!.isCompleted)
-        assertNull(app.armedReminder(task.id.hashCode()))
-        runBlocking { CompleteTaskAction().onAction(app, glanceId, actionParametersOf()) }
+        assertTrue(drive { container.taskRepository.getTaskById(task.id) }!!.isCompleted)
+        assertEquals(listOf(ReminderCall(ReminderOp.SCHEDULE_TASK, task.id)), container.recordedReminders.calls)
+        assertEquals(1, container.recordedWidgets.taskRefreshes)
+        drive { CompleteTaskAction().onAction(app, glanceId, actionParametersOf()) }
     }
 
     @Test
     fun checkingARecurringTaskOnTheWidget_advancesIt() {
         val task = Fixtures.recurring(dueDate = Fixtures.inHours(2))
-        runBlocking { container.recurringTaskRepository.insertTask(task) }
+        drive { container.recurringTaskRepository.insertTask(task) }
 
-        runBlocking { CompleteRecurringTaskAction().onAction(app, glanceId, actionParametersOf(RecurringTaskIdKey to task.id)) }
+        drive { CompleteRecurringTaskAction().onAction(app, glanceId, actionParametersOf(RecurringTaskIdKey to task.id)) }
 
-        val stored = runBlocking { container.recurringTaskRepository.getTaskById(task.id) }!!
+        val stored = drive { container.recurringTaskRepository.getTaskById(task.id) }!!
         assertTrue(stored.dueDate.isAfter(task.dueDate))
         assertEquals(1, container.recurringTaskRepository.observeTask(task.id).value()!!.log.size)
     }
 
     @Test
-    fun tappingAHabitOnTheWidget_checksItIn_andMovesItsReminder() {
-        val time = LocalTime.now().plusHours(1).truncatedTo(ChronoUnit.MINUTES)
-        val habit = Fixtures.habit(reminderMinutes = listOf(Fixtures.minuteOfDay(time)))
-        runBlocking { container.habitRepository.insertHabit(habit) }
+    fun tappingAHabitOnTheWidget_checksItIn_andRefreshesItsReminder() {
+        val habit = Fixtures.habit(reminderMinutes = listOf(9 * 60))
+        drive { container.habitRepository.insertHabit(habit) }
 
-        runBlocking { ToggleHabitCompletionAction().onAction(app, glanceId, actionParametersOf(HabitIdKey to habit.id)) }
+        drive { ToggleHabitCompletionAction().onAction(app, glanceId, actionParametersOf(HabitIdKey to habit.id)) }
 
-        assertEquals(1, runBlocking { container.habitRepository.getCompletionsSince(Instant.EPOCH) }.size)
-        val ring = app.armedReminder(NotificationService.habitReminderId(habit.id))!!.triggerAt
-        assertEquals(LocalDate.now().plusDays(1), ring.atZone(java.time.ZoneId.systemDefault()).toLocalDate())
+        assertEquals(1, drive { container.habitRepository.getCompletionsSince(Instant.EPOCH) }.size)
+        assertEquals(listOf(ReminderCall(ReminderOp.REFRESH_HABIT, habit.id)), container.recordedReminders.calls)
+        assertEquals(1, container.recordedWidgets.habitRefreshes)
     }
 }

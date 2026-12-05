@@ -34,8 +34,8 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
-import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.di.AppContainer
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
@@ -76,7 +76,7 @@ internal data class TaskWidgetRows(val due: List<TaskWidgetRow>, val upcoming: L
  */
 internal suspend fun loadTaskWidgetRows(
     appContainer: AppContainer,
-    now: Instant = Instant.now(),
+    now: Instant = appContainer.clock.instant(),
     zone: ZoneId = ZoneId.systemDefault(),
 ): TaskWidgetRows {
     val today = now.atZone(zone).toLocalDate()
@@ -166,7 +166,7 @@ private fun priorityColor(priority: Priority) = when (priority) {
  */
 class TaskWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appContainer = (context.applicationContext as TimetyApplication).container
+        val appContainer = context.appContainer
         val rows = loadTaskWidgetRows(appContainer)
         provideContent {
             GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, rows.due, rows.upcoming) }

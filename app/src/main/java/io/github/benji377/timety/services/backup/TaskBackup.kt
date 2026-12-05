@@ -42,7 +42,7 @@ internal fun TaskWithSubtasks.toBackupJson(): JSONObject = JSONObject().apply {
     }))
 }
 
-internal fun taskFromBackup(json: JSONObject): TaskWithSubtasks {
+internal fun taskFromBackup(json: JSONObject, now: Instant): TaskWithSubtasks {
     val id = json.stringOrNull("id") ?: newId()
     val task = TaskEntity(
         id = id,
@@ -56,7 +56,7 @@ internal fun taskFromBackup(json: JSONObject): TaskWithSubtasks {
         size = json.enumOr("size", TaskSize.MEDIUM),
         isCompleted = json.optBoolean("isCompleted", false),
         completedAt = json.instantOrNull("completedAt"),
-        createdAt = json.instantOrNull("createdAt") ?: Instant.now(),
+        createdAt = json.instantOrNull("createdAt") ?: now,
         reminders = json.instantList("reminders"),
         // A done task is never pinned; older backups restore unpinned.
         pinnedAt = json.instantOrNull("pinnedAt")?.takeIf { !json.optBoolean("isCompleted", false) },
@@ -112,7 +112,7 @@ internal fun RecurringTaskWithOccurrences.toBackupJson(): JSONObject = JSONObjec
     }))
 }
 
-internal fun recurringTaskFromBackup(json: JSONObject): RecurringTaskWithOccurrences {
+internal fun recurringTaskFromBackup(json: JSONObject, now: Instant): RecurringTaskWithOccurrences {
     val id = json.stringOrNull("id") ?: newId()
     // Kept only as a valid pair; anything else falls back to the global window.
     val windowUnit = json.stringOrNull("windowUnit")
@@ -127,7 +127,7 @@ internal fun recurringTaskFromBackup(json: JSONObject): RecurringTaskWithOccurre
         size = json.enumOr("size", TaskSize.MEDIUM),
         location = json.stringOrNull("location") ?: "",
         place = json.optJSONObject("place")?.let { TaskPlace.fromJson(it) },
-        dueDate = json.instantOrNull("dueDate") ?: Instant.now(),
+        dueDate = json.instantOrNull("dueDate") ?: now,
         hasDueTime = json.optBoolean("hasDueTime", true),
         timeOfDayMinutes = json.intOrNull("timeOfDayMinutes")?.takeIf { it in 0 until MINUTES_PER_DAY },
         unit = json.enumOr("unit", RecurrenceUnit.WEEK),
@@ -140,7 +140,7 @@ internal fun recurringTaskFromBackup(json: JSONObject): RecurringTaskWithOccurre
         reminderOffsetsMinutes = json.intList("reminderOffsetsMinutes"),
         windowAmount = windowAmount,
         windowUnit = windowUnit.takeIf { windowAmount != null },
-        createdAt = json.instantOrNull("createdAt") ?: Instant.now(),
+        createdAt = json.instantOrNull("createdAt") ?: now,
         pinnedAt = json.instantOrNull("pinnedAt"),
     )
     val occurrences = occurrencesFromBackup(json, id)

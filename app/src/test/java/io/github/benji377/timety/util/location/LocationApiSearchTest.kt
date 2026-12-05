@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,7 +59,7 @@ class LocationApiSearchTest {
             {"properties":{"street":"Main St","housenumber":"4"}}
         ]}"""
 
-        val features = runBlocking { LocationApi.search(endpoint, "  café & co ", limit = 3) }
+        val features = runBlocking { LocationApi.search(endpoint, "  café & co ", Dispatchers.IO, limit = 3) }
 
         assertEquals(2, features.size)
         assertEquals("q=caf%C3%A9+%26+co&limit=3", lastQuery)
@@ -74,14 +75,14 @@ class LocationApiSearchTest {
     @Test
     fun search_withNoFeatures_isEmpty() {
         response = """{"type":"FeatureCollection"}"""
-        assertTrue(runBlocking { LocationApi.search("$endpoint/", "nowhere") }.isEmpty())
+        assertTrue(runBlocking { LocationApi.search("$endpoint/", "nowhere", Dispatchers.IO) }.isEmpty())
     }
 
     @Test
     fun aServerError_comesBackWithItsCode() {
         status = 503
         try {
-            runBlocking { LocationApi.search(endpoint, "x") }
+            runBlocking { LocationApi.search(endpoint, "x", Dispatchers.IO) }
             fail("expected a server error")
         } catch (e: LocationServerException) {
             assertEquals(503, e.code)

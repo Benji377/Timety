@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.FocusModeEntity
 import io.github.benji377.timety.data.model.focus.FocusModeType
@@ -24,25 +24,25 @@ import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
-import io.github.benji377.timety.testutil.TestAppContainer
+import io.github.benji377.timety.testutil.CurrentTestDispatcher
+import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.ui.components.focus.EditSessionDialog
 import io.github.benji377.timety.ui.screens.habit.HabitListScreen
 import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.theme.TimetyTheme
-import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.time.Instant
@@ -55,11 +55,14 @@ import java.time.temporal.ChronoUnit
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w412dp-h2000dp-xxhdpi")
 class CheckInNoteFlowTest {
-    @get:Rule
-    val compose = createComposeRule()
+    private val appRule = TestApplicationRule()
+    private val compose = createComposeRule(effectContext = appRule.dispatcher)
 
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(appRule).around(compose)
+
+    private val context: Context get() = appRule.app
+    private val container get() = appRule.container
     private lateinit var viewModels: TestViewModels
 
     private val habit = HabitEntity(
@@ -72,17 +75,13 @@ class CheckInNoteFlowTest {
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
-        viewModels = TestViewModels(context.applicationContext as Application, container)
-        runBlocking { container.habitRepository.insertHabit(habit) }
+        viewModels = TestViewModels(appRule.app as Application, container)
+        drive { container.habitRepository.insertHabit(habit) }
     }
 
     @After
     fun tearDown() {
-        // The settings store is shared by every test in this JVM.
-        runBlocking { container.settingsRepository.saveAskHabitCheckInNote(false) }
         viewModels.clear()
-        container.close()
     }
 
     private fun str(resId: Int, vararg args: Any) = context.getString(resId, *args)
@@ -91,30 +90,7 @@ class CheckInNoteFlowTest {
     private fun exists(text: String) =
         compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    /**
-     * Waits for a database condition. Unlike [waitUntil][androidx.compose.ui.test.ComposeUiTest.waitUntil],
-     * this idles the main looper between checks, so the view model's write can finish.
-     */
-    private fun awaitDb(condition: () -> Boolean) {
-        val end = System.currentTimeMillis() + TIMEOUT
-        while (true) {
-            compose.waitForIdle()
-            if (condition()) return
-            check(System.currentTimeMillis() < end) { "condition not met within $TIMEOUT ms" }
-            Thread.sleep(POLL_MS)
-        }
-    }
-
-    /**
-     * Sets the prompt and waits until the shown screen's view model has it. Written off the main
-     * thread: the screen's own settings writes (an accordion opening) run there, and blocking it
-     * would wedge the store.
-     */
-    private fun askForNote(ask: Boolean) {
-        val write = CoroutineScope(Dispatchers.IO).launch { container.settingsRepository.saveAskHabitCheckInNote(ask) }
-        val settings = viewModels.get<SettingsViewModel>()
-        awaitDb { write.isCompleted && settings.askHabitCheckInNote.value == ask }
-    }
+    private fun askForNote(ask: Boolean) = drive { container.settingsRepository.saveAskHabitCheckInNote(ask) }
 
     private fun showHabits() = compose.setContent {
         AppFrame {
@@ -129,16 +105,20 @@ class CheckInNoteFlowTest {
 
     @Composable
     private fun AppFrame(content: @Composable () -> Unit) {
+        // Once a screen is up, the test dispatcher idles through Compose; before, there is nothing to wait for.
+        SideEffect { CurrentTestDispatcher.idler = compose::waitForIdle }
         TimetyTheme(darkTheme = false) {
-            CompositionLocalProvider(LocalSnackbarHostState provides remember { SnackbarHostState() }, content = content)
+            CompositionLocalProvider(
+                LocalSnackbarHostState provides remember { SnackbarHostState() },
+                LocalClock provides container.clock,
+                content = content,
+            )
         }
     }
 
     private fun checkIn() {
-        compose.waitUntil(TIMEOUT) { exists(habit.name) }
         compose.onNodeWithContentDescription(habit.name).performClick()
-        awaitDb { completions().isNotEmpty() }
-        compose.waitForIdle()
+        assertTrue(completions().isNotEmpty())
     }
 
     private fun typeInDialog(text: String) {
@@ -147,8 +127,8 @@ class CheckInNoteFlowTest {
 
     @Test
     fun withThePromptOff_aCheckInAsksNothing() {
-        showHabits()
         askForNote(false)
+        showHabits()
 
         checkIn()
 
@@ -158,28 +138,27 @@ class CheckInNoteFlowTest {
 
     @Test
     fun withThePromptOn_aCheckInAsksForANote_andSavesIt() {
-        showHabits()
         askForNote(true)
+        showHabits()
 
         checkIn()
-        compose.waitUntil(TIMEOUT) { exists(str(R.string.habitCheckInNoteTitle, habit.name)) }
+        assertTrue(exists(str(R.string.habitCheckInNoteTitle, habit.name)))
         typeInDialog("Outdoor, to the lake")
         compose.onNodeWithText(str(R.string.commonLabelSave)).performClick()
 
-        awaitDb { completions().single().note == "Outdoor, to the lake" }
+        assertEquals("Outdoor, to the lake", completions().single().note)
         assertFalse(exists(str(R.string.habitCheckInNoteTitle, habit.name)))
     }
 
     @Test
     fun skippingThePrompt_keepsTheCheckIn_withoutANote() {
-        showHabits()
         askForNote(true)
+        showHabits()
 
         checkIn()
-        compose.waitUntil(TIMEOUT) { exists(str(R.string.habitCheckInNoteTitle, habit.name)) }
+        assertTrue(exists(str(R.string.habitCheckInNoteTitle, habit.name)))
         typeInDialog("Not saved")
         compose.onNodeWithText(str(R.string.habitCheckInNoteSkip)).performClick()
-        compose.waitForIdle()
 
         assertFalse(exists(str(R.string.habitCheckInNoteTitle, habit.name)))
         assertEquals("", completions().single().note)
@@ -187,27 +166,23 @@ class CheckInNoteFlowTest {
 
     @Test
     fun uncheckingNeverAsks() {
-        runBlocking {
-            container.habitRepository.insertCompletion(HabitCompletionEntity(habitId = habit.id, completionDate = Instant.now()))
+        drive {
+            container.habitRepository.insertCompletion(HabitCompletionEntity(habitId = habit.id, completionDate = container.clock.instant()))
         }
+        askForNote(true)
         showHabits()
         // A habit done today sits in the collapsed Done section.
-        compose.waitUntil(TIMEOUT) { exists("${str(R.string.taskListSectionDone)} (1)") }
         compose.onNodeWithText("${str(R.string.taskListSectionDone)} (1)").performClick()
-        askForNote(true)
-
-        compose.waitUntil(TIMEOUT) { exists(habit.name) }
         compose.onNodeWithContentDescription(habit.name).performClick()
-        awaitDb { completions().isEmpty() }
-        compose.waitForIdle()
+        assertTrue(completions().isEmpty())
 
         assertFalse(exists(str(R.string.habitCheckInNoteTitle, habit.name)))
     }
 
     @Test
     fun theHistory_showsANote_andAddsOneToACheckInWithout() {
-        val yesterday = Instant.now().minus(1, ChronoUnit.DAYS)
-        runBlocking {
+        val yesterday = container.clock.instant().minus(1, ChronoUnit.DAYS)
+        drive {
             container.habitRepository.insertCompletion(
                 HabitCompletionEntity(habitId = habit.id, completionDate = yesterday, note = "Indoor trainer")
             )
@@ -216,23 +191,21 @@ class CheckInNoteFlowTest {
             )
         }
         showHabits()
-        compose.waitUntil(TIMEOUT) { exists(habit.name) }
         compose.onNodeWithContentDescription(str(R.string.habitMarkPastCompletionTooltip)).performClick()
-        compose.waitUntil(TIMEOUT) { exists("Indoor trainer") }
+        assertTrue(exists("Indoor trainer"))
 
         compose.onNodeWithContentDescription(str(R.string.habitHistoryAddNote)).performClick()
-        compose.waitUntil(TIMEOUT) { exists(str(R.string.habitHistoryAddNote)) }
         typeInDialog("Hill loop")
         compose.onNodeWithText(str(R.string.commonLabelSave)).performClick()
 
-        awaitDb { completions().map { it.note }.toSet() == setOf("Indoor trainer", "Hill loop") }
-        compose.waitUntil(TIMEOUT) { exists("Hill loop") }
+        assertEquals(setOf("Indoor trainer", "Hill loop"), completions().map { it.note }.toSet())
+        assertTrue(exists("Hill loop"))
     }
 
     @Test
     fun theSessionEditor_showsTheNote_andSavesAnEditedOne() {
         val mode = FocusModeEntity("mode-1", "Deep work", FocusModeType.CUSTOM)
-        val now = Instant.now().truncatedTo(ChronoUnit.MINUTES)
+        val now = container.clock.instant().truncatedTo(ChronoUnit.MINUTES)
         val session = FocusSessionEntity(
             id = "session-1",
             modeId = mode.id,
@@ -242,7 +215,7 @@ class CheckInNoteFlowTest {
             isCompleted = true,
             note = "Read two papers",
         )
-        runBlocking {
+        drive {
             container.focusRepository.insertModeWithPhases(mode, emptyList())
             container.focusRepository.insertSession(session)
         }
@@ -256,17 +229,11 @@ class CheckInNoteFlowTest {
                 )
             }
         }
-        compose.waitUntil(TIMEOUT) { exists("Read two papers") }
 
         // The editor's other fields are read-only pickers; pick the note by its text.
         compose.onNode(hasSetTextAction() and hasText("Read two papers")).performTextReplacement("Read three papers")
         compose.onNodeWithText(str(R.string.commonLabelSave)).performClick()
 
-        awaitDb { container.focusRepository.allSessions.value().single().note == "Read three papers" }
-    }
-
-    private companion object {
-        const val TIMEOUT = 5_000L
-        const val POLL_MS = 50L
+        assertEquals("Read three papers", container.focusRepository.allSessions.value().single().note)
     }
 }

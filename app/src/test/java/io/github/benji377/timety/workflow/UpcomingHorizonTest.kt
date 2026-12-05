@@ -6,16 +6,15 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -32,23 +31,19 @@ import java.time.ZoneId
 class UpcomingHorizonTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val zone: ZoneId = ZoneId.systemDefault()
-    private val today: LocalDate = LocalDate.now()
+    private val today: LocalDate by lazy { LocalDate.now(clock) }
 
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
 
-    @Before
-    fun setUp() {
-        container = TestAppContainer(context)
-    }
+    private val container get() = appRule.container
 
-    @After
-    fun tearDown() {
-        container.close()
-    }
+
 
     @Test
     fun wideningTheHorizon_bringsTheSameItemsIntoView_forBothPlainAndRecurringTasks() =
-        runBlocking {
+        drive {
             val dueInTenDays = today.plusDays(10).atStartOfDay(zone).toInstant()
 
             container.taskRepository.insertTask(
@@ -56,7 +51,7 @@ class UpcomingHorizonTest {
                     id = "task-1",
                     title = "Renew passport",
                     dueDate = dueInTenDays,
-                    createdAt = Instant.now(),
+                    createdAt = clock.instant(),
                 ),
             )
             val recurring = RecurringTaskEntity(
@@ -64,7 +59,7 @@ class UpcomingHorizonTest {
                 title = "Pay rent",
                 dueDate = dueInTenDays,
                 unit = RecurrenceUnit.MONTH,
-                createdAt = Instant.now(),
+                createdAt = clock.instant(),
             )
             container.recurringTaskRepository.insertTask(recurring)
 
@@ -76,7 +71,7 @@ class UpcomingHorizonTest {
             assertEquals(
                 "a recurring task due in 10 days is outside a 7 day horizon",
                 RecurringStatus.SCHEDULED,
-                RecurrenceUtils.statusOf(recurring, Instant.now(), horizonDays = 7, zone = zone),
+                RecurrenceUtils.statusOf(recurring, clock.instant(), horizonDays = 7, zone = zone),
             )
 
             container.settingsRepository.saveUpcomingTasksHorizon(14)
@@ -92,7 +87,7 @@ class UpcomingHorizonTest {
             assertEquals(
                 "widening the horizon to 14 days should bring the recurring task into view",
                 RecurringStatus.UPCOMING,
-                RecurrenceUtils.statusOf(recurring, Instant.now(), horizonDays = 14, zone = zone),
+                RecurrenceUtils.statusOf(recurring, clock.instant(), horizonDays = 14, zone = zone),
             )
         }
 
@@ -106,14 +101,14 @@ class UpcomingHorizonTest {
     }
 
     @Test
-    fun aTaskDueTodayCountsAsDue_notUpcoming_atAnyHorizon() = runBlocking {
+    fun aTaskDueTodayCountsAsDue_notUpcoming_atAnyHorizon() = drive {
         container.taskRepository.insertTask(
             TaskEntity(
                 id = "task-today",
                 title = "Call the dentist",
                 // Late today rather than "in an hour", which is tomorrow when the test runs after 23:00.
                 dueDate = today.atTime(23, 59).atZone(zone).toInstant(),
-                createdAt = Instant.now(),
+                createdAt = clock.instant(),
             ),
         )
 

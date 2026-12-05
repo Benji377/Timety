@@ -6,13 +6,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
-import io.github.benji377.timety.testutil.TestAppContainer
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -21,16 +18,13 @@ import java.time.Instant
 @RunWith(AndroidJUnit4::class)
 class MoodCheckInTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+
+    private val container get() = appRule.container
     private val moods get() = container.moodCheckInRepository
 
-    @Before
-    fun setUp() {
-        container = TestAppContainer(context)
-    }
 
-    @After
-    fun tearDown() = container.close()
 
     private fun checkIn(rating: DayRating, second: Long, day: String = "2026-12-01") =
         MoodCheckInEntity(dayKey = day, rating = rating.value, createdAt = Instant.ofEpochSecond(second))
@@ -38,7 +32,7 @@ class MoodCheckInTest {
     private suspend fun ratings(day: String = "2026-12-01") = moods.getForDay(day).map { DayRating.fromValue(it.rating) }
 
     @Test
-    fun ratingADayAgain_replacesItsOnlyCheckIn() = runBlocking {
+    fun ratingADayAgain_replacesItsOnlyCheckIn() = drive {
         moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.END_OF_DAY)
         moods.log(checkIn(DayRating.OK, 1, day = "2026-11-30"), MoodFrequency.END_OF_DAY)
         moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.END_OF_DAY)
@@ -47,28 +41,24 @@ class MoodCheckInTest {
     }
 
     @Test
-    fun ratingADayWithSeveralCheckIns_addsOne() = runBlocking {
-        withContext(Dispatchers.IO) {
-            container.database.moodCheckInDao().insert(checkIn(DayRating.BAD, 1))
-            container.database.moodCheckInDao().insert(checkIn(DayRating.OK, 2))
-        }
+    fun ratingADayWithSeveralCheckIns_addsOne() = drive {
+                container.database.moodCheckInDao().insert(checkIn(DayRating.BAD, 1))
+        container.database.moodCheckInDao().insert(checkIn(DayRating.OK, 2))
         moods.log(checkIn(DayRating.GREAT, 3), MoodFrequency.END_OF_DAY)
         assertEquals(listOf(DayRating.BAD, DayRating.OK, DayRating.GREAT), ratings())
     }
 
     @Test
-    fun delete_removesOnlyThatCheckIn() = runBlocking {
+    fun delete_removesOnlyThatCheckIn() = drive {
         val first = checkIn(DayRating.BAD, 1)
-        withContext(Dispatchers.IO) {
-            container.database.moodCheckInDao().insert(first)
-            container.database.moodCheckInDao().insert(checkIn(DayRating.OK, 2))
-        }
+                container.database.moodCheckInDao().insert(first)
+        container.database.moodCheckInDao().insert(checkIn(DayRating.OK, 2))
         moods.delete(first.id)
         assertEquals(listOf(DayRating.OK), ratings())
     }
 
     @Test
-    fun setTimes_everyAnswerCounts() = runBlocking {
+    fun setTimes_everyAnswerCounts() = drive {
         moods.log(checkIn(DayRating.BAD, 1), MoodFrequency.SET_TIMES)
         moods.log(checkIn(DayRating.GREAT, 2), MoodFrequency.SET_TIMES)
         assertEquals(listOf(DayRating.BAD, DayRating.GREAT), ratings())

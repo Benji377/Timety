@@ -12,9 +12,9 @@ import io.github.benji377.timety.testutil.intent
 import io.github.benji377.timety.testutil.armedReminder
 import io.github.benji377.timety.testutil.armedReminderIds
 import io.github.benji377.timety.testutil.armedReminders
-import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.widget.MidnightWidgetRefresh
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.idle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
@@ -38,7 +39,8 @@ import java.time.temporal.ChronoUnit
 @Config(shadows = [CappedAlarmManager::class])
 class ResyncAllTest {
     @get:Rule
-    val appRule = TestApplicationRule()
+    val appRule = TestApplicationRule(realReminders = true)
+    private val clock get() = appRule.container.clock
 
     private val app get() = appRule.app
     private val container get() = appRule.container
@@ -55,7 +57,7 @@ class ResyncAllTest {
         assertTrue(app.allAlarms().isEmpty())
     }
 
-    private val reminderTime = LocalTime.now().plusHours(1).truncatedTo(ChronoUnit.MINUTES)
+    private val reminderTime by lazy { LocalTime.now(clock).plusHours(1).truncatedTo(ChronoUnit.MINUTES) }
 
     @Test
     fun everyLiveItemGetsItsAlarmBack_andFinishedOnesStayQuiet() {
@@ -68,7 +70,7 @@ class ResyncAllTest {
         val silentHabit = Fixtures.habit()
         val quick = Fixtures.quickHabit()
         val pausedQuick = Fixtures.quickHabit(enabled = false)
-        runBlocking {
+        drive {
             listOf(live, dueOnly, done, past).forEach { container.taskRepository.insertTask(it) }
             container.recurringTaskRepository.insertTask(recurring)
             container.habitRepository.insertHabit(habit)
@@ -78,7 +80,7 @@ class ResyncAllTest {
         }
         wipeAlarms()
 
-        runBlocking { ReminderScheduler.resyncAll(app) }
+        drive { container.reminders.resyncAll() }
 
         val ids = app.armedReminderIds()
         assertTrue(live.id.hashCode() in ids)
@@ -98,24 +100,24 @@ class ResyncAllTest {
     @Test
     fun aHabitDoneToday_resyncsToTomorrow() {
         val habit = Fixtures.habit(reminderMinutes = listOf(Fixtures.minuteOfDay(reminderTime)))
-        runBlocking {
+        drive {
             container.habitRepository.insertHabit(habit)
             container.habitRepository.insertCompletion(
-                HabitCompletionEntity(habitId = habit.id, completionDate = java.time.Instant.now()),
+                HabitCompletionEntity(habitId = habit.id, completionDate = clock.instant()),
             )
         }
         wipeAlarms()
 
-        runBlocking { ReminderScheduler.resyncAll(app) }
+        drive { container.reminders.resyncAll() }
 
         val ring = app.armedReminder(NotificationService.habitReminderId(habit.id))!!.triggerAt
-        val tomorrow = java.time.LocalDate.now().plusDays(1)
+        val tomorrow = LocalDate.now(clock).plusDays(1)
         assertEquals(tomorrow, ring.atZone(java.time.ZoneId.systemDefault()).toLocalDate())
     }
 
     @Test
     fun resyncingTwice_keepsOneAlarmPerReminder() {
-        runBlocking {
+        drive {
             repeat(3) {
                 container.taskRepository.insertTask(
                     Fixtures.task(dueDate = Fixtures.inHours(4), reminders = listOf(Fixtures.inHours(1), Fixtures.inHours(2))),
@@ -125,9 +127,9 @@ class ResyncAllTest {
         }
         wipeAlarms()
 
-        runBlocking { ReminderScheduler.resyncAll(app) }
+        drive { container.reminders.resyncAll() }
         val first = app.armedReminders().size
-        runBlocking { ReminderScheduler.resyncAll(app) }
+        drive { container.reminders.resyncAll() }
 
         assertEquals(first, app.armedReminders().size)
         // 3 tasks × 2 reminders, one habit alarm (not one per time), morning and evening.
@@ -139,20 +141,20 @@ class ResyncAllTest {
     @Test
     fun legacyPerWeekdayHabitAlarms_areCancelledOnce() {
         val habit = Fixtures.habit(reminderMinutes = listOf(Fixtures.minuteOfDay(reminderTime)))
-        runBlocking { container.habitRepository.insertHabit(habit) }
+        drive { container.habitRepository.insertHabit(habit) }
         val legacyId = "habit_time_${habit.id}_weekday_3".hashCode()
         val legacy = PendingIntent.getBroadcast(
             app, legacyId, Intent(app, ReminderReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         app.getSystemService(AlarmManager::class.java)
-            .set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 60_000, legacy)
+            .set(AlarmManager.RTC_WAKEUP, clock.millis() + 60_000, legacy)
         assertNotNull(app.armedReminder(legacyId))
 
-        runBlocking { ReminderScheduler.resyncAll(app) }
+        drive { container.reminders.resyncAll() }
 
         assertNull(app.armedReminder(legacyId))
-        assertTrue(runBlocking { container.settingsRepository.isLegacyHabitAlarmsCleared() })
+        assertTrue(drive { container.settingsRepository.isLegacyHabitAlarmsCleared() })
         assertNotNull(app.armedReminder(NotificationService.habitReminderId(habit.id)))
     }
 
@@ -160,7 +162,7 @@ class ResyncAllTest {
     fun atTheAlarmLimit_theAppWideAlarmsStillHold_andNothingCrashes() {
         CappedAlarmManager.cap = 50
         wipeAlarms()
-        runBlocking {
+        drive {
             repeat(80) {
                 container.taskRepository.insertTask(
                     Fixtures.task(dueDate = Fixtures.inHours(4), reminders = listOf(Fixtures.inHours(1))),
@@ -168,7 +170,7 @@ class ResyncAllTest {
             }
         }
 
-        runBlocking { ReminderScheduler.resyncAll(app) }
+        drive { container.reminders.resyncAll() }
 
         assertEquals(50, app.allAlarms().size)
         val ids = app.armedReminderIds()
@@ -180,18 +182,20 @@ class ResyncAllTest {
     @Test
     fun bootAndTimezoneBroadcasts_reArmEverything_andOtherBroadcastsDoNothing() {
         val task = Fixtures.task(dueDate = Fixtures.inHours(3), reminders = listOf(Fixtures.inHours(1)))
-        runBlocking { container.taskRepository.insertTask(task) }
+        drive { container.taskRepository.insertTask(task) }
 
         listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIMEZONE_CHANGED).forEach { action ->
             wipeAlarms()
             app.sendBroadcast(Intent(action).setClass(app, AlarmReceiver::class.java))
-            assertTrue("$action re-arms the task", awaitTrue { task.id.hashCode() in app.armedReminderIds() })
-            assertTrue(awaitTrue { isMidnightRefreshArmed() })
+            idle()
+            assertTrue("$action re-arms the task", task.id.hashCode() in app.armedReminderIds())
+            idle()
+            assertTrue(isMidnightRefreshArmed())
         }
 
         wipeAlarms()
         app.sendBroadcast(Intent("some.other.ACTION").setClass(app, AlarmReceiver::class.java))
-        io.github.benji377.timety.testutil.settle(500)
+        idle()
         assertTrue(app.allAlarms().isEmpty())
     }
 
@@ -201,10 +205,11 @@ class ResyncAllTest {
 
         app.sendBroadcast(Intent(MidnightWidgetRefresh.ACTION).setClass(app, AlarmReceiver::class.java))
 
-        assertTrue(awaitTrue { isMidnightRefreshArmed() })
+        idle()
+        assertTrue(isMidnightRefreshArmed())
         val alarm = app.allAlarms().single()
         val trigger = java.time.Instant.ofEpochMilli(alarm.triggerAtMs).atZone(java.time.ZoneId.systemDefault())
-        assertEquals(java.time.LocalDate.now().plusDays(1), trigger.toLocalDate())
+        assertEquals(LocalDate.now(clock).plusDays(1), trigger.toLocalDate())
         assertEquals(LocalTime.of(0, 0, 30), trigger.toLocalTime())
     }
 

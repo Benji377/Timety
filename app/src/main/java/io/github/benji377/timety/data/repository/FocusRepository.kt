@@ -5,53 +5,54 @@ import io.github.benji377.timety.data.model.focus.DistractionEntity
 import io.github.benji377.timety.data.model.focus.FocusModeEntity
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.focus.SessionPhaseEntity
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /** Repository for focus modes, sessions, phases, tags, and distractions, wrapping [FocusDao] with IO dispatching. */
 class FocusRepository(
-    private val focusDao: FocusDao
+    private val focusDao: FocusDao,
+    private val io: CoroutineDispatcher,
 ) {
     val allModes: Flow<List<FocusModeEntity>> = focusDao.getAllModes()
     val allSessions: Flow<List<FocusSessionEntity>> = focusDao.getAllSessions()
     val allDistractions: Flow<List<DistractionEntity>> = focusDao.getAllDistractions()
 
     suspend fun insertModeWithPhases(mode: FocusModeEntity, phases: List<SessionPhaseEntity>) =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             focusDao.insertMode(mode)
             focusDao.deletePhasesForMode(mode.id)
             focusDao.insertPhases(phases)
         }
 
-    suspend fun deleteMode(mode: FocusModeEntity) = withContext(Dispatchers.IO) {
+    suspend fun deleteMode(mode: FocusModeEntity) = withContext(io) {
         focusDao.deleteMode(mode)
     }
 
-    suspend fun modeHasSessions(modeId: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun modeHasSessions(modeId: String): Boolean = withContext(io) {
         focusDao.countSessionsForMode(modeId) > 0
     }
 
     fun getPhasesForMode(modeId: String): Flow<List<SessionPhaseEntity>> =
         focusDao.getPhasesForMode(modeId)
 
-    suspend fun insertSession(session: FocusSessionEntity) = withContext(Dispatchers.IO) {
+    suspend fun insertSession(session: FocusSessionEntity) = withContext(io) {
         focusDao.insertSession(session)
     }
 
-    suspend fun updateSession(session: FocusSessionEntity) = withContext(Dispatchers.IO) {
+    suspend fun updateSession(session: FocusSessionEntity) = withContext(io) {
         focusDao.updateSession(session)
     }
 
-    suspend fun deleteSession(session: FocusSessionEntity) = withContext(Dispatchers.IO) {
+    suspend fun deleteSession(session: FocusSessionEntity) = withContext(io) {
         focusDao.deleteSession(session)
     }
 
-    suspend fun insertDistraction(distraction: DistractionEntity) = withContext(Dispatchers.IO) {
+    suspend fun insertDistraction(distraction: DistractionEntity) = withContext(io) {
         focusDao.insertDistraction(distraction)
     }
 
-    suspend fun clearAll() = withContext(Dispatchers.IO) {
+    suspend fun clearAll() = withContext(io) {
         focusDao.clearAllSessions()
         focusDao.clearAllModes()
     }

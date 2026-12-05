@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.focus.FocusTargetType
 import io.github.benji377.timety.data.model.focus.displayName
@@ -73,7 +75,6 @@ import io.github.benji377.timety.util.stats.FocusHistorySummary
 import io.github.benji377.timety.util.tag.TagFilter
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private enum class HistorySheet {
@@ -151,6 +152,7 @@ fun FocusHistoryScreen(
     var editingSession by remember { mutableStateOf<FocusSessionEntity?>(null) }
 
     val zone = remember { ZoneId.systemDefault() }
+    val default = LocalContext.current.appContainer.dispatchers.default
     val today by rememberToday()
     val usedTags = remember(sessions, sessionTags) {
         TagFilter.usedTags(sessions.map { it.id }, sessionTags)
@@ -169,7 +171,7 @@ fun FocusHistoryScreen(
         initialValue = null,
         sessions, filter, sort, sessionTags, modeNames,
     ) {
-        value = withContext(Dispatchers.Default) {
+        value = withContext(default) {
             val matching = FocusHistoryQuery.filter(sessions, filter, sessionTags, zone) { session ->
                 val tags = sessionTags[session.id].orEmpty()
                 listOfNotNull(

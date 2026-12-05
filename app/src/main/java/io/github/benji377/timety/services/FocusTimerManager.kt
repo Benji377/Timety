@@ -1,10 +1,8 @@
 package io.github.benji377.timety.services
 
-import io.github.benji377.timety.services.FocusTimerManager.startTimer
-import io.github.benji377.timety.services.FocusTimerManager.stopEvent
-import io.github.benji377.timety.services.FocusTimerManager.timerState
+import io.github.benji377.timety.di.AppDispatchers
+import io.github.benji377.timety.util.datetime.DeviceClock
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -17,10 +15,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Snapshot of the focus timer's current state, exposed to the UI via [FocusTimerManager.timerState]. */
+/** Snapshot of the focus timer's current state, exposed to the UI via [FocusTimer.timerState]. */
 data class TimerState(
     val isRunning: Boolean = false,
     val isPaused: Boolean = false,
@@ -55,12 +54,12 @@ data class TimerState(
 data class TimerFlags(val isRunning: Boolean = false, val isPaused: Boolean = false)
 
 /**
- * Owns the focus/stopwatch timer state machine. Ticks once per second while running and exposes
- * its state as a [StateFlow] consumed by [FocusTimerService] and the UI.
+ * Owns the focus/stopwatch timer state machine. Ticks once per second on [scope] while running,
+ * reading the time from [clock], and exposes its state as a [StateFlow] consumed by
+ * [FocusTimerService] and the UI. The app has one, [FocusTimerManager]; tests build their own on
+ * virtual time.
  */
-object FocusTimerManager {
-    private const val CHIME_GRACE_MS = 15_000L
-
+open class FocusTimer(private val clock: Clock, private val scope: CoroutineScope) {
     private val _timerState = MutableStateFlow(TimerState())
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
 
@@ -71,11 +70,7 @@ object FocusTimerManager {
      */
     val timerFlags: StateFlow<TimerFlags> = _timerState
         .map { TimerFlags(it.isRunning, it.isPaused) }
-        .stateIn(
-            CoroutineScope(Dispatchers.Default + SupervisorJob()),
-            SharingStarted.Eagerly,
-            TimerFlags()
-        )
+        .stateIn(scope, SharingStarted.Eagerly, TimerFlags())
 
     val phaseCompleteEvent =
         kotlinx.coroutines.flow.MutableSharedFlow<Pair<Boolean, Int>>(extraBufferCapacity = 1)
@@ -96,7 +91,6 @@ object FocusTimerManager {
     val stopEvent = kotlinx.coroutines.flow.MutableSharedFlow<StopInfo>(extraBufferCapacity = 1)
 
     private var job: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     private var phaseBaseTime: Instant? = null
     private var currentPhaseTotalSeconds: Int = 0
@@ -161,7 +155,7 @@ object FocusTimerManager {
         // Must be read before the state update below clears the paused flag, otherwise the
         // resume branch is unreachable and the countdown silently swallows the pause duration.
         val resuming = _timerState.value.isPaused
-        if (!_timerState.value.isSessionActive) sessionStartedAt = Instant.now()
+        if (!_timerState.value.isSessionActive) sessionStartedAt = clock.instant()
         lastActiveAt = null
 
         _timerState.update {
@@ -173,12 +167,12 @@ object FocusTimerManager {
         }
 
         if (phaseBaseTime == null) {
-            phaseBaseTime = Instant.now()
+            phaseBaseTime = clock.instant()
             currentPhaseTotalSeconds = _timerState.value.totalPhaseSeconds
         } else if (resuming) {
             // Bank the pre-pause elapsed time and re-anchor, so the paused wall time is excluded.
             accumulatedElapsed = _timerState.value.elapsedSeconds
-            phaseBaseTime = Instant.now()
+            phaseBaseTime = clock.instant()
         }
 
         job?.cancel()
@@ -193,7 +187,7 @@ object FocusTimerManager {
     /** Pauses ticking, preserving the elapsed time so [startTimer] can resume from it. */
     fun pauseTimer() {
         job?.cancel()
-        if (_timerState.value.isRunning) lastActiveAt = Instant.now()
+        if (_timerState.value.isRunning) lastActiveAt = clock.instant()
         _timerState.update { it.copy(isRunning = false, isPaused = true) }
     }
 
@@ -203,7 +197,7 @@ object FocusTimerManager {
         val state = _timerState.value
         val wasActive = state.isSessionActive
         val startedAt = sessionStartedAt
-        val endedAt = if (state.isRunning) Instant.now() else lastActiveAt ?: Instant.now()
+        val endedAt = if (state.isRunning) clock.instant() else lastActiveAt ?: clock.instant()
         sessionStartedAt = null
         lastActiveAt = null
         val elapsed = when {
@@ -223,14 +217,14 @@ object FocusTimerManager {
             )
         }
         if (wasActive) {
-            lastSessionStoppedAtMs = System.currentTimeMillis()
+            lastSessionStoppedAtMs = clock.millis()
             stopEvent.tryEmit(StopInfo(elapsed, state.isRestPhase, discard, startedAt, endedAt))
         }
     }
 
     private fun tick() {
         val baseTime = phaseBaseTime ?: return
-        val now = Instant.now()
+        val now = clock.instant()
         val currentChunkElapsed = (now.epochSecond - baseTime.epochSecond).toInt()
         val totalElapsed = accumulatedElapsed + currentChunkElapsed
 
@@ -269,4 +263,11 @@ object FocusTimerManager {
             }
         }
     }
+
+    private companion object {
+        const val CHIME_GRACE_MS = 15_000L
+    }
 }
+
+/** The app's focus timer, on the phone's clock. */
+object FocusTimerManager : FocusTimer(DeviceClock, CoroutineScope(AppDispatchers().default + SupervisorJob()))

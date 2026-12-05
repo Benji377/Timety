@@ -101,9 +101,9 @@ import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.ReminderPreset
 import io.github.benji377.timety.util.task.ReminderUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -130,6 +130,7 @@ fun RecurringTaskDetailScreen(
     tagViewModel: TagViewModel = activityScopedViewModel(),
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val existingState = remember(recurringTaskId) {
         recurringTaskId?.let { viewModel.observeTask(it) } ?: flowOf(null)
     }.collectAsState(initial = null)
@@ -315,7 +316,7 @@ fun RecurringTaskDetailScreen(
             reminderOffsetsMinutes = reminderOffsets,
             windowAmount = windowAmount,
             windowUnit = windowUnit,
-            createdAt = existingTask?.createdAt ?: Instant.now(),
+            createdAt = existingTask?.createdAt ?: clock.instant(),
             pinnedAt = existingTask?.pinnedAt,
         )
         if (isNew) {
@@ -771,7 +772,7 @@ fun RecurringTaskDetailScreen(
     pickerTarget?.let { target ->
         // Due dates can't be in the past; backfilled occurrences can't be in the future.
         val todayUtcMillis =
-            LocalDate.now(zone).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            LocalDate.now(clock.withZone(zone)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val selectableDates = remember(target, todayUtcMillis) {
             object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean =
@@ -785,7 +786,7 @@ fun RecurringTaskDetailScreen(
         when (target) {
             RecurringPickerTarget.DUE_DATE -> NeoDatePickerDialog(
                 // A new weekly task starts on its first picked day rather than today.
-                initialDate = dueDate ?: firstPickedDay(selectedWeekdays.takeIf { unit == RecurrenceUnit.WEEK })
+                initialDate = dueDate ?: firstPickedDay(LocalDate.now(clock), selectedWeekdays.takeIf { unit == RecurrenceUnit.WEEK })
                     .atStartOfDay(zone).toInstant(),
                 selectableDates = selectableDates,
                 onConfirm = { date ->
@@ -808,14 +809,14 @@ fun RecurringTaskDetailScreen(
 
             // The date picker allows today, so a later time today is clamped to now.
             RecurringPickerTarget.PAST_OCCURRENCE -> NeoDateTimePickerDialog(
-                initialDate = Instant.now(),
+                initialDate = clock.instant(),
                 initialHour = DEFAULT_PICKER_HOUR,
                 initialMinute = 0,
                 timeTitle = stringResource(R.string.recurringTaskHistoryAddPast),
                 selectableDates = selectableDates,
                 onConfirm = { date, hour, minute ->
                     val instant = date.atTime(hour, minute).atZone(zone).toInstant()
-                    recurringTaskId?.let { viewModel.addPastOccurrence(it, minOf(instant, Instant.now())) }
+                    recurringTaskId?.let { viewModel.addPastOccurrence(it, minOf(instant, clock.instant())) }
                     pickerTarget = null
                 },
                 onDismiss = { pickerTarget = null },
@@ -977,9 +978,8 @@ private fun OccurrenceRow(
     }
 }
 
-/** Today, or the first of [weekdays] (ISO numbers) from today on when any are given. */
-private fun firstPickedDay(weekdays: Set<Int>?): LocalDate {
-    val today = LocalDate.now()
+/** [today], or the first of [weekdays] (ISO numbers) from today on when any are given. */
+private fun firstPickedDay(today: LocalDate, weekdays: Set<Int>?): LocalDate {
     if (weekdays.isNullOrEmpty()) return today
     return generateSequence(today) { it.plusDays(1) }.first { it.dayOfWeek.value in weekdays }
 }

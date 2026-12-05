@@ -21,6 +21,8 @@ import java.time.Instant
 // org.json is an Android class, so these run under Robolectric.
 @RunWith(AndroidJUnit4::class)
 class RecurringTaskBackupTest {
+    private val restoredAt = Instant.parse("2026-10-20T09:00:00Z")
+
     private val task = RecurringTaskEntity(
         id = "r1",
         title = "Water the plants",
@@ -35,7 +37,7 @@ class RecurringTaskBackupTest {
 
     @Test
     fun priorityEffortAndLocation_surviveARoundTrip() {
-        val restored = recurringTaskFromBackup(RecurringTaskWithOccurrences(task, emptyList()).toBackupJson()).task
+        val restored = recurringTaskFromBackup(RecurringTaskWithOccurrences(task, emptyList()).toBackupJson(), restoredAt).task
 
         assertEquals(Priority.HIGH, restored.priority)
         assertEquals(TaskSize.SMALL, restored.size)
@@ -65,7 +67,7 @@ class RecurringTaskBackupTest {
             RecurringSubtaskEntity(id = "b", recurringTaskId = "r1", title = "Floors", sortOrder = 0),
         )
 
-        val restored = recurringTaskFromBackup(RecurringTaskWithOccurrences(task, occurrences, subtasks).toBackupJson())
+        val restored = recurringTaskFromBackup(RecurringTaskWithOccurrences(task, occurrences, subtasks).toBackupJson(), restoredAt)
 
         assertEquals(listOf("Floors", "Kitchen"), restored.subtasks.map { it.title })
         assertEquals(listOf(false, true), restored.subtasks.map { it.isCompleted })
@@ -86,7 +88,7 @@ class RecurringTaskBackupTest {
                "occurrences": ["2026-11-14T10:00:00Z", "not a date"]}"""
         )
 
-        val restored = recurringTaskFromBackup(json)
+        val restored = recurringTaskFromBackup(json, restoredAt)
 
         assertEquals(Instant.parse("2026-11-14T10:00:00Z"), restored.log.single().completedAt)
         assertNull(restored.log.single().subtasksTotal)
@@ -101,7 +103,7 @@ class RecurringTaskBackupTest {
                "occurrences": [{"completedAt": "2026-11-14T10:00:00Z", "subtasksDone": 5, "subtasksTotal": 3}]}"""
         )
 
-        val occurrence = recurringTaskFromBackup(json).log.single()
+        val occurrence = recurringTaskFromBackup(json, restoredAt).log.single()
 
         assertNull(occurrence.subtasksDone)
         assertNull(occurrence.subtasksTotal)
@@ -113,7 +115,7 @@ class RecurringTaskBackupTest {
             """{"id": "r1", "title": "Bins", "dueDate": "2026-11-21T09:00:00Z", "unit": "WEEK"}"""
         )
 
-        val restored = recurringTaskFromBackup(json).task
+        val restored = recurringTaskFromBackup(json, restoredAt).task
 
         assertEquals(Priority.MEDIUM, restored.priority)
         assertEquals(TaskSize.MEDIUM, restored.size)

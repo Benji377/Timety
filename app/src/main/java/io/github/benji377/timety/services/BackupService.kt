@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
-import androidx.glance.appwidget.updateAll
 import androidx.room.withTransaction
 import io.github.benji377.timety.data.local.TimetyDatabase
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
@@ -27,16 +26,16 @@ import io.github.benji377.timety.services.backup.sessionToBackupJson
 import io.github.benji377.timety.services.backup.tagsFromBackup
 import io.github.benji377.timety.services.backup.taskFromBackup
 import io.github.benji377.timety.services.backup.toBackupJson
-import io.github.benji377.timety.widget.HabitWidget
-import io.github.benji377.timety.widget.TaskWidget
+import io.github.benji377.timety.widget.WidgetRefresher
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Clock
 import java.time.Instant
 
 /** The items whose reminders were scheduled before a restore replaced them. */
@@ -49,14 +48,17 @@ data class ReplacedReminders(
 
 /**
  * Exports the app database and preferences to a portable JSON payload and restores them back,
- * including payloads produced by legacy backups. [afterRestore] runs once a restore has fully
- * succeeded, to replace the old data's alarms, notifications and widgets.
+ * including payloads produced by legacy backups. Once a restore has fully succeeded, the old
+ * data's alarms, notifications and widgets are replaced through [reminders] and [widgets].
  */
 class BackupService(
     private val context: Context,
     private val database: TimetyDatabase,
     private val settingsRepository: SettingsRepository,
-    private val afterRestore: suspend (ReplacedReminders) -> Unit = { refreshAfterRestore(context, it) },
+    private val reminders: Reminders,
+    private val widgets: WidgetRefresher,
+    private val io: CoroutineDispatcher,
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) {
     private val taskDao get() = database.taskDao()
     private val recurringTaskDao get() = database.recurringTaskDao()
@@ -68,9 +70,9 @@ class BackupService(
     private val moodCheckInDao get() = database.moodCheckInDao()
     private val tagDao get() = database.tagDao()
 
-    fun suggestedFileName(): String = "Timety_Export_${System.currentTimeMillis()}.json"
+    fun suggestedFileName(): String = "Timety_Export_${clock.millis()}.json"
 
-    suspend fun exportToUri(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun exportToUri(uri: Uri): Result<Unit> = withContext(io) {
         runCatching {
             val json = buildPayload().toString(2)
             // "wt" truncates: plain "w" can leave an old, longer file's tail behind the new JSON.
@@ -80,7 +82,7 @@ class BackupService(
         }
     }
 
-    suspend fun exportToShareUri(): Result<Uri> = withContext(Dispatchers.IO) {
+    suspend fun exportToShareUri(): Result<Uri> = withContext(io) {
         runCatching {
             val json = buildPayload().toString(2)
             val dir = File(context.cacheDir, "shared").apply { mkdirs() }
@@ -94,7 +96,7 @@ class BackupService(
         }
     }
 
-    suspend fun importFromUri(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun importFromUri(uri: Uri): Result<Unit> = withContext(io) {
         runCatching {
             val text = context.contentResolver.openInputStream(uri)?.use { input ->
                 input.bufferedReader(Charsets.UTF_8).readText()
@@ -110,7 +112,7 @@ class BackupService(
     }
 
     /** Restores an already-parsed backup payload; also used when importing legacy backups. */
-    suspend fun importFromJson(json: JSONObject): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun importFromJson(json: JSONObject): Result<Unit> = withContext(io) {
         runCatching<Unit> {
             // Restoring clears every table before inserting, so an arbitrary JSON file that
             // merely parses must be rejected up front or it would wipe all data and "succeed".
@@ -142,13 +144,25 @@ class BackupService(
             // settings step leaves the old settings, and the next app start re-arms every alarm.
             try {
                 settingsRepository.restoreAll(preferences.orEmpty())
-                afterRestore(replaced)
+                refreshAfterRestore(replaced)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Backup data restored, but settings or reminders were not refreshed", e)
             }
         }
+    }
+
+    /** Swaps the old data's reminders, notifications and widgets for the restored data's. */
+    private suspend fun refreshAfterRestore(replaced: ReplacedReminders) {
+        replaced.taskIds.forEach { reminders.cancelTask(it) }
+        replaced.recurringTaskIds.forEach { reminders.cancelRecurring(it) }
+        replaced.habitIds.forEach { reminders.cancelHabit(it) }
+        replaced.quickHabitIds.forEach { reminders.cancelQuickHabit(it) }
+        // Foreground-service notifications (a running focus session) survive cancelAll.
+        NotificationManagerCompat.from(context).cancelAll()
+        reminders.resyncAll()
+        widgets.refreshAll()
     }
 
     private suspend fun scheduledReminders() = ReplacedReminders(
@@ -168,7 +182,7 @@ class BackupService(
             put("schemaVersion", SCHEMA_VERSION)
             put("appVersion", packageInfo.versionName ?: "")
             put("buildNumber", PackageInfoCompat.getLongVersionCode(packageInfo).toString())
-            put("exportedAt", Instant.now().toString())
+            put("exportedAt", clock.instant().toString())
             put("preferences", JSONObject().apply {
                 settingsRepository.exportAll().forEach { (key, value) -> put(key, value) }
             })
@@ -225,12 +239,14 @@ class BackupService(
     // features added later) restore as empty.
 
     private fun restorePayload(json: JSONObject) {
+        // Stands in for the dates an older backup doesn't have.
+        val now = clock.instant()
         userDao.insertUserProfile(profileFromBackup(json.optJSONObject("userProfile")))
 
         taskDao.clearAll()
         val taskJson = LinkedHashMap<String, JSONObject>()
         json.objects("tasks").forEach { item ->
-            val (task, subtasks) = taskFromBackup(item)
+            val (task, subtasks) = taskFromBackup(item, now)
             taskJson[task.id] = item
             taskDao.insertTask(task)
             subtasks.forEach(taskDao::insertSubtask)
@@ -239,31 +255,31 @@ class BackupService(
         recurringTaskDao.clearAll()
         val recurringJson = LinkedHashMap<String, JSONObject>()
         json.objects("recurringTasks").forEach { item ->
-            val (task, occurrences, subtasks) = recurringTaskFromBackup(item)
+            val (task, occurrences, subtasks) = recurringTaskFromBackup(item, now)
             recurringJson[task.id] = item
             recurringTaskDao.insert(task)
             occurrences.forEach(recurringTaskDao::insertOccurrence)
             subtasks.forEach(recurringTaskDao::insertSubtask)
         }
 
-        val habitJson = restoreHabits(json)
+        val habitJson = restoreHabits(json, now)
 
         quickHabitDao.clearAll()
-        json.objects("quickHabits").map(::quickHabitFromBackup).forEach(quickHabitDao::insert)
+        json.objects("quickHabits").map { quickHabitFromBackup(it, now) }.forEach(quickHabitDao::insert)
 
         goalDao.clearAll()
         val goalJson = LinkedHashMap<String, JSONObject>()
         json.objects("goals").forEach { item ->
-            val (goal, entries) = goalFromBackup(item)
+            val (goal, entries) = goalFromBackup(item, now)
             goalJson[goal.id] = item
             goalDao.insertGoal(goal)
             entries.forEach(goalDao::insertEntry)
         }
 
         moodCheckInDao.clearAll()
-        moodCheckInsFromBackup(json).forEach(moodCheckInDao::insert)
+        moodCheckInsFromBackup(json, now).forEach(moodCheckInDao::insert)
 
-        val sessionJson = restoreFocus(json.optJSONObject("focus") ?: JSONObject())
+        val sessionJson = restoreFocus(json.optJSONObject("focus") ?: JSONObject(), now)
 
         restoreTags(
             json,
@@ -288,7 +304,7 @@ class BackupService(
     }
 
     /** Returns each restored session's JSON by its id. */
-    private fun restoreFocus(focusJson: JSONObject): Map<String, JSONObject> {
+    private fun restoreFocus(focusJson: JSONObject, now: Instant): Map<String, JSONObject> {
         focusDao.clearAllSessions()
         focusDao.clearAllModes()
         focusJson.objects("modes").map(::modeFromBackup).forEach { (mode, phases) ->
@@ -297,7 +313,7 @@ class BackupService(
         }
         val sessionJson = LinkedHashMap<String, JSONObject>()
         focusJson.objects("sessions").forEach { item ->
-            val (session, distractions) = sessionFromBackup(item)
+            val (session, distractions) = sessionFromBackup(item, now)
             sessionJson[session.id] = item
             focusDao.insertSession(session)
             distractions.forEach(focusDao::insertDistraction)
@@ -306,12 +322,12 @@ class BackupService(
     }
 
     /** Replaces the habits, their check-ins and stack settings; returns each habit's JSON by id. */
-    private fun restoreHabits(json: JSONObject): Map<String, JSONObject> {
+    private fun restoreHabits(json: JSONObject, now: Instant): Map<String, JSONObject> {
         habitDao.clearAll()
         habitDao.syncStacks() // drops the old stack rows along with their habits
         val habitJson = LinkedHashMap<String, JSONObject>()
         json.objects("habits").forEach { item ->
-            val (habit, completions) = habitFromBackup(item)
+            val (habit, completions) = habitFromBackup(item, now)
             habitJson[habit.id] = item
             habitDao.insertHabit(habit)
             completions.forEach(habitDao::insertCompletion)
@@ -333,18 +349,4 @@ class BackupService(
             "goals", "moodCheckIns", "dayRatings", "focus", "userProfile", "preferences",
         )
     }
-}
-
-/** Swaps the old data's reminders, notifications and widgets for the restored data's. */
-private suspend fun refreshAfterRestore(context: Context, replaced: ReplacedReminders) {
-    val scheduler = ReminderScheduler.create(context)
-    replaced.taskIds.forEach { scheduler.cancelTaskReminders(it) }
-    replaced.recurringTaskIds.forEach { scheduler.cancelRecurringTaskReminders(it) }
-    replaced.habitIds.forEach { scheduler.cancelHabitReminder(it) }
-    replaced.quickHabitIds.forEach { scheduler.cancelQuickHabit(it) }
-    // Foreground-service notifications (a running focus session) survive cancelAll.
-    NotificationManagerCompat.from(context).cancelAll()
-    ReminderScheduler.resyncAll(context)
-    TaskWidget().updateAll(context)
-    HabitWidget().updateAll(context)
 }

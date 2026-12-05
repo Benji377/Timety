@@ -6,11 +6,9 @@ import androidx.core.net.toUri
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.updateAll
 import io.github.benji377.timety.MainActivity
-import io.github.benji377.timety.TimetyApplication
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.services.CompletionActions
-import io.github.benji377.timety.services.ReminderScheduler
 
 /**
  * Tap intent for a widget element: opens [MainActivity] and navigates to [route] (an AppRoute or
@@ -38,10 +36,8 @@ class CompleteTaskAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val taskId = parameters[TaskIdKey] ?: return
-        val container = (context.applicationContext as TimetyApplication).container
-        CompletionActions.completeTask(
-            context, container.taskRepository, taskId
-        )
+        val container = context.appContainer
+        CompletionActions(container.reminders, container.widgets, container.clock).completeTask(container.taskRepository, taskId)
     }
 }
 
@@ -56,10 +52,9 @@ class CompleteRecurringTaskAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val taskId = parameters[RecurringTaskIdKey] ?: return
-        val container = (context.applicationContext as TimetyApplication).container
+        val container = context.appContainer
         val task = container.recurringTaskRepository.getTaskById(taskId) ?: return
-        CompletionActions.completeRecurringOccurrence(
-            context,
+        CompletionActions(container.reminders, container.widgets, container.clock).completeRecurringOccurrence(
             container.recurringTaskRepository,
             task,
             autoSkip = container.settingsRepository.recurringAutoSkipWindow(),
@@ -78,10 +73,10 @@ class ToggleHabitCompletionAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val habitId = parameters[HabitIdKey] ?: return
-        val container = (context.applicationContext as TimetyApplication).container
-        container.habitRepository.tapCheckIn(habitId) ?: return
+        val container = context.appContainer
+        container.habitRepository.tapCheckIn(habitId, container.clock.instant()) ?: return
         // Done drops today's remaining reminders; undone brings them back.
-        ReminderScheduler.refreshHabitReminder(context, habitId)
-        HabitWidget().updateAll(context)
+        container.reminders.refreshHabit(habitId)
+        container.widgets.refreshHabits()
     }
 }

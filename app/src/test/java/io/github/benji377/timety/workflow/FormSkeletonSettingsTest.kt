@@ -1,6 +1,7 @@
 package io.github.benji377.timety.workflow
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -8,31 +9,36 @@ import io.github.benji377.timety.data.local.TimetyDatabase
 import io.github.benji377.timety.data.model.form.FormSkeleton
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.form.TaskInput
+import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.di.NewInstallCallback
-import io.github.benji377.timety.testutil.TestAppContainer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
-/** Settings > Forms: switches persist, travel with backups, and only new installs start short. */
+/**
+ * Settings > Forms: switches persist, travel with backups, and only new installs start short.
+ * The store runs on real threads: Room calls [NewInstallCallback] synchronously, and it blocks
+ * until the preset is written.
+ */
 @RunWith(AndroidJUnit4::class)
 class FormSkeletonSettingsTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
-    private val settings get() = container.settingsRepository
-
-    @Before
-    fun setUp() {
-        container = TestAppContainer(context)
-    }
+    private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val storeFile = File(context.cacheDir, "form_skeleton_test.preferences_pb")
+    private val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = storeScope) { storeFile })
 
     @After
     fun tearDown() {
-        container.close()
+        storeScope.cancel()
+        storeFile.delete()
         context.deleteDatabase(FILE_DB)
     }
 

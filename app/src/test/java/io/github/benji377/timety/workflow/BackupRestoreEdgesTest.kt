@@ -8,15 +8,15 @@ import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.services.BackupService
-import io.github.benji377.timety.testutil.TestAppContainer
+import io.github.benji377.timety.testutil.RecordingReminders
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -25,15 +25,12 @@ import java.time.Instant
 @RunWith(AndroidJUnit4::class)
 class BackupRestoreEdgesTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
 
-    @Before
-    fun setUp() {
-        container = TestAppContainer(context)
-    }
+    private val container get() = appRule.container
 
-    @After
-    fun tearDown() = container.close()
+
 
     private fun backup(profileImagePath: String?) = JSONObject().apply {
         put("payloadType", "user_data")
@@ -51,23 +48,26 @@ class BackupRestoreEdgesTest {
     }
 
     @Test
-    fun aFailureAfterTheDataCommitted_stillReportsSuccess() = runBlocking {
-        val service = BackupService(context, container.database, container.settingsRepository) {
-            error("alarm refresh failed")
+    fun aFailureAfterTheDataCommitted_stillReportsSuccess() = drive {
+        val failingReminders = object : RecordingReminders() {
+            override suspend fun resyncAll() = error("alarm refresh failed")
         }
+        val service = BackupService(
+            context, container.database, container.settingsRepository, failingReminders, container.widgets, container.dispatchers.io, container.clock,
+        )
         val result = service.importFromJson(backup(profileImagePath = null))
         assertTrue("the data is in, so the import succeeded: $result", result.isSuccess)
         assertEquals("From the backup", container.taskRepository.getTaskById("t1")?.title)
     }
 
     @Test
-    fun anOldBackup_restoresTheNameAndIgnoresTheAvatar() = runBlocking {
+    fun anOldBackup_restoresTheNameAndIgnoresTheAvatar() = drive {
         container.backupService.importFromJson(backup("/data/gone/avatar_old.img")).getOrThrow()
         assertEquals(UserProfileEntity(name = "Restored"), container.userRepository.userProfile.first())
     }
 
     @Test
-    fun oldDayRatings_becomeOneCheckInPerDay_andReplaceWhatWasThere() = runBlocking {
+    fun oldDayRatings_becomeOneCheckInPerDay_andReplaceWhatWasThere() = drive {
         container.moodCheckInRepository.log(
             MoodCheckInEntity(dayKey = "2026-09-09", rating = DayRating.OK.value, createdAt = Instant.EPOCH),
             MoodFrequency.END_OF_DAY,

@@ -9,14 +9,13 @@ import io.github.benji377.timety.data.model.habit.HabitStackEntity
 import io.github.benji377.timety.data.repository.StackRenameResult
 import io.github.benji377.timety.services.backup.habitStackFromBackup
 import io.github.benji377.timety.services.backup.toBackupJson
-import io.github.benji377.timety.testutil.TestAppContainer
-import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -25,18 +24,13 @@ import java.time.Instant
 @RunWith(AndroidJUnit4::class)
 class HabitStackSettingsTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+
+    private val container get() = appRule.container
     private val repository get() = container.habitRepository
 
-    @Before
-    fun setUp() {
-        container = TestAppContainer(context)
-    }
 
-    @After
-    fun tearDown() {
-        container.close()
-    }
 
     private fun habit(id: String, stack: String?) = HabitEntity(
         id = id,
@@ -48,10 +42,10 @@ class HabitStackSettingsTest {
         stackOrder = stack?.let { 0 },
     )
 
-    private fun stacks() = runBlocking { repository.getStacks() }.sortedBy { it.name }
+    private fun stacks() = drive { repository.getStacks() }.sortedBy { it.name }
 
     @Test
-    fun aNewStack_isInOrder_andGoesAwayWithItsLastHabit() = runBlocking {
+    fun aNewStack_isInOrder_andGoesAwayWithItsLastHabit() = drive {
         repository.insertHabit(habit("a", "Morning"))
         repository.insertHabit(habit("b", "Morning"))
         assertEquals(listOf(HabitStackEntity("Morning", inOrder = true)), stacks())
@@ -64,7 +58,7 @@ class HabitStackSettingsTest {
     }
 
     @Test
-    fun renaming_movesEveryMember_andKeepsTheSetting() = runBlocking {
+    fun renaming_movesEveryMember_andKeepsTheSetting() = drive {
         repository.insertHabit(habit("a", "Morning"))
         repository.insertHabit(habit("b", "Morning"))
 
@@ -76,7 +70,7 @@ class HabitStackSettingsTest {
     }
 
     @Test
-    fun renamingToAnotherStacksName_orToNothing_isRefused() = runBlocking {
+    fun renamingToAnotherStacksName_orToNothing_isRefused() = drive {
         repository.insertHabit(habit("a", "Morning"))
         repository.insertHabit(habit("b", "Evening"))
 
@@ -88,7 +82,7 @@ class HabitStackSettingsTest {
     }
 
     @Test
-    fun keepingTheName_justChangesTheSetting() = runBlocking {
+    fun keepingTheName_justChangesTheSetting() = drive {
         repository.insertHabit(habit("a", "Morning"))
 
         assertEquals(StackRenameResult.SAVED, repository.saveStack("Morning", "Morning", inOrder = false))

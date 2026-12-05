@@ -12,13 +12,13 @@ import java.time.Instant
 
 class EstimationCalibratorTest {
     private fun task(id: String, size: TaskSize): TaskEntity =
-        TaskEntity(id = id, title = id, size = size, isCompleted = true, createdAt = Instant.now())
+        TaskEntity(id = id, title = id, size = size, isCompleted = true, createdAt = CREATED)
 
     private fun session(taskId: String, minutes: Int): FocusSessionEntity =
         FocusSessionEntity(
             id = "session-$taskId-${minutes}m-${System.nanoTime()}",
             modeId = "mode",
-            startTime = Instant.now(),
+            startTime = CREATED,
             totalSecondsFocused = minutes * 60,
             targetType = FocusTargetType.TASK,
             targetId = taskId,
@@ -172,5 +172,9 @@ class EstimationCalibratorTest {
             CalibrationBucket(TaskSize.LARGE, avgMinutes = 25, sampleCount = 5, stdDevMinutes = 22),
         )
         assertTrue(EstimationCalibrator.insight(buckets) is CalibrationInsight.OrderingViolation)
+    }
+
+    private companion object {
+        val CREATED: Instant = Instant.parse("2026-06-10T08:00:00Z")
     }
 }

@@ -1,7 +1,5 @@
 package io.github.benji377.timety.services
 
-import android.content.Context
-import androidx.glance.appwidget.updateAll
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
@@ -9,8 +7,9 @@ import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.repository.RecurringTaskRepository
 import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.util.task.RecurrenceUtils
-import io.github.benji377.timety.widget.TaskWidget
+import io.github.benji377.timety.widget.WidgetRefresher
 import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
@@ -29,23 +28,26 @@ data class RecurringCompletionUndo(
  * task: the view models, the home-screen widget, and the focus auto-complete. Keeping one copy
  * means reminders and the task widget can't drift apart between them.
  */
-object CompletionActions {
+class CompletionActions(
+    private val reminders: Reminders,
+    private val widgets: WidgetRefresher,
+    private val clock: Clock,
+) {
     /**
      * Marks the task complete and unpins it, re-syncs its reminders and refreshes the task widget.
      * Reads the task from the DB rather than a UI snapshot, which may not have caught up yet.
      * Returns false, changing nothing, when the task is missing or already complete.
      */
     suspend fun completeTask(
-        context: Context,
         taskRepository: TaskRepository,
         taskId: String,
     ): Boolean {
         val task = taskRepository.getTaskById(taskId) ?: return false
         if (task.isCompleted) return false
-        val updated = task.copy(isCompleted = true, completedAt = Instant.now(), pinnedAt = null)
+        val updated = task.copy(isCompleted = true, completedAt = clock.instant(), pinnedAt = null)
         taskRepository.updateTask(updated)
-        ReminderScheduler.create(context).scheduleTaskReminders(updated)
-        TaskWidget().updateAll(context)
+        reminders.scheduleTask(updated)
+        widgets.refreshTasks()
         return true
     }
 
@@ -64,7 +66,6 @@ object CompletionActions {
      * plain next round, the checklist is left as it is and nothing is recorded about it.
      */
     suspend fun completeRecurringOccurrence(
-        context: Context,
         recurringTaskRepository: RecurringTaskRepository,
         task: RecurringTaskEntity,
         status: OccurrenceStatus = OccurrenceStatus.COMPLETED,
@@ -73,7 +74,7 @@ object CompletionActions {
         val undo = recurringTaskRepository.completionMutex.withLock {
             val stored = recurringTaskRepository.getTaskById(task.id) ?: return null
             if (stored.dueDate != task.dueDate) return null
-            val now = Instant.now()
+            val now = clock.instant()
             val subtasks = if (status == OccurrenceStatus.COMPLETED) {
                 recurringTaskRepository.getSubtasks(stored.id)
             } else {
@@ -97,7 +98,7 @@ object CompletionActions {
             recurringTaskRepository.updateTask(advanced)
             RecurringCompletionUndo(occurrenceId, stored.dueDate, advanced, subtasks)
         }
-        rescheduleRecurring(context, undo.advancedTask)
+        rescheduleRecurring(undo.advancedTask)
         return undo
     }
 
@@ -109,7 +110,6 @@ object CompletionActions {
      * includes a round passed over by auto-skip, whatever that setting is now.
      */
     suspend fun uncheckRecurringOccurrence(
-        context: Context,
         recurringTaskRepository: RecurringTaskRepository,
         occurrence: RecurringOccurrenceEntity,
     ) {
@@ -122,13 +122,12 @@ object CompletionActions {
             recurringTaskRepository.deleteOccurrenceById(occurrence.id)
             if (restorable) task.copy(dueDate = previous).also { recurringTaskRepository.updateTask(it) } else null
         }
-        if (restored != null) rescheduleRecurring(context, restored) else TaskWidget().updateAll(context)
+        if (restored != null) rescheduleRecurring(restored) else widgets.refreshTasks()
     }
 
-    private suspend fun rescheduleRecurring(context: Context, task: RecurringTaskEntity) {
-        val scheduler = ReminderScheduler.create(context)
-        scheduler.cancelRecurringTaskReminders(task.id)
-        scheduler.scheduleRecurringTaskReminders(task)
-        TaskWidget().updateAll(context)
+    private suspend fun rescheduleRecurring(task: RecurringTaskEntity) {
+        reminders.cancelRecurring(task.id)
+        reminders.scheduleRecurring(task)
+        widgets.refreshTasks()
     }
 }

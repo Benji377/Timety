@@ -36,7 +36,7 @@ internal fun HabitWithCompletions.toBackupJson(): JSONObject = JSONObject().appl
     })
 }
 
-internal fun habitFromBackup(json: JSONObject): HabitWithCompletions {
+internal fun habitFromBackup(json: JSONObject, now: Instant): HabitWithCompletions {
     val id = json.stringOrNull("id") ?: newId()
     val frequency = json.enumOr("frequency", HabitFrequency.DAILY)
     val habit = HabitEntity(
@@ -51,7 +51,7 @@ internal fun habitFromBackup(json: JSONObject): HabitWithCompletions {
         // Older backups carry a single `targetTimeMinutes` instead.
         reminderTimes = json.stringOrNull("reminderTimes")
             ?: json.intOrNull("targetTimeMinutes")?.let { HabitUtils.serializeReminderTimes(listOf(it)) },
-        createdAt = json.instantOrNull("createdAt") ?: Instant.now(),
+        createdAt = json.instantOrNull("createdAt") ?: now,
         colorValue = json.optInt("colorValue", 0),
         notes = json.stringOrNull("notes"),
         iconCodePoint = json.intOrNull("iconCodePoint"),
@@ -91,7 +91,7 @@ internal fun QuickHabitEntity.toBackupJson(): JSONObject = JSONObject().apply {
     put("createdAt", createdAt.toString())
 }
 
-internal fun quickHabitFromBackup(json: JSONObject) = QuickHabitEntity(
+internal fun quickHabitFromBackup(json: JSONObject, now: Instant) = QuickHabitEntity(
     id = json.stringOrNull("id") ?: newId(),
     name = json.stringOrNull("name") ?: "",
     intervalMinutes = json.optInt("intervalMinutes", 60).coerceAtLeast(1),
@@ -99,5 +99,5 @@ internal fun quickHabitFromBackup(json: JSONObject) = QuickHabitEntity(
     endMinuteOfDay = json.intOrNull("endMinuteOfDay"),
     targetWeekdays = json.stringOrNull("targetWeekdays"),
     isEnabled = json.optBoolean("isEnabled", true),
-    createdAt = json.instantOrNull("createdAt") ?: Instant.now(),
+    createdAt = json.instantOrNull("createdAt") ?: now,
 )

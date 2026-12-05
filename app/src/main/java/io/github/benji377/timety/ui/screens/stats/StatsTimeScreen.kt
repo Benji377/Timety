@@ -47,6 +47,7 @@ import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
 import io.github.benji377.timety.util.stats.TagStats
 import io.github.benji377.timety.util.tag.TagFilter
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -62,6 +63,7 @@ fun StatsTimeScreen(
     tagViewModel: TagViewModel = activityScopedViewModel(),
     settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val clock = LocalClock.current
     val sessions by focusViewModel.allSessions.collectAsState()
     val distractions by focusViewModel.allDistractions.collectAsState()
     val sessionTags by tagViewModel.sessionTags.collectAsState()
@@ -89,7 +91,7 @@ fun StatsTimeScreen(
     val total = bucketMinutes.sum()
 
     val previousMinutes = remember(filtered, state.period, state.start, today) {
-        PeriodSummary.comparison(state.period, state.start, ZonedDateTime.now(zone), sessions = filtered)
+        PeriodSummary.comparison(state.period, state.start, ZonedDateTime.now(clock.withZone(zone)), sessions = filtered)
             .focusMinutes
     }
     val change = FocusPeriodStats.percentChange(total, previousMinutes)

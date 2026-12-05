@@ -4,7 +4,12 @@ import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.Priority
+import io.github.benji377.timety.data.model.task.RecurrenceUnit
+import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
+import io.github.benji377.timety.data.model.task.RecurringTaskEntity
+import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import org.junit.Assert.assertEquals
@@ -32,11 +37,19 @@ class CalendarDayItemsTest {
         emptyList(),
     )
 
+    /** A weekly task next due on [due], with rounds logged on the given days. */
+    private fun recurring(id: String, due: LocalDate, vararg log: Pair<LocalDate, OccurrenceStatus>) =
+        RecurringTaskWithOccurrences(
+            RecurringTaskEntity(id = id, title = id, dueDate = noonOf(due), unit = RecurrenceUnit.WEEK, createdAt = Instant.EPOCH),
+            log.map { (day, status) -> RecurringOccurrenceEntity(recurringTaskId = id, completedAt = noonOf(day), status = status) },
+        )
+
     private fun itemsOn(
         day: LocalDate,
         tasks: List<TaskWithSubtasks> = emptyList(),
+        recurring: List<RecurringTaskWithOccurrences> = emptyList(),
         habits: List<HabitWithCompletions> = emptyList(),
-    ) = CalendarDayItems.of(day, tasks, emptyList(), habits, emptyList(), zone)
+    ) = CalendarDayItems.of(day, tasks, recurring, habits, emptyList(), zone)
 
     @Test
     fun tasks_dueThatDay_highestPriorityFirst() {
@@ -64,5 +77,21 @@ class CalendarDayItemsTest {
             listOf("mondays", "daily", "monthlyDone"),
             itemsOn(monday, habits = habits).habits.map { it.habit.id },
         )
+    }
+
+    @Test
+    fun recurring_dueThatDay_andRoundsDoneThatDay_butNotSkipped() {
+        val items = itemsOn(
+            monday,
+            recurring = listOf(
+                recurring("dueMonday", monday),
+                recurring("dueTuesday", monday.plusDays(1)),
+                // Done on Monday, so its due date moved on to next week; the day keeps it.
+                recurring("doneMonday", monday.plusWeeks(1), monday to OccurrenceStatus.COMPLETED),
+                recurring("skippedMonday", monday.plusWeeks(1), monday to OccurrenceStatus.SKIPPED),
+            ),
+        )
+        assertEquals(listOf("dueMonday"), items.recurringDue.map { it.id })
+        assertEquals(listOf("doneMonday"), items.recurringDone.map { it.first.id })
     }
 }

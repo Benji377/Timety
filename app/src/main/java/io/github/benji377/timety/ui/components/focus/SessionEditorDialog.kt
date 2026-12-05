@@ -57,6 +57,7 @@ import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -105,6 +106,7 @@ fun SessionEditorDialog(
     onDelete: (() -> Unit)? = null,
     dismissLabel: String = stringResource(R.string.commonLabelCancel),
 ) {
+    val clock = LocalClock.current
     // The pick is held as an id, not an entity: the modes list is a live Room flow, so a
     // re-emission while the dialog is open must not reset (or outdate) the user's selection.
     var selectedModeId by remember(initialModeId) { mutableStateOf(initialModeId) }
@@ -114,7 +116,7 @@ fun SessionEditorDialog(
     // Proposed times are truncated to the minute: the pickers only offer whole minutes, so a
     // proposal carrying seconds would make an untouched field and an edited one disagree by up
     // to a minute in the logged duration.
-    val now = remember { Instant.now().truncatedTo(ChronoUnit.MINUTES) }
+    val now = remember { clock.instant().truncatedTo(ChronoUnit.MINUTES) }
     var startDateTime by remember {
         mutableStateOf(initialStartTime ?: now.minusSeconds(DEFAULT_BACKFILL_MINUTES * 60L))
     }

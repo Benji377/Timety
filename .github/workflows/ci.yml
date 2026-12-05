@@ -17,6 +17,7 @@ jobs:
   detekt:
     name: Detekt
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       security-events: write
@@ -54,6 +55,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
@@ -97,10 +99,9 @@ jobs:
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
-      checks: write
 
     steps:
       - name: Checkout code
@@ -125,35 +126,19 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
 
-      # A healthy run takes about 5 minutes. A run that hangs gets the stack of every thread in
-      # the test processes printed after 12, to show what is stuck, and then fails.
+      # The Gradle test task times out after 10 minutes, so the report steps below still run.
       - name: Run unit tests
-        run: |
-          ./gradlew testDebugUnitTest &
-          gradle=$!
-          (
-            sleep 720
-            echo "::error::Unit tests still running after 12 minutes; thread dumps follow"
-            for pid in $(jps -l | awk '/GradleWorkerMain/ { print $1 }'); do
-              echo "::group::Threads of test process $pid"
-              jcmd "$pid" Thread.print
-              echo "::endgroup::"
-            done
-            kill "$gradle"
-          ) &
-          watchdog=$!
-          status=0
-          wait "$gradle" || status=$?
-          kill "$watchdog" 2>/dev/null || true
-          exit "$status"
+        run: ./gradlew testDebugUnitTest
 
       - name: Publish test results
         if: always()
         uses: mikepenz/action-junit-report@v6
         with:
           report_paths: 'app/build/test-results/testDebugUnitTest/TEST-*.xml'
+          annotate_only: true
+          job_summary: true
           detailed_summary: true
-          include_passed: true
+          include_passed: false
 
       - name: Upload reports
         if: always()
@@ -164,16 +149,53 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
 
-  # The on-device suite: user journeys through the real activity, Room migrations and
-  # notifications. It runs on a Gradle Managed Device, the same task as locally. It's the slowest
-  # job, so it starts alongside the others instead of waiting for them.
+  # The R8 build: catches broken shrinker or keep rules on the PR that causes them. It needs no
+  # secrets; without a keystore it produces app-release-unsigned.apk. Lint runs in its own job.
+  release-build:
+    name: Release Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'jetbrains'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease -x lintVitalRelease
+
+      - name: APK size summary
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          size=$(stat -c%s "$apk")
+          {
+            echo "## APK size (release, unsigned)"
+            echo "$(numfmt --to=iec-i --suffix=B "$size") ($size bytes)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The on-device suite: what only a phone can prove (real alarms, notifications, the focus
+  # service, restarts, backups). It runs on a Gradle Managed Device, the same task as locally.
+  # It isn't a required check.
   instrumented:
     name: Instrumented Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     permissions:
       contents: read
-      checks: write
 
     steps:
       - name: Checkout code
@@ -213,8 +235,10 @@ jobs:
         uses: mikepenz/action-junit-report@v6
         with:
           report_paths: 'app/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml'
+          annotate_only: true
+          job_summary: true
           detailed_summary: true
-          include_passed: true
+          include_passed: false
 
       - name: Upload reports
         if: always()

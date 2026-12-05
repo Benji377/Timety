@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,9 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.form.FormSkeleton
 import io.github.benji377.timety.data.model.form.HabitInput
@@ -48,9 +47,10 @@ import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
-import io.github.benji377.timety.testutil.TestAppContainer
+import io.github.benji377.timety.testutil.CurrentTestDispatcher
+import io.github.benji377.timety.testutil.TestApplicationRule
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.testutil.TestViewModels
-import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.ui.components.task.TaskListTile
@@ -60,19 +60,17 @@ import io.github.benji377.timety.ui.screens.task.RecurringTaskDetailScreen
 import io.github.benji377.timety.ui.screens.task.TaskDetailScreen
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.theme.TimetyTheme
 import io.github.benji377.timety.ui.utils.AppUtils
 import io.github.benji377.timety.ui.utils.LocalTaskSkeleton
-import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
-import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -88,25 +86,24 @@ import java.time.Instant
 // Tall enough that every form row is composed, so a missing node really means hidden.
 @Config(qualifiers = "w412dp-h3000dp-xxhdpi")
 class FormSkeletonEditorTest {
-    @get:Rule
-    val compose = createComposeRule()
+    private val appRule = TestApplicationRule()
+    private val compose = createComposeRule(effectContext = appRule.dispatcher)
 
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(appRule).around(compose)
+
+    private val context: Context get() = appRule.app
+    private val container get() = appRule.container
     private lateinit var viewModels: TestViewModels
     private val settings get() = container.settingsRepository
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
-        viewModels = TestViewModels(context.applicationContext as Application, container)
+        viewModels = TestViewModels(appRule.app as Application, container)
     }
 
     @After
-    fun tearDown() {
-        viewModels.clear()
-        container.close()
-    }
+    fun tearDown() = viewModels.clear()
 
     private fun str(resId: Int) = context.getString(resId)
     private fun header(resId: Int) = str(resId).uppercase()
@@ -115,7 +112,8 @@ class FormSkeletonEditorTest {
         compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun assertShown(vararg texts: String) {
-        texts.forEach { text -> compose.waitUntil(TIMEOUT) { exists(text) } }
+        compose.waitForIdle()
+        texts.forEach { assertTrue("\"$it\" should show", exists(it)) }
     }
 
     private fun assertHidden(vararg texts: String) {
@@ -123,18 +121,13 @@ class FormSkeletonEditorTest {
         texts.forEach { assertFalse("\"$it\" should be hidden", exists(it)) }
     }
 
-    /** Sets which inputs are on and waits until the screens' view model has them. */
-    private fun skeleton(tasks: Set<TaskInput>? = null, habits: Set<HabitInput>? = null) = runBlocking {
+    /** Sets which inputs are on. */
+    private fun skeleton(tasks: Set<TaskInput>? = null, habits: Set<HabitInput>? = null) = drive {
         tasks?.let { on ->
             TaskInput.entries.forEach { settings.setTaskInputOn(it, it in on) }
         }
         habits?.let { on ->
             HabitInput.entries.forEach { settings.setHabitInputOn(it, it in on) }
-        }
-        val vm = viewModels.get<SettingsViewModel>()
-        compose.waitUntil(TIMEOUT) {
-            (tasks == null || vm.taskSkeleton.value.on == tasks) &&
-                (habits == null || vm.habitSkeleton.value.on == habits)
         }
     }
 
@@ -180,8 +173,14 @@ class FormSkeletonEditorTest {
     /** The theme and snackbar host the app's main screen provides around every editor. */
     @Composable
     private fun AppFrame(content: @Composable () -> Unit) {
+        // Once a screen is up, the test dispatcher idles through Compose; before, there is nothing to wait for.
+        SideEffect { CurrentTestDispatcher.idler = compose::waitForIdle }
         TimetyTheme(darkTheme = false) {
-            CompositionLocalProvider(LocalSnackbarHostState provides remember { SnackbarHostState() }, content = content)
+            CompositionLocalProvider(
+                LocalSnackbarHostState provides remember { SnackbarHostState() },
+                LocalClock provides container.clock,
+                content = content,
+            )
         }
     }
 
@@ -211,8 +210,8 @@ class FormSkeletonEditorTest {
         priority = priority,
         dueDate = due,
         reminders = reminders,
-        createdAt = Instant.now(),
-    ).also { runBlocking { container.taskRepository.insertTask(it) } }
+        createdAt = container.clock.instant(),
+    ).also { drive { container.taskRepository.insertTask(it) } }
 
     private fun habit(
         colorValue: Int = HabitColor.toArgb(),
@@ -223,13 +222,13 @@ class FormSkeletonEditorTest {
         id = "habit",
         name = "Stretch",
         frequency = HabitFrequency.DAILY,
-        createdAt = Instant.now(),
+        createdAt = container.clock.instant(),
         colorValue = colorValue,
         iconCodePoint = iconCodePoint,
         stackName = stackName,
         stackOrder = stackName?.let { 0 },
         timesPerDay = timesPerDay,
-    ).also { runBlocking { container.habitRepository.insertHabit(it) } }
+    ).also { drive { container.habitRepository.insertHabit(it) } }
 
     // Tasks.
 
@@ -348,7 +347,7 @@ class FormSkeletonEditorTest {
     fun dueDateOff_onATaskWithADueDate_showsTheDateButNotEmptyReminders() {
         // Reminders count from the due date, so with its switch off they're off too.
         skeleton(tasks = allTasksOnExcept(TaskInput.DUE))
-        task(due = Instant.now().plus(Duration.ofDays(2)))
+        task(due = container.clock.instant().plus(Duration.ofDays(2)))
         showTask("task")
         startEditing("Errand")
         assertShown(header(R.string.taskDetailsSectionScheduling))
@@ -358,7 +357,7 @@ class FormSkeletonEditorTest {
     @Test
     fun remindersOff_onATaskWithReminders_keepsThem() {
         skeleton(tasks = allTasksOnExcept(TaskInput.REMINDERS))
-        val due = Instant.now().plus(Duration.ofDays(2))
+        val due = container.clock.instant().plus(Duration.ofDays(2))
         task(due = due, reminders = listOf(due.minus(Duration.ofHours(1))))
         showTask("task")
         startEditing("Errand")
@@ -369,7 +368,7 @@ class FormSkeletonEditorTest {
     fun checklistOff_keepsTheChecklistWhileEditingATaskThatHadSubtasks() {
         skeleton(tasks = allTasksOnExcept(TaskInput.CHECKLIST))
         task()
-        runBlocking {
+        drive {
             container.taskRepository.insertSubtask(SubtaskEntity(id = "sub", taskId = "task", title = "Buy stamps"))
         }
         showTask("task")
@@ -390,20 +389,15 @@ class FormSkeletonEditorTest {
             header(R.string.taskDetailsSectionChecklist),
         )
         compose.onNode(hasSetTextAction()).performTextInput("Only a title")
-        // The save outlives the screen, so wait for all of it before the database closes: until
-        // only the view model's own flow collectors are running again.
-        val scope = viewModels.get<TaskViewModel>().viewModelScope.coroutineContext.job
-        val collectors = scope.children.count { it.isActive }
         save()
-        assertTrue(awaitTrue { scope.children.count { it.isActive } <= collectors })
-        assertTrue(runBlocking { container.taskRepository.allTasks.first().any { it.task.title == "Only a title" } })
+        assertTrue(drive { container.taskRepository.allTasks.first().any { it.task.title == "Only a title" } })
     }
 
     @Test
     fun tagsOff_onATaskWithTags_keepsTheTags() {
         skeleton(tasks = allTasksOnExcept(TaskInput.TAGS))
         task()
-        runBlocking {
+        drive {
             val tag = container.tagRepository.getOrCreateTag(TagEntity(id = "tag", name = "Work", colorValue = 0))
             container.tagRepository.setItemTags(TaggedItemType.TASK, "task", listOf(tag.id))
         }
@@ -428,7 +422,7 @@ class FormSkeletonEditorTest {
         // the editor must still remember that the task had a checklist when editing began.
         skeleton(tasks = allTasksOnExcept(TaskInput.CHECKLIST))
         task()
-        runBlocking {
+        drive {
             container.taskRepository.insertSubtask(SubtaskEntity(id = "sub", taskId = "task", title = "Buy stamps"))
         }
         val restoration = StateRestorationTester(compose)
@@ -446,7 +440,7 @@ class FormSkeletonEditorTest {
         startEditing("Errand")
         assertShown("Buy stamps")
         compose.onNodeWithContentDescription(str(R.string.commonLabelRemove)).performClick()
-        assertTrue(awaitTrue { runBlocking { container.taskRepository.allTasks.first().single().subtasks.isEmpty() } })
+        assertTrue(drive { container.taskRepository.allTasks.first().single().subtasks.isEmpty() })
 
         restoration.emulateSavedInstanceStateRestore()
         assertShown(header(R.string.taskDetailsSectionChecklist), str(R.string.taskDetailsLabelSubtaskHint))
@@ -457,12 +451,12 @@ class FormSkeletonEditorTest {
     private fun recurring(windowUnit: TaskWindowUnit? = null) = RecurringTaskEntity(
         id = "recurring",
         title = "Water plants",
-        dueDate = Instant.now().plus(Duration.ofDays(1)),
+        dueDate = container.clock.instant().plus(Duration.ofDays(1)),
         unit = RecurrenceUnit.WEEK,
         windowAmount = windowUnit?.let { 2 },
         windowUnit = windowUnit,
-        createdAt = Instant.now(),
-    ).also { runBlocking { container.recurringTaskRepository.insertTask(it) } }
+        createdAt = container.clock.instant(),
+    ).also { drive { container.recurringTaskRepository.insertTask(it) } }
 
     @Test
     fun newRecurringTask_withThePreset_hidesTheWindowButKeepsTheRule() {
@@ -496,11 +490,11 @@ class FormSkeletonEditorTest {
         RecurringTaskEntity(
             id = "recurring",
             title = "Water plants",
-            dueDate = Instant.now().plus(Duration.ofDays(1)),
+            dueDate = container.clock.instant().plus(Duration.ofDays(1)),
             unit = RecurrenceUnit.WEEK,
             reminderOffsetsMinutes = listOf(60),
-            createdAt = Instant.now(),
-        ).also { runBlocking { container.recurringTaskRepository.insertTask(it) } }
+            createdAt = container.clock.instant(),
+        ).also { drive { container.recurringTaskRepository.insertTask(it) } }
         showRecurring("recurring")
         startEditing("Water plants")
         assertShown(str(R.string.reminderFieldLabel))
@@ -510,7 +504,7 @@ class FormSkeletonEditorTest {
     fun recurringChecklistOff_deletingTheLastItemThenRotating_keepsTheChecklist() {
         skeleton(tasks = allTasksOnExcept(TaskInput.CHECKLIST))
         recurring()
-        runBlocking {
+        drive {
             container.recurringTaskRepository.insertSubtask(
                 RecurringSubtaskEntity(id = "sub", recurringTaskId = "recurring", title = "Check the soil")
             )
@@ -530,11 +524,7 @@ class FormSkeletonEditorTest {
         startEditing("Water plants")
         assertShown("Check the soil")
         compose.onNodeWithContentDescription(str(R.string.commonLabelRemove)).performClick()
-        assertTrue(
-            awaitTrue {
-                runBlocking { container.recurringTaskRepository.observeTask("recurring").first()?.subtasks.isNullOrEmpty() }
-            }
-        )
+        assertTrue(drive { container.recurringTaskRepository.observeTask("recurring").first()?.subtasks.isNullOrEmpty() })
 
         restoration.emulateSavedInstanceStateRestore()
         assertShown(header(R.string.taskDetailsSectionChecklist), str(R.string.taskDetailsLabelSubtaskHint))
@@ -590,7 +580,7 @@ class FormSkeletonEditorTest {
         startEditing("Stretch")
         assertShown(str(R.string.habitDetailLabelColor))
         assertHidden(str(R.string.detailLabelIcon))
-        assertTrue(runBlocking { container.habitRepository.allHabits.first().single().iconCodePoint == null })
+        assertTrue(drive { container.habitRepository.allHabits.first().single().iconCodePoint == null })
     }
 
     @Test
@@ -603,7 +593,7 @@ class FormSkeletonEditorTest {
         // The palette's first swatch is the default purple.
         compose.onAllNodes(isSelectable())[0].performClick()
         save()
-        assertTrue(runBlocking { container.habitRepository.allHabits.first().single().colorValue == HabitColor.toArgb() })
+        assertTrue(drive { container.habitRepository.allHabits.first().single().colorValue == HabitColor.toArgb() })
 
         startEditing("Stretch")
         assertHidden(str(R.string.habitDetailLabelColor))
@@ -642,7 +632,7 @@ class FormSkeletonEditorTest {
         assertShown(str(R.string.settingsFormsRemindersNeedDue))
         compose.onNode(switchRow(R.string.settingsFormsReminders)).assertIsOff().assertIsNotEnabled()
         // The stored reminder switch is untouched: switching the due date back on restores it.
-        assertTrue(runBlocking { settings.taskSkeletonFlow.first().isOn(TaskInput.REMINDERS) })
+        assertTrue(drive { settings.taskSkeletonFlow.first().isOn(TaskInput.REMINDERS) })
     }
 
     @Test
@@ -655,17 +645,11 @@ class FormSkeletonEditorTest {
             }
         }
         compose.onNode(switchRow(R.string.taskDetailsSectionLocation)).assertIsOn().performClick()
-        // The write goes through DataStore on another thread; awaitTrue also drains the main
-        // looper the view model's coroutine resumes on.
-        assertTrue(awaitTrue { !settings.taskSkeletonFlow.value().isOn(TaskInput.LOCATION) })
+        assertFalse(settings.taskSkeletonFlow.value().isOn(TaskInput.LOCATION))
         compose.onNode(switchRow(R.string.taskDetailsSectionLocation)).assertIsOff()
     }
 
     /** A Forms page row: the whole row is the switch. */
     private fun switchRow(titleRes: Int) =
         hasText(str(titleRes)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)
-
-    private companion object {
-        const val TIMEOUT = 5_000L
-    }
 }

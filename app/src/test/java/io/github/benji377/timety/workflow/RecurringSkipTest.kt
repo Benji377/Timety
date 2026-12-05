@@ -9,16 +9,16 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.services.CompletionActions
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -28,39 +28,43 @@ import java.time.temporal.ChronoUnit
 @RunWith(AndroidJUnit4::class)
 class RecurringSkipTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
-    private val repository get() = container.recurringTaskRepository
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
 
-    private val due = Instant.now().truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.HOURS)
-    private val task = RecurringTaskEntity(
-        id = "recurring-s",
-        title = "Bins",
-        dueDate = due,
-        unit = RecurrenceUnit.WEEK,
-        createdAt = due,
-    )
+    private val container get() = appRule.container
+    private val repository get() = container.recurringTaskRepository
+    private val completion get() = CompletionActions(container.reminders, container.widgets, container.clock)
+
+    private val due by lazy { clock.instant().truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.HOURS) }
+    private val task by lazy {
+        RecurringTaskEntity(
+            id = "recurring-s",
+            title = "Bins",
+            dueDate = due,
+            unit = RecurrenceUnit.WEEK,
+            createdAt = due,
+        )
+    }
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
-        runBlocking { repository.insertTask(task) }
+        drive { repository.insertTask(task) }
     }
 
-    @After
-    fun tearDown() = container.close()
 
-    private fun stored(): RecurringTaskEntity = runBlocking { repository.getTaskById(task.id) }!!
+    private fun stored(): RecurringTaskEntity = drive { repository.getTaskById(task.id) }!!
 
     private fun log(): List<RecurringOccurrenceEntity> =
-        runBlocking { repository.observeTask(task.id).first() }!!.log
+        drive { repository.observeTask(task.id).first() }!!.log
 
-    private fun skip(snapshot: RecurringTaskEntity = stored()) = runBlocking {
-        CompletionActions.completeRecurringOccurrence(context, repository, snapshot, OccurrenceStatus.SKIPPED)
+    private fun skip(snapshot: RecurringTaskEntity = stored()) = drive {
+        completion.completeRecurringOccurrence(repository, snapshot, OccurrenceStatus.SKIPPED)
     }
 
     @Test
     fun skipping_logsASkip_andMovesTheDueDateLikeACompletion() {
-        val expectedNext = RecurrenceUtils.nextDueDate(task, Instant.now())
+        val expectedNext = RecurrenceUtils.nextDueDate(task, clock.instant())
 
         assertNotNull(skip())
 
@@ -79,21 +83,21 @@ class RecurringSkipTest {
 
     @Test
     fun skipping_leavesTheChecklistAlone_andRecordsNoSnapshot() {
-        runBlocking {
+        drive {
             repository.insertSubtask(RecurringSubtaskEntity(id = "s", recurringTaskId = task.id, title = "Sort", isCompleted = true))
         }
 
         skip()
 
         assertNull(log().single().subtasksTotal)
-        assertTrue(runBlocking { repository.getSubtasks(task.id) }.single().isCompleted)
+        assertTrue(drive { repository.getSubtasks(task.id) }.single().isCompleted)
     }
 
     @Test
     fun uncheckingTheSkip_putsTheDueDateBack() {
         skip()
 
-        runBlocking { CompletionActions.uncheckRecurringOccurrence(context, repository, log().single()) }
+        drive { completion.uncheckRecurringOccurrence(repository, log().single()) }
 
         assertEquals(due, stored().dueDate)
         assertTrue(log().isEmpty())
@@ -103,10 +107,10 @@ class RecurringSkipTest {
     fun aCompletionAfterASkip_isTheOneThatUnchecksTheDueDate() {
         skip()
         val afterSkip = stored().dueDate
-        runBlocking { CompletionActions.completeRecurringOccurrence(context, repository, stored()) }
+        drive { completion.completeRecurringOccurrence(repository, stored()) }
 
         val latest = log().maxBy { it.id }
-        runBlocking { CompletionActions.uncheckRecurringOccurrence(context, repository, latest) }
+        drive { completion.uncheckRecurringOccurrence(repository, latest) }
 
         assertEquals(afterSkip, stored().dueDate)
     }

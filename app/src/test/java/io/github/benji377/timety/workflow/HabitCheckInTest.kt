@@ -6,13 +6,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.repository.CheckInChange
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.testutil.value
-import kotlinx.coroutines.runBlocking
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -23,7 +23,11 @@ import java.time.ZoneId
 @RunWith(AndroidJUnit4::class)
 class HabitCheckInTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
+
+    private val container get() = appRule.container
 
     private val habit = HabitEntity(
         id = "teeth",
@@ -35,20 +39,17 @@ class HabitCheckInTest {
     )
 
     // Mid-day, so the taps' few seconds apart never cross midnight.
-    private val noon = LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+    private val noon by lazy { LocalDate.now(clock).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant() }
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
-        runBlocking { container.habitRepository.insertHabit(habit) }
+        drive { container.habitRepository.insertHabit(habit) }
     }
 
-    @After
-    fun tearDown() = container.close()
 
     private fun count() = container.habitRepository.getCompletionsForHabit(habit.id).value().size
 
-    private fun tap(seconds: Long) = runBlocking {
+    private fun tap(seconds: Long) = drive {
         container.habitRepository.tapCheckIn(habit.id, noon.plusSeconds(seconds))!!
     }
 
@@ -64,7 +65,7 @@ class HabitCheckInTest {
     }
 
     @Test
-    fun undo_revertsExactlyTheTap() = runBlocking {
+    fun undo_revertsExactlyTheTap() = drive {
         tap(0)
         val added = tap(60)
         container.habitRepository.undoCheckIn(added)

@@ -67,6 +67,7 @@ import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitIcons
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 
 /** Bottom sheet listing distraction event types; invokes [onEventSelected] when one is tapped. */
@@ -445,6 +446,7 @@ private fun HabitTab(
     selected: FocusTargetSelection?,
     onHabitSelected: (HabitEntity) -> Unit,
 ) {
+    val clock = LocalClock.current
     if (habitsWithCompletions.isEmpty()) {
         EmptyState(stringResource(R.string.habitsSheetEmpty), Modifier.fillMaxSize())
         return
@@ -460,7 +462,7 @@ private fun HabitTab(
             standalone.add(hwc)
         }
     }
-    val today = LocalDate.now()
+    val today = LocalDate.now(clock)
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         grouped.forEach { (stackName, stackHabits) ->

@@ -58,6 +58,7 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.util.habit.HabitRates
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -125,7 +126,8 @@ private fun UnifiedCalendarSheetContent(
     onDeleteCompletion: (HabitCompletionEntity) -> Unit,
     onSaveNote: (HabitCompletionEntity, String) -> Unit,
 ) {
-    val today = remember { LocalDate.now() }
+    val clock = LocalClock.current
+    val today = remember { LocalDate.now(clock) }
     var displayedMonth by remember { mutableStateOf(YearMonth.from(today)) }
 
     val zone = ZoneId.systemDefault()
@@ -402,7 +404,7 @@ private fun UnifiedCalendarSheetContent(
     // Add-completion time picker.
     val addDate = dateForAdd
     if (addDate != null) {
-        val now = LocalTime.now()
+        val now = LocalTime.now(clock)
         NeoTimePickerDialog(
             initialHour = now.hour,
             initialMinute = now.minute,

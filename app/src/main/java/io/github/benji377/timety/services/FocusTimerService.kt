@@ -16,13 +16,11 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.benji377.timety.MainActivity
 import io.github.benji377.timety.R
-import io.github.benji377.timety.TimetyApplication
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.WarningColor
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
@@ -33,13 +31,13 @@ import kotlinx.coroutines.flow.onEach
  * ticks in the background, rendering its state as an ongoing notification and arming the phase-end alarm.
  */
 class FocusTimerService : Service() {
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val serviceScope = MainScope()
     private val notificationManager by lazy { NotificationManagerCompat.from(this) }
     private val alarmManager by lazy { getSystemService(ALARM_SERVICE) as AlarmManager }
     private val dndController by lazy {
         FocusDndController(
             applicationContext,
-            (application as TimetyApplication).container.settingsRepository
+            appContainer.settingsRepository
         )
     }
 
@@ -49,7 +47,7 @@ class FocusTimerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        NotificationService(this).ensureChannels()
+        NotificationService(this, appContainer.clock).ensureChannels()
 
         // Only re-render/re-schedule on meaningful state transitions - re-notifying and re-arming the
         // exact alarm every second would be wasteful and unnecessary since the chronometer counts down
@@ -160,7 +158,7 @@ class FocusTimerService : Service() {
 
     private fun scheduleAlarm(secondsRemaining: Int) {
         val soundPendingIntent = soundPendingIntent()
-        val targetTimeMs = System.currentTimeMillis() + (secondsRemaining * 1000L)
+        val targetTimeMs = appContainer.clock.millis() + (secondsRemaining * 1000L)
 
         // Same guard as NotificationService.scheduleExact: exact-alarm access can be revoked
         // on Android 12+, and the phase-end chime is not worth a SecurityException crash.

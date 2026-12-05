@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.focus.color
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -34,6 +35,7 @@ internal fun FocusClockChart(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val clock = LocalClock.current
     val zone = remember { ZoneId.systemDefault() }
     val textMeasurer = rememberTextMeasurer()
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
@@ -76,7 +78,7 @@ internal fun FocusClockChart(
             else instant.atZone(zone).toLocalTime().toSecondOfDay() / 3600.0
 
         sessions.forEach { session ->
-            val end = session.endTime ?: Instant.now()
+            val end = session.endTime ?: clock.instant()
             val startHour = hourOfDay(maxOf(session.startTime, dayStart))
             val endHour = hourOfDay(minOf(end, nextDayStart))
 

@@ -10,21 +10,22 @@ import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.repository.CheckInChange
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.testutil.TestViewModels
-import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.idle
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -36,7 +37,11 @@ import java.time.temporal.ChronoUnit
 @RunWith(AndroidJUnit4::class)
 class CheckInNoteTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
+
+    private val container get() = appRule.container
     private lateinit var viewModels: TestViewModels
 
     private val habit = HabitEntity(
@@ -50,14 +55,13 @@ class CheckInNoteTest {
     private val mode = FocusModeEntity("mode-1", "Deep work", FocusModeType.CUSTOM)
 
     // Mid-day, so the taps a minute apart never cross midnight.
-    private val noon = LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
-    private val now: Instant = Instant.now().truncatedTo(ChronoUnit.MINUTES)
+    private val noon by lazy { LocalDate.now(clock).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant() }
+    private val now: Instant by lazy { clock.instant().truncatedTo(ChronoUnit.MINUTES) }
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
         viewModels = TestViewModels(context.applicationContext as Application, container)
-        runBlocking {
+        drive {
             container.habitRepository.insertHabit(habit)
             container.focusRepository.insertModeWithPhases(mode, emptyList())
         }
@@ -66,20 +70,19 @@ class CheckInNoteTest {
     @After
     fun tearDown() {
         // The settings store is shared by every test in this JVM.
-        runBlocking { container.settingsRepository.saveAskHabitCheckInNote(false) }
+        drive { container.settingsRepository.saveAskHabitCheckInNote(false) }
         viewModels.clear()
-        container.close()
     }
 
     private fun completions() = container.habitRepository.getCompletionsForHabit(habit.id).value()
     private fun sessions() = container.focusRepository.allSessions.value()
 
-    private fun tap(seconds: Long) = runBlocking {
+    private fun tap(seconds: Long) = drive {
         container.habitRepository.tapCheckIn(habit.id, noon.plusSeconds(seconds))!!
     }
 
     @Test
-    fun aNewCheckIn_hasNoNote_andSettingOneTrimsIt_whileBlankClearsIt() = runBlocking {
+    fun aNewCheckIn_hasNoNote_andSettingOneTrimsIt_whileBlankClearsIt() = drive {
         val added = tap(0)
         assertEquals("", added.completion.note)
 
@@ -91,7 +94,7 @@ class CheckInNoteTest {
     }
 
     @Test
-    fun aNoteStaysOnItsOwnCheckIn() = runBlocking {
+    fun aNoteStaysOnItsOwnCheckIn() = drive {
         val first = tap(0)
         tap(60)
         container.habitRepository.setCompletionNote(first.completion.id, "Morning")
@@ -100,7 +103,7 @@ class CheckInNoteTest {
     }
 
     @Test
-    fun undoingTheRemovalOfANotedCheckIn_bringsItsNoteBack() = runBlocking {
+    fun undoingTheRemovalOfANotedCheckIn_bringsItsNoteBack() = drive {
         val added = tap(0)
         container.habitRepository.setCompletionNote(added.completion.id, "Indoor trainer")
         tap(60)
@@ -132,7 +135,8 @@ class CheckInNoteTest {
         val focusViewModel = viewModels.get<FocusViewModel>()
         focusViewModel.logPastSession(mode, now.minusSeconds(1500), now, null, " Chapter 3 draft ")
 
-        assertTrue(awaitTrue { sessions().size == 1 })
+        idle()
+        assertTrue(sessions().size == 1)
         assertEquals("Chapter 3 draft", sessions().single().note)
     }
 
@@ -147,19 +151,21 @@ class CheckInNoteTest {
             isCompleted = true,
             note = "Read two papers",
         )
-        runBlocking { container.focusRepository.insertSession(session) }
+        drive { container.focusRepository.insertSession(session) }
         val focusViewModel = viewModels.get<FocusViewModel>()
 
         focusViewModel.updateSession(session, mode, session.startTime, now.plusSeconds(300), null)
-        assertTrue(awaitTrue { sessions().single().endTime == now.plusSeconds(300) })
+        idle()
+        assertTrue(sessions().single().endTime == now.plusSeconds(300))
         assertEquals("Read two papers", sessions().single().note)
 
         focusViewModel.updateSession(sessions().single(), mode, session.startTime, now.plusSeconds(300), null, "")
-        assertTrue(awaitTrue { sessions().single().note.isEmpty() })
+        idle()
+        assertTrue(sessions().single().note.isEmpty())
     }
 
     @Test
-    fun theNotePrompt_isOffByDefault_andComesWithABackup() = runBlocking {
+    fun theNotePrompt_isOffByDefault_andComesWithABackup() = drive {
         val settings = container.settingsRepository
         assertFalse(settings.askHabitCheckInNoteFlow.first())
 

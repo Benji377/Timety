@@ -7,15 +7,15 @@ import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.services.CompletionActions
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Duration
@@ -29,37 +29,41 @@ import java.time.temporal.ChronoUnit
 @RunWith(AndroidJUnit4::class)
 class RecurringUncheckTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
-    private val repository get() = container.recurringTaskRepository
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
 
-    private val due = Instant.now().truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.HOURS)
-    private val task = RecurringTaskEntity(
-        id = "recurring-u",
-        title = "Water the plants",
-        dueDate = due,
-        unit = RecurrenceUnit.DAY,
-        createdAt = due,
-    )
+    private val container get() = appRule.container
+    private val repository get() = container.recurringTaskRepository
+    private val completion get() = CompletionActions(container.reminders, container.widgets, container.clock)
+
+    private val due by lazy { clock.instant().truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.HOURS) }
+    private val task by lazy {
+        RecurringTaskEntity(
+            id = "recurring-u",
+            title = "Water the plants",
+            dueDate = due,
+            unit = RecurrenceUnit.DAY,
+            createdAt = due,
+        )
+    }
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
-        runBlocking { repository.insertTask(task) }
+        drive { repository.insertTask(task) }
     }
 
-    @After
-    fun tearDown() = container.close()
 
-    private fun stored(): RecurringTaskEntity = runBlocking { repository.getTaskById(task.id) }!!
+    private fun stored(): RecurringTaskEntity = drive { repository.getTaskById(task.id) }!!
 
     private fun occurrences(): List<RecurringOccurrenceEntity> =
-        runBlocking { repository.observeTask(task.id).first() }!!.log.sortedBy { it.id }
+        drive { repository.observeTask(task.id).first() }!!.log.sortedBy { it.id }
 
     private fun complete(snapshot: RecurringTaskEntity) =
-        runBlocking { CompletionActions.completeRecurringOccurrence(context, repository, snapshot) }
+        drive { completion.completeRecurringOccurrence(repository, snapshot) }
 
     private fun uncheck(occurrence: RecurringOccurrenceEntity) =
-        runBlocking { CompletionActions.uncheckRecurringOccurrence(context, repository, occurrence) }
+        drive { completion.uncheckRecurringOccurrence(repository, occurrence) }
 
     @Test
     fun aSecondTapWithTheSameSnapshot_isIgnored() {
@@ -90,7 +94,7 @@ class RecurringUncheckTest {
     fun uncheckingAfterAnEdit_keepsTheEditedDueDate() {
         complete(task)
         val edited = stored().copy(dueDate = due.plus(5, ChronoUnit.DAYS))
-        runBlocking { repository.updateTask(edited) }
+        drive { repository.updateTask(edited) }
         uncheck(occurrences().single())
         assertEquals(edited.dueDate, stored().dueDate)
         assertEquals(0, occurrences().size)
@@ -98,7 +102,7 @@ class RecurringUncheckTest {
 
     @Test
     fun uncheckingABackdatedEntry_leavesTheDueDate() {
-        runBlocking {
+        drive {
             repository.insertOccurrence(
                 RecurringOccurrenceEntity(recurringTaskId = task.id, completedAt = due.minus(2, ChronoUnit.DAYS))
             )
@@ -120,11 +124,11 @@ class RecurringUncheckTest {
     @Test
     fun uncheckingACompletionThatAutoSkipped_stillRestoresTheDueDate() {
         // Daily, due 23 hours ago: the next round is an hour away, so completing passes over it.
-        val lateDaily = task.copy(dueDate = Instant.now().truncatedTo(ChronoUnit.MINUTES).minus(23, ChronoUnit.HOURS))
-        runBlocking { repository.updateTask(lateDaily) }
-        val plainNext = RecurrenceUtils.nextDueDate(lateDaily, Instant.now())
+        val lateDaily = task.copy(dueDate = clock.instant().truncatedTo(ChronoUnit.MINUTES).minus(23, ChronoUnit.HOURS))
+        drive { repository.updateTask(lateDaily) }
+        val plainNext = RecurrenceUtils.nextDueDate(lateDaily, clock.instant())
 
-        runBlocking { CompletionActions.completeRecurringOccurrence(context, repository, lateDaily, autoSkip = Duration.ofHours(24)) }
+        drive { completion.completeRecurringOccurrence(repository, lateDaily, autoSkip = Duration.ofHours(24)) }
         assertEquals("the near round was passed over", plainNext.plus(1, ChronoUnit.DAYS), stored().dueDate)
 
         uncheck(occurrences().single())

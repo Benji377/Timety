@@ -85,6 +85,7 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
+import io.github.benji377.timety.ui.utils.LocalClock
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -123,6 +124,7 @@ fun FocusScreen(
     settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
     habitViewModel: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val clock = LocalClock.current
     val context = LocalContext.current
     val resources = LocalResources.current
     val distractionLoggedRaw = stringResource(R.string.distractionLogged)
@@ -270,7 +272,7 @@ fun FocusScreen(
                 false
             } else {
                 val stackHabits = habitsWithCompletions.filter { it.habit.stackName?.trim() == stackName }
-                val locks = HabitUtils.stackLocksOn(stackHabits, LocalDate.now(), stackName !in unorderedStacks)
+                val locks = HabitUtils.stackLocksOn(stackHabits, LocalDate.now(clock), stackName !in unorderedStacks)
                 locks[target.id] == StackLock.WAITING_FOR_PREVIOUS
             }
         }

@@ -51,6 +51,7 @@ import io.github.benji377.timety.util.datetime.CalendarUtils
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -66,9 +67,10 @@ internal fun CalendarGrid(
     onOpenWeeklyReport: (weekStart: LocalDate) -> Unit,
     onOpenMonthlyReport: () -> Unit,
 ) {
+    val clock = LocalClock.current
     val zone = ZoneId.systemDefault()
     val weeks = remember(focusedMonth) { CalendarUtils.generateWeeks(focusedMonth) }
-    val today = LocalDate.now()
+    val today = LocalDate.now(clock)
 
     // Pre-compute sets of dates with activity for O(1) lookup during grid generation.
     // Recurring tasks mark their next due day and every completed occurrence's day.

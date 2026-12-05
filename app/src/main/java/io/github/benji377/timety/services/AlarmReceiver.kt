@@ -4,7 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import io.github.benji377.timety.TimetyApplication
+import io.github.benji377.timety.di.AppContainer
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.widget.MidnightWidgetRefresh
 
 /**
@@ -14,13 +15,14 @@ import io.github.benji377.timety.widget.MidnightWidgetRefresh
  */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val app = context.applicationContext as? TimetyApplication ?: return
+        val app = context.applicationContext
+        val container = app.appContainer
         if (intent.action == MidnightWidgetRefresh.ACTION) {
             // Re-armed first, so a failed refresh can't end the chain.
-            MidnightWidgetRefresh.schedule(app)
-            launchAsync {
+            MidnightWidgetRefresh.schedule(app, container.clock)
+            launchAsync(app) {
                 try {
-                    MidnightWidgetRefresh.refreshWidgets(app)
+                    container.widgets.refreshAll()
                 } catch (e: Exception) {
                     Log.e(TAG, "Midnight widget refresh failed", e)
                 }
@@ -29,22 +31,22 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         if (intent.action !in REARM_ACTIONS) return
 
-        launchAsync {
+        launchAsync(app) {
             try {
-                rescheduleRecurring(app)
+                rescheduleRecurring(app, container)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to re-arm alarms after ${intent.action}", e)
             }
         }
     }
 
-    private suspend fun rescheduleRecurring(app: TimetyApplication) {
-        NotificationService(app).ensureChannels()
+    private suspend fun rescheduleRecurring(app: Context, container: AppContainer) {
+        NotificationService(app, container.clock).ensureChannels()
         // Includes task reminders: one-shot exact alarms are wiped by a reboot or app
         // update just like the repeating ones.
-        ReminderScheduler.resyncAll(app)
+        container.reminders.resyncAll()
         // A new time zone can move "today" for the widgets as well.
-        MidnightWidgetRefresh.refreshWidgets(app)
+        container.widgets.refreshAll()
     }
 
     private companion object {

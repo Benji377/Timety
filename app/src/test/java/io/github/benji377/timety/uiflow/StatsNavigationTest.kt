@@ -1,32 +1,13 @@
 package io.github.benji377.timety.uiflow
 
-import android.content.Context
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import io.github.benji377.timety.MainActivity
 import io.github.benji377.timety.R
-import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.goal.GoalEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
-import io.github.benji377.timety.testutil.dismissExactAlarmPrompt
+import io.github.benji377.timety.sweep.SweepTest
+import io.github.benji377.timety.testutil.drive
 import io.github.benji377.timety.ui.screens.stats.StatsPage
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
+import org.junit.Assert.assertFalse
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
-import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -34,73 +15,57 @@ import java.time.temporal.ChronoUnit
  * Walks the statistics: the overview opens every [StatsPage] and back returns to it, pages without
  * data say so, switching periods never moves the dates, and goals open their details.
  */
-@RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "w412dp-h915dp-xxhdpi")
-class StatsNavigationTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val container get() = (context.applicationContext as TimetyApplication).container
-
-    private fun str(resId: Int): String = context.getString(resId)
-
-    @Before
-    fun openOverview() {
-        compose.dismissExactAlarmPrompt()
-        compose.onNodeWithContentDescription(str(R.string.commonTooltipStats)).performClick()
-        compose.waitForIdle()
+class StatsNavigationTest : SweepTest() {
+    private fun openStats() {
+        tapDesc(str(R.string.commonTooltipStats))
+        expect(str(R.string.statsTitle))
     }
 
     @Test
     fun withoutData_everyPageOpens_showsItsEmptyMessage_andBackReturnsToTheOverview() {
+        launch(seed = false)
+        openStats()
         val messages = mapOf(
             StatsPage.TIME to str(R.string.focusStatsEmpty),
             StatsPage.TASKS to str(R.string.taskStatsEmpty),
             StatsPage.HABITS to str(R.string.habitStatsLabelEmpty),
             StatsPage.GOALS to str(R.string.goalsEmpty),
             StatsPage.MOOD to str(R.string.moodEmpty),
-            StatsPage.PATTERNS to context.getString(R.string.statsPatternsEmpty, 12),
+            StatsPage.PATTERNS to str(R.string.statsPatternsEmpty, 12),
         )
         StatsPage.entries.forEach { page ->
-            openPage(page)
-            compose.onNodeWithText(messages.getValue(page)).assertIsDisplayed()
+            tap(str(page.titleRes))
+            expect(messages.getValue(page), "${page.name} says it has no data")
             pressBack()
-            compose.onNodeWithText(str(R.string.statsTitle)).assertIsDisplayed()
+            expect(str(R.string.statsTitle), "Back from ${page.name} returns to the overview")
         }
     }
 
     @Test
     fun switchingPeriodsInALoop_staysOnThisYear_andNextStopsAtIt() {
-        runBlocking {
-            container.taskRepository.insertTask(
-                TaskEntity(id = "t", title = "t", createdAt = Instant.now())
-            )
-        }
-        val year = LocalDate.now().year.toString()
-        openPage(StatsPage.TASKS)
-        awaitText(str(R.string.statsPeriodYear))
+        drive { container.taskRepository.insertTask(TaskEntity(id = "t", title = "t", createdAt = container.clock.instant())) }
+        val year = LocalDate.now(container.clock).year
+        launch(seed = false)
+        openStats()
+        tap(str(StatsPage.TASKS.titleRes))
+        expect(str(R.string.statsPeriodYear))
 
         repeat(3) {
-            compose.onNodeWithText(str(R.string.statsPeriodWeek)).performClick()
-            compose.onNodeWithText(str(R.string.statsPeriodMonth)).performClick()
-            compose.onNodeWithText(str(R.string.statsPeriodYear)).performClick()
-            compose.waitForIdle()
-            compose.onNodeWithText(year).assertIsDisplayed()
+            tap(str(R.string.statsPeriodWeek))
+            tap(str(R.string.statsPeriodMonth))
+            tap(str(R.string.statsPeriodYear))
+            expect(year.toString())
         }
-        compose.onNodeWithContentDescription(str(R.string.commonLabelNext)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(year).assertIsDisplayed()
-
-        compose.onNodeWithContentDescription(str(R.string.commonLabelPrevious)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText((LocalDate.now().year - 1).toString()).assertIsDisplayed()
+        tapDesc(str(R.string.commonLabelNext))
+        expect(year.toString(), "next stops at this year")
+        tapDesc(str(R.string.commonLabelPrevious))
+        expect((year - 1).toString())
     }
 
     @Test
     fun aGoalRow_opensTheGoal_andBackReturnsToTheGoalsPage() {
-        val now = Instant.now()
-        runBlocking {
+        val now = container.clock.instant()
+        drive {
             container.goalRepository.insertGoal(
                 GoalEntity(
                     id = "g",
@@ -113,34 +78,14 @@ class StatsNavigationTest {
                 )
             )
         }
-        openPage(StatsPage.GOALS)
-        awaitText("Read books")
-
-        compose.onNodeWithText("Read books").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(str(R.string.goalDetailTitleView)).assertIsDisplayed()
+        launch(seed = false)
+        openStats()
+        tap(str(StatsPage.GOALS.titleRes))
+        tap("Read books")
+        expect(str(R.string.goalDetailTitleView))
 
         pressBack()
-        compose.onNodeWithText("Read books").assertIsDisplayed()
-        assertTrue(
-            "back should return to the Goals page, not the overview",
-            compose.onAllNodesWithText(str(R.string.statsTitle)).fetchSemanticsNodes().isEmpty(),
-        )
-    }
-
-    private fun openPage(page: StatsPage) {
-        val title = str(page.titleRes)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(title))
-        compose.onNodeWithText(title).performClick()
-        compose.waitForIdle()
-    }
-
-    private fun awaitText(text: String) = compose.waitUntil(timeoutMillis = 5_000) {
-        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
-
-    private fun pressBack() {
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
+        expect("Read books")
+        assertFalse("back returns to the Goals page, not the overview", exists(str(R.string.statsTitle)))
     }
 }

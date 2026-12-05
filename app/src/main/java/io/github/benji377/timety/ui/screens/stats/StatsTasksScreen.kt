@@ -71,6 +71,7 @@ import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.TagStats
 import io.github.benji377.timety.util.stats.TaskTiming
 import io.github.benji377.timety.util.tag.TagFilter
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -85,6 +86,7 @@ fun StatsTasksScreen(
     focusViewModel: FocusViewModel = activityScopedViewModel(),
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val allTasks by taskViewModel.allTasks.collectAsState()
     val allRecurring by recurringViewModel.allRecurringTasks.collectAsState()
     val sessions by focusViewModel.allSessions.collectAsState()
@@ -124,7 +126,7 @@ fun StatsTasksScreen(
         PeriodSummary.comparison(
             state.period,
             state.start,
-            ZonedDateTime.now(zone),
+            ZonedDateTime.now(clock.withZone(zone)),
             tasks = tasks,
             recurring = recurring,
         ).tasksCompleted

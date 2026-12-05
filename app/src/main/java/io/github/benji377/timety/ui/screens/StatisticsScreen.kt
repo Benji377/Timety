@@ -72,6 +72,7 @@ import io.github.benji377.timety.util.stats.MoodStats
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
 import io.github.benji377.timety.util.stats.TaskTiming
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
@@ -95,6 +96,7 @@ fun StatisticsScreen(
     goalViewModel: GoalViewModel = viewModel(factory = AppViewModelProvider.Factory),
     moodViewModel: MoodViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val clock = LocalClock.current
     val tasks by taskViewModel.allTasks.collectAsState()
     val recurring by recurringViewModel.allRecurringTasks.collectAsState()
     val dailyFocusTarget by settingsViewModel.dailyFocusTarget.collectAsState()
@@ -151,7 +153,7 @@ fun StatisticsScreen(
         PeriodSummary.comparison(
             ReportPeriod.WEEK,
             weekStart,
-            ZonedDateTime.now(zone),
+            ZonedDateTime.now(clock.withZone(zone)),
             tasks = taskEntities,
             recurring = recurring,
             sessions = sessions,

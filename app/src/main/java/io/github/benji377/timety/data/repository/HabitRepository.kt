@@ -6,7 +6,7 @@ import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitStackEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.util.habit.HabitUtils
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -39,7 +39,8 @@ enum class StackRenameResult {
  * habits.
  */
 class HabitRepository(
-    private val habitDao: HabitDao
+    private val habitDao: HabitDao,
+    private val io: CoroutineDispatcher,
 ) {
     val allHabits: Flow<List<HabitEntity>> = habitDao.getAllHabits()
     val allCompletions: Flow<List<HabitCompletionEntity>> = habitDao.getAllCompletions()
@@ -50,47 +51,47 @@ class HabitRepository(
     // app-vs-widget taps; two unsynchronized taps could both read the same count and overshoot.
     val completionMutex = Mutex()
 
-    suspend fun getHabitById(id: String): HabitEntity? = withContext(Dispatchers.IO) {
+    suspend fun getHabitById(id: String): HabitEntity? = withContext(io) {
         habitDao.getHabitById(id)
     }
 
     suspend fun getCompletionsSince(cutoff: java.time.Instant): List<HabitCompletionEntity> =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             habitDao.getCompletionsSince(cutoff)
         }
 
-    suspend fun insertHabit(habit: HabitEntity) = withContext(Dispatchers.IO) {
+    suspend fun insertHabit(habit: HabitEntity) = withContext(io) {
         habitDao.insertHabit(habit)
         habitDao.syncStacks()
     }
 
-    suspend fun updateHabit(habit: HabitEntity) = withContext(Dispatchers.IO) {
+    suspend fun updateHabit(habit: HabitEntity) = withContext(io) {
         habitDao.updateHabit(habit)
         habitDao.syncStacks()
     }
 
-    suspend fun updateHabits(habits: List<HabitEntity>) = withContext(Dispatchers.IO) {
+    suspend fun updateHabits(habits: List<HabitEntity>) = withContext(io) {
         habitDao.updateHabits(habits)
         habitDao.syncStacks()
     }
 
-    suspend fun deleteHabit(habit: HabitEntity) = withContext(Dispatchers.IO) {
+    suspend fun deleteHabit(habit: HabitEntity) = withContext(io) {
         habitDao.deleteHabit(habit)
         habitDao.syncStacks()
     }
 
-    suspend fun clearAll() = withContext(Dispatchers.IO) {
+    suspend fun clearAll() = withContext(io) {
         habitDao.clearAll()
         habitDao.syncStacks()
     }
 
-    suspend fun getStacks(): List<HabitStackEntity> = withContext(Dispatchers.IO) {
+    suspend fun getStacks(): List<HabitStackEntity> = withContext(io) {
         habitDao.getStacks()
     }
 
     /** Renames stack [oldName] to [newName] (trimmed) and sets whether it is done in order. */
     suspend fun saveStack(oldName: String, newName: String, inOrder: Boolean): StackRenameResult =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             val name = newName.trim()
             when {
                 name.isEmpty() -> StackRenameResult.NAME_EMPTY
@@ -106,16 +107,16 @@ class HabitRepository(
     fun getCompletionsForHabit(habitId: String): Flow<List<HabitCompletionEntity>> =
         habitDao.getCompletionsForHabit(habitId)
 
-    suspend fun insertCompletion(completion: HabitCompletionEntity) = withContext(Dispatchers.IO) {
+    suspend fun insertCompletion(completion: HabitCompletionEntity) = withContext(io) {
         habitDao.insertCompletion(completion)
     }
 
-    suspend fun deleteCompletion(completion: HabitCompletionEntity) = withContext(Dispatchers.IO) {
+    suspend fun deleteCompletion(completion: HabitCompletionEntity) = withContext(io) {
         habitDao.deleteCompletion(completion)
     }
 
     /** Sets the note on one check-in; a blank note clears it. */
-    suspend fun setCompletionNote(id: Long, note: String) = withContext(Dispatchers.IO) {
+    suspend fun setCompletionNote(id: Long, note: String) = withContext(io) {
         habitDao.setCompletionNote(id, note.trim())
     }
 
@@ -123,7 +124,7 @@ class HabitRepository(
      * One check-in tap on [habitId] at [now]: below the day's target it adds one, at the target it
      * removes the latest. Null when the habit no longer exists.
      */
-    suspend fun tapCheckIn(habitId: String, now: Instant = Instant.now()): CheckInChange? {
+    suspend fun tapCheckIn(habitId: String, now: Instant): CheckInChange? {
         val habit = getHabitById(habitId) ?: return null
         return completionMutex.withLock {
             val completions = getCompletionsForHabit(habitId).first()
@@ -148,7 +149,7 @@ class HabitRepository(
         }
     }
 
-    suspend fun setPinnedAt(id: String, pinnedAt: Instant?) = withContext(Dispatchers.IO) {
+    suspend fun setPinnedAt(id: String, pinnedAt: Instant?) = withContext(io) {
         habitDao.setPinnedAt(id, pinnedAt)
     }
 }
