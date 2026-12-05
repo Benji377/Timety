@@ -38,11 +38,14 @@ fun <T : Any, I : Enum<I>> rememberInputsWithValue(
     inputsWithValue: (T) -> Set<I>,
 ): Set<I> {
     val current = latest?.let(inputsWithValue)
-    // A plain set of enums, so it saves as it is.
-    var atEditStart by rememberSaveable(isEditing) { mutableStateOf(current?.let { HashSet(it) }) }
+    var atEditStart by rememberSaveable(isEditing, stateSaver = enumSetSaver()) { mutableStateOf(current) }
     // After a recreation the item is still loading on the first frame; take it once it's there.
     LaunchedEffect(isEditing, current == null) {
-        if (isEditing && atEditStart == null && current != null) atEditStart = HashSet(current)
+        if (isEditing && atEditStart == null && current != null) atEditStart = current
     }
     return if (isEditing) atEditStart ?: current.orEmpty() else current.orEmpty()
 }
+
+/** Saves a set of enums as a list, which a Bundle holds; the state itself stays a read-only set. */
+private fun <I : Enum<I>> enumSetSaver(): Saver<Set<I>?, ArrayList<I>> =
+    Saver(save = { it?.let(::ArrayList) }, restore = { it.toSet() })

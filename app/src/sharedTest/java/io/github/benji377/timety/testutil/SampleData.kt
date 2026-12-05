@@ -110,7 +110,8 @@ data class SampleData(val tag: TagEntity?) {
                     endTime = start.plus(Duration.ofMinutes(45)),
                     totalSecondsFocused = 45 * 60,
                     isCompleted = true,
-                    targetType = if (daysAgo == 0L) FocusTargetType.TASK else FocusTargetType.TAG,
+                    // No linked item is a null target since v9.
+                    targetType = if (daysAgo == 0L) FocusTargetType.TASK else null,
                     targetId = if (daysAgo == 0L) today.id else null,
                     targetLabel = if (daysAgo == 0L) TASK_TODAY else null,
                     note = if (daysAgo == 0L) SESSION_NOTE else "",

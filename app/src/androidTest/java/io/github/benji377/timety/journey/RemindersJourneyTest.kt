@@ -123,6 +123,8 @@ class RemindersJourneyTest : JourneyTest() {
         expect(str(R.string.taskListEmpty), "the list is empty again")
 
         val eleven = LocalTime.of(11, 0)
+        // The Undo of checking off the task would otherwise sit over the Habits + button.
+        waitOutSnackbars()
         openTab(BottomNavItem.Habits)
         tapDesc(str(R.string.commonLabelAdd))
         typeInto(str(R.string.habitDetailLabelName), HABIT)

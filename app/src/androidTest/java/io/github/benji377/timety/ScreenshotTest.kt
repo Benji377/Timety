@@ -23,7 +23,6 @@ import androidx.test.rule.GrantPermissionRule
 import io.github.benji377.timety.data.model.focus.FocusModeEntity
 import io.github.benji377.timety.data.model.focus.FocusModeType
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
-import io.github.benji377.timety.data.model.focus.FocusTargetType
 import io.github.benji377.timety.data.model.focus.PhaseType
 import io.github.benji377.timety.data.model.focus.SessionPhaseEntity
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
@@ -424,7 +423,6 @@ class ScreenshotTest {
                 endTime = end,
                 totalSecondsFocused = (end.epochSecond - start.epochSecond).toInt(),
                 isCompleted = true,
-                targetType = FocusTargetType.TAG,
             )
         focus.insertSession(
             pastSession("session_1", FocusModeEntity.SYSTEM_FLEXIBLE_ID, at(0, 8, 15), at(0, 9, 0))
