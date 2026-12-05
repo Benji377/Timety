@@ -36,8 +36,8 @@ import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
-import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.di.AppContainer
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.ui.navigation.AppRoute
@@ -73,7 +73,7 @@ internal data class HabitWidgetContent(val dueCount: Int, val rows: List<HabitWi
 /** Today's due habits as the widget lists them, with each stacked habit's lock. */
 internal suspend fun loadHabitWidgetContent(context: Context, appContainer: AppContainer): HabitWidgetContent {
     val habitRepository = appContainer.habitRepository
-    val today = LocalDate.now()
+    val today = LocalDate.now(appContainer.clock)
     // Due-today/completed-today checks only look at the current Monday-based week, so a
     // week-bounded query is enough (padded a day for zone-edge completions).
     val weekCutoff = AppDateUtils.startOfWeekMonday(today)
@@ -90,7 +90,7 @@ internal suspend fun loadHabitWidgetContent(context: Context, appContainer: AppC
         )
     }
 
-    val todayHabits = habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it) }
+    val todayHabits = habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it, today) }
     val unorderedStacks = habitRepository.getStacks().filter { !it.inOrder }.mapTo(mutableSetOf()) { it.name }
     return HabitWidgetContent(todayHabits.size, buildRows(context, todayHabits, today, unorderedStacks))
 }
@@ -128,7 +128,7 @@ private fun buildRows(
                     HabitWidgetRow.Habit(
                         id = hwc.habit.id,
                         name = hwc.habit.name,
-                        subtitle = frequencySubtitle(context, hwc),
+                        subtitle = frequencySubtitle(context, hwc, today),
                         isDone = isDone,
                         lock = locks[hwc.habit.id] ?: StackLock.NONE,
                         isStacked = true,
@@ -143,7 +143,7 @@ private fun buildRows(
                 HabitWidgetRow.Habit(
                     id = hwc.habit.id,
                     name = hwc.habit.name,
-                    subtitle = frequencySubtitle(context, hwc),
+                    subtitle = frequencySubtitle(context, hwc, today),
                     isDone = completionStatus[hwc.habit.id] ?: false,
                     lock = StackLock.NONE,
                     isStacked = false,
@@ -155,9 +155,9 @@ private fun buildRows(
 }
 
 /** The habit's schedule, or today's count for a habit done more than once a day. */
-private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions): String =
+private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions, today: LocalDate): String =
     if (hwc.habit.timesPerDay > 1) {
-        "${HabitUtils.countOn(hwc, LocalDate.now()).coerceAtMost(hwc.habit.timesPerDay)}/${hwc.habit.timesPerDay}"
+        "${HabitUtils.countOn(hwc, today).coerceAtMost(hwc.habit.timesPerDay)}/${hwc.habit.timesPerDay}"
     } else when (hwc.habit.frequency) {
         HabitFrequency.DAILY -> context.getString(R.string.habitFreqDaily)
         HabitFrequency.WEEKLY_EXACT -> {
@@ -171,13 +171,13 @@ private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions): Stri
 
         HabitFrequency.WEEKLY_FLEXIBLE -> context.getString(
             R.string.habitFreqFlexible,
-            HabitUtils.getCompletionsThisPeriod(hwc),
+            HabitUtils.getCompletionsThisPeriod(hwc, today),
             hwc.habit.targetCount ?: 0
         )
 
         HabitFrequency.MONTHLY_FLEXIBLE -> context.getString(
             R.string.habitFreqFlexibleMonth,
-            HabitUtils.getCompletionsThisPeriod(hwc),
+            HabitUtils.getCompletionsThisPeriod(hwc, today),
             hwc.habit.targetCount ?: 0
         )
     }
@@ -185,7 +185,7 @@ private fun frequencySubtitle(context: Context, hwc: HabitWithCompletions): Stri
 /** Home-screen widget showing today's due habits, see [loadHabitWidgetContent]. */
 class HabitWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appContainer = (context.applicationContext as TimetyApplication).container
+        val appContainer = context.appContainer
         val content = loadHabitWidgetContent(context, appContainer)
         provideContent {
             GlanceTheme(colors = TimetyWidgetColors) { WidgetContent(context, content.dueCount, content.rows) }

@@ -14,12 +14,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 import java.time.Instant
 
 /** Exposes goals with their progress entries, and owns their completion transitions. */
 class GoalViewModel(
     private val goalRepository: GoalRepository,
-    private val tagRepository: TagRepository
+    private val tagRepository: TagRepository,
+    private val clock: Clock,
 ) : ViewModel() {
     val goalsWithEntries: StateFlow<List<GoalWithEntries>> = goalRepository.allGoalsWithEntries
         .stateIn(
@@ -84,7 +86,7 @@ class GoalViewModel(
         val targetReached = goalWithEntries.progress >= goal.targetValue
         when {
             targetReached && goal.completedAt == null -> {
-                goalRepository.updateGoal(goal.copy(completedAt = Instant.now()))
+                goalRepository.updateGoal(goal.copy(completedAt = clock.instant()))
             }
 
             !targetReached && goal.completedAt != null -> {

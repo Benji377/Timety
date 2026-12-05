@@ -32,7 +32,7 @@ class EveningSummaryTest {
             createdAt = Instant.EPOCH,
             colorValue = 0,
         ),
-        if (done) listOf(HabitCompletionEntity(habitId = name, completionDate = Instant.now())) else emptyList(),
+        if (done) listOf(HabitCompletionEntity(habitId = name, completionDate = now)) else emptyList(),
     )
 
     @Test

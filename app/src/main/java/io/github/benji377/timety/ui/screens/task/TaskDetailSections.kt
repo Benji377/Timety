@@ -83,6 +83,7 @@ import io.github.benji377.timety.util.location.LocationApi
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.ReminderPreset
 import io.github.benji377.timety.util.task.ReminderUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 
 /**
@@ -461,8 +462,9 @@ internal fun TaskReminderField(
     onRemindersChange: (List<Instant>) -> Unit,
     onAddCustom: () -> Unit,
 ) {
+    val clock = LocalClock.current
     val dateFmt = LocalDateFormatSettings.current
-    val now = Instant.now()
+    val now = clock.instant()
     val formatReminder = { time: Instant ->
         "${AppDateFormatUtils.formatDate(time, dateFmt.dateFormatCode)} - " +
                 AppDateFormatUtils.formatTime(time, dateFmt.use24HourFormat)

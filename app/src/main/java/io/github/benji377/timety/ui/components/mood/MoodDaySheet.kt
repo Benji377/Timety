@@ -34,6 +34,7 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.stats.MoodStats
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -52,6 +53,7 @@ fun MoodDaySheet(
     onRemove: (MoodCheckInEntity) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val clock = LocalClock.current
     val dfs = LocalDateFormatSettings.current
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullHeightSheetState()) {
         Column(
@@ -62,7 +64,7 @@ fun MoodDaySheet(
             verticalArrangement = Arrangement.spacedBy(AppTheme.spaceMedium),
         ) {
             Text(
-                text = if (day == LocalDate.now()) {
+                text = if (day == LocalDate.now(clock)) {
                     stringResource(R.string.statsSectionToday)
                 } else {
                     AppDateFormatUtils.formatDate(day, dfs.dateFormatCode)

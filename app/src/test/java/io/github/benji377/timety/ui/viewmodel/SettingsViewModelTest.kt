@@ -8,10 +8,10 @@ import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.testutil.Fixtures
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
-import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.testutil.value
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.idle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,8 +42,10 @@ class SettingsViewModelTest {
     @After
     fun tearDown() = viewModels.clear()
 
-    private fun <T> stores(expected: T, read: () -> T) =
-        assertTrue("expected $expected, got ${read()}", awaitTrue { read() == expected })
+    private fun <T> stores(expected: T, read: () -> T) {
+        idle()
+        assertEquals(expected, read())
+    }
 
     @Test
     fun generalAndTaskSettings_areStored() {
@@ -64,7 +66,7 @@ class SettingsViewModelTest {
         stores(false) { settings.showHomeGreetingFlow.value() }
         stores(14) { settings.upcomingTasksHorizonFlow.value() }
         stores(48) { settings.recurringAutoSkipHoursFlow.value() }
-        stores(java.time.Duration.ofHours(48)) { runBlocking { settings.recurringAutoSkipWindow() } }
+        stores(java.time.Duration.ofHours(48)) { drive { settings.recurringAutoSkipWindow() } }
         stores(false) { settings.askFocusOnTaskCompleteFlow.value() }
         stores(true) { settings.askHabitCheckInNoteFlow.value() }
         stores(true) { settings.blockScreenCaptureFlow.value() }
@@ -121,38 +123,41 @@ class SettingsViewModelTest {
 
     @Test
     fun exactAlarmPrompt_asksUntilDeclined() {
-        assertTrue(runBlocking { vm.isExactAlarmPromptAllowed() })
+        assertTrue(drive { vm.isExactAlarmPromptAllowed() })
 
         vm.declineExactAlarmPrompt()
 
-        assertTrue(awaitTrue { !runBlocking { vm.isExactAlarmPromptAllowed() } })
+        idle()
+        assertTrue(!drive { vm.isExactAlarmPromptAllowed() })
     }
 
     @Test
     fun locationEndpoint_mustBeAReachableHttpUrl() {
-        assertFalse(runBlocking { vm.validateLocationApiEndpoint("") })
-        assertFalse(runBlocking { vm.validateLocationApiEndpoint("ftp://example.org") })
-        assertFalse(runBlocking { vm.validateLocationApiEndpoint("http://127.0.0.1:1") })
+        assertFalse(drive { vm.validateLocationApiEndpoint("") })
+        assertFalse(drive { vm.validateLocationApiEndpoint("ftp://example.org") })
+        assertFalse(drive { vm.validateLocationApiEndpoint("http://127.0.0.1:1") })
     }
 
     @Test
     fun restore_reportsSuccessForAnExport_andTheErrorForAnythingElse() {
         val task = Fixtures.task(title = "Kept")
-        runBlocking { appRule.container.taskRepository.insertTask(task) }
+        drive { appRule.container.taskRepository.insertTask(task) }
         val file = File(appRule.app.cacheDir, "backup-test.json")
-        runBlocking { appRule.container.backupService.exportToUri(Uri.fromFile(file)) }.getOrThrow()
-        runBlocking { appRule.container.taskRepository.deleteTask(task) }
+        drive { appRule.container.backupService.exportToUri(Uri.fromFile(file)) }.getOrThrow()
+        drive { appRule.container.taskRepository.deleteTask(task) }
 
         vm.restoreBackup(Uri.fromFile(file))
-        assertTrue(awaitTrue { vm.restoreOutcome.value != null })
+        idle()
+        assertTrue(vm.restoreOutcome.value != null)
         assertEquals(RestoreOutcome.Success, vm.restoreOutcome.value)
-        assertEquals("Kept", runBlocking { appRule.container.taskRepository.getTaskById(task.id) }?.title)
+        assertEquals("Kept", drive { appRule.container.taskRepository.getTaskById(task.id) }?.title)
         vm.consumeRestoreOutcome()
         assertEquals(null, vm.restoreOutcome.value)
 
         val junk = File(appRule.app.cacheDir, "junk.json").apply { writeText("not a backup") }
         vm.restoreBackup(Uri.fromFile(junk))
-        assertTrue(awaitTrue { vm.restoreOutcome.value != null })
+        idle()
+        assertTrue(vm.restoreOutcome.value != null)
         val failure = vm.restoreOutcome.value as RestoreOutcome.Failure
         assertTrue(failure.message.isNotBlank() && failure.message.length <= 300)
         file.delete()

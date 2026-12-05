@@ -28,6 +28,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import io.github.benji377.timety.di.appContainer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +75,7 @@ fun LocationPickerScreen(
     var errorState by remember { mutableStateOf<LocationError?>(null) }
 
     val coroutineScope = rememberCoroutineScope()
+    val io = LocalContext.current.appContainer.dispatchers.io
     var searchJob by remember { mutableStateOf<Job?>(null) }
     val locationApiEndpoint by settingsViewModel.locationApiEndpoint.collectAsState()
 
@@ -85,7 +88,7 @@ fun LocationPickerScreen(
                 errorState = null
 
                 try {
-                    searchResults = LocationApi.search(locationApiEndpoint, searchQuery)
+                    searchResults = LocationApi.search(locationApiEndpoint, searchQuery, io)
                 } catch (e: LocationServerException) {
                     errorState = LocationError.Server(e.code)
                     searchResults = emptyList()

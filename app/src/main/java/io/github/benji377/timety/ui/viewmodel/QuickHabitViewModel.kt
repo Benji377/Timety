@@ -1,9 +1,10 @@
 package io.github.benji377.timety.ui.viewmodel
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.repository.QuickHabitRepository
-import io.github.benji377.timety.services.ReminderScheduler
+import io.github.benji377.timety.services.Reminders
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -11,9 +12,9 @@ import kotlinx.coroutines.launch
 
 /** Exposes quick habits (interval reminders) and keeps their alarms in sync with edits. */
 class QuickHabitViewModel(
-    private val application: android.app.Application,
     private val quickHabitRepository: QuickHabitRepository,
-) : androidx.lifecycle.AndroidViewModel(application) {
+    private val reminders: Reminders,
+) : ViewModel() {
     val quickHabits: StateFlow<List<QuickHabitEntity>> = quickHabitRepository.allQuickHabits
         .stateIn(
             scope = viewModelScope,
@@ -24,14 +25,14 @@ class QuickHabitViewModel(
     fun addQuickHabit(quickHabit: QuickHabitEntity) {
         viewModelScope.launch {
             quickHabitRepository.insert(quickHabit)
-            scheduleQuickHabit(quickHabit)
+            reminders.scheduleQuickHabit(quickHabit)
         }
     }
 
     fun updateQuickHabit(quickHabit: QuickHabitEntity) {
         viewModelScope.launch {
             quickHabitRepository.update(quickHabit)
-            scheduleQuickHabit(quickHabit)
+            reminders.scheduleQuickHabit(quickHabit)
         }
     }
 
@@ -43,11 +44,7 @@ class QuickHabitViewModel(
     fun deleteQuickHabit(quickHabit: QuickHabitEntity) {
         viewModelScope.launch {
             quickHabitRepository.delete(quickHabit)
-            ReminderScheduler.create(application).cancelQuickHabit(quickHabit.id)
+            reminders.cancelQuickHabit(quickHabit.id)
         }
-    }
-
-    private suspend fun scheduleQuickHabit(quickHabit: QuickHabitEntity) {
-        ReminderScheduler.create(application).scheduleQuickHabit(quickHabit)
     }
 }

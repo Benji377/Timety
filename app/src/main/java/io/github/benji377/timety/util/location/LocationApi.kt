@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import io.github.benji377.timety.data.model.task.TaskPlace
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -22,8 +22,8 @@ object LocationApi {
      * Throws [LocationServerException] on a non-200 response and the usual
      * IO exceptions when offline or unreachable.
      */
-    suspend fun search(endpoint: String, query: String, limit: Int = 10): List<JSONObject> =
-        withContext(Dispatchers.IO) {
+    suspend fun search(endpoint: String, query: String, io: CoroutineDispatcher, limit: Int = 10): List<JSONObject> =
+        withContext(io) {
             val baseUrl = if (endpoint.endsWith("/")) endpoint else "$endpoint/"
             val encodedQuery = URLEncoder.encode(query.trim(), "UTF-8")
             val url = URL("${baseUrl}?q=$encodedQuery&limit=$limit")

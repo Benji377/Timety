@@ -69,7 +69,7 @@ internal fun sessionToBackupJson(session: FocusSessionEntity, distractions: List
         }))
     }
 
-internal fun sessionFromBackup(json: JSONObject): Pair<FocusSessionEntity, List<DistractionEntity>> {
+internal fun sessionFromBackup(json: JSONObject, now: Instant): Pair<FocusSessionEntity, List<DistractionEntity>> {
     val id = json.stringOrNull("id") ?: newId()
     val targetType = json.enumOr("targetType", FocusTargetType.TAG)
     // Older backups store the focus tag as a tag session's target; only items are targets now.
@@ -77,7 +77,7 @@ internal fun sessionFromBackup(json: JSONObject): Pair<FocusSessionEntity, List<
     val session = FocusSessionEntity(
         id = id,
         modeId = json.stringOrNull("modeId") ?: "",
-        startTime = json.instantOrNull("startTime") ?: Instant.now(),
+        startTime = json.instantOrNull("startTime") ?: now,
         endTime = json.instantOrNull("endTime"),
         totalSecondsFocused = json.optInt("totalSecondsFocused", 0),
         isCompleted = json.optBoolean("isCompleted", false),
@@ -89,7 +89,7 @@ internal fun sessionFromBackup(json: JSONObject): Pair<FocusSessionEntity, List<
     val distractions = json.objects("distractions").map { distraction ->
         DistractionEntity(
             sessionId = id,
-            time = distraction.instantOrNull("time") ?: Instant.now(),
+            time = distraction.instantOrNull("time") ?: now,
             type = distraction.enumOr("type", DistractionType.DISTRACTED),
             note = distraction.stringOrNull("note") ?: "",
         )

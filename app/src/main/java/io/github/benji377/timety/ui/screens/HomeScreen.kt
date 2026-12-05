@@ -77,6 +77,7 @@ import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.due
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -106,6 +107,7 @@ fun HomeScreen(
     onNavigateToStatistics: () -> Unit = {},
     onOpenNameSetting: () -> Unit = {},
 ) {
+    val clock = LocalClock.current
     val tasks by taskViewModel.allTasks.collectAsState()
     val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
     val unorderedStacks by habitViewModel.unorderedStacks.collectAsState()
@@ -126,7 +128,7 @@ fun HomeScreen(
         when (row) {
             is HomeTaskRow.OneOff -> TaskListTile(
                 task = row.task.task,
-                isOverdue = row.task.task.due?.isOverdue(Instant.now()) == true,
+                isOverdue = row.task.task.due?.isOverdue(clock.instant()) == true,
                 enableDismissible = false,
                 showDescription = false,
                 subtasksCompleted = row.task.subtasks.count { it.isCompleted },
@@ -156,7 +158,7 @@ fun HomeScreen(
 
     val userName = userProfile?.name ?: "User"
 
-    val todayLocalDate = LocalDate.now()
+    val todayLocalDate = LocalDate.now(clock)
     val showMoodCard = isMoodCardDue(moodViewModel, todayLocalDate)
     val habitCheckIn = rememberHabitCheckIn(habitViewModel, settingsViewModel)
     val focusTargetToday = dailyFocusTarget.minutesOn(todayLocalDate)
@@ -164,7 +166,7 @@ fun HomeScreen(
     val focusMinsToday = remember(sessions, todayLocalDate) {
         focusViewModel.getMinutesFocusedOnDay(todayLocalDate)
     }
-    val currentHour = LocalTime.now().hour
+    val currentHour = LocalTime.now(clock).hour
     val greeting = when (currentHour) {
         in 0..4 -> stringResource(R.string.greetingDeepNight, userName)
         in 5..11 -> stringResource(R.string.greetingMorning, userName)
@@ -205,13 +207,13 @@ fun HomeScreen(
 
     // Today's habits: scheduled for today and not yet at their weekly target (excluding today's own completion).
     val todaysHabits = remember(habitsWithCompletions, todayLocalDate) {
-        habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it) }
+        habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it, todayLocalDate) }
     }
 
     // Recurring tasks join the due/upcoming accordions while actionable, keyed by status so each
     // tile gets its overdue/today border color.
     val recurringByStatus = remember(recurringItems, todayLocalDate, upcomingWindowDays) {
-        val now = Instant.now()
+        val now = clock.instant()
         recurringItems.map { it.task }
             .filter { it.pinnedAt == null }
             .sortedBy { it.dueDate }
@@ -236,7 +238,7 @@ fun HomeScreen(
     }
     // Open pinned tasks of both kinds, oldest pin first; a done one-off task is never pinned.
     val pinnedRows = remember(tasks, recurringItems, upcomingWindowDays) {
-        val now = Instant.now()
+        val now = clock.instant()
         val oneOff = tasks.filter { it.task.pinnedAt != null && !it.task.isCompleted }
             .map { HomeTaskRow.OneOff(it) to it.task.pinnedAt!! }
         val recurring = recurringItems.map { it.task }.filter { it.pinnedAt != null }
@@ -421,7 +423,7 @@ fun HomeScreen(
                                         unorderedStacks = unorderedStacks,
                                         habitBuilder = { hc, isDone, isStacked, lock, _ ->
                                             val completionsThisPeriod =
-                                                HabitUtils.getCompletionsThisPeriod(hc)
+                                                HabitUtils.getCompletionsThisPeriod(hc, todayLocalDate)
                                             HabitListTile(
                                                 habit = hc.habit,
                                                 isCompleted = isDone,
@@ -583,11 +585,12 @@ private fun DailyGoalBar(progress: Float, modifier: Modifier = Modifier) {
 /** Whether to ask for [today]'s mood now. The clock is read again whenever the app comes back. */
 @Composable
 private fun isMoodCardDue(moodViewModel: MoodViewModel, today: LocalDate): Boolean {
+    val clock = LocalClock.current
     val schedule by moodViewModel.schedule.collectAsState()
     val checkInsByDay by moodViewModel.checkInsByDay.collectAsState()
-    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    var now by remember { mutableStateOf(ZonedDateTime.now(clock)) }
     LifecycleResumeEffect(Unit) {
-        now = ZonedDateTime.now()
+        now = ZonedDateTime.now(clock)
         onPauseOrDispose {}
     }
     val todaysCheckIns = (checkInsByDay ?: return false)[AppDateUtils.dayKey(today)].orEmpty()

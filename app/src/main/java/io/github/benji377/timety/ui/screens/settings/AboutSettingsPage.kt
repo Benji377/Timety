@@ -34,6 +34,14 @@ import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.WarningAccent
 
+/** The web pages the About page opens. */
+enum class ExternalLink(val url: String) {
+    GUIDES("https://timety.benji377.dev/docs"),
+    FEEDBACK("https://tally.so/r/ODbEoA"),
+    DONATE("https://github.com/sponsors/Benji377"),
+    SOURCE_CODE("https://github.com/Benji377/Timety"),
+}
+
 /** About page: the guides and feedback links, then the app card with version and project links. */
 @Composable
 internal fun AboutSettings() {
@@ -55,7 +63,7 @@ internal fun AboutSettings() {
         icon = AppIcons.MenuBook,
         iconTint = FocusColor,
         trailing = SettingsTrailing.EXTERNAL,
-        onClick = { openUrl("https://timety.benji377.dev/docs") }
+        onClick = { openUrl(ExternalLink.GUIDES.url) }
     )
     NavSettingsItem(
         title = stringResource(R.string.settingsLabelFeedback),
@@ -63,7 +71,7 @@ internal fun AboutSettings() {
         icon = AppIcons.BugReport,
         iconTint = HabitColor,
         trailing = SettingsTrailing.EXTERNAL,
-        onClick = { openUrl("https://tally.so/r/ODbEoA") }
+        onClick = { openUrl(ExternalLink.FEEDBACK.url) }
     )
 
     SettingsGroupDivider()
@@ -122,7 +130,7 @@ internal fun AboutSettings() {
                 icon = AppIcons.FavoriteFilled,
                 iconTint = Color.Red,
                 trailing = SettingsTrailing.EXTERNAL,
-                onClick = { openUrl("https://github.com/sponsors/Benji377") }
+                onClick = { openUrl(ExternalLink.DONATE.url) }
             )
             NavSettingsItem(
                 title = stringResource(R.string.settingsLabelSourceCode),
@@ -130,7 +138,7 @@ internal fun AboutSettings() {
                 icon = AppIcons.Code,
                 iconTint = Color.Blue,
                 trailing = SettingsTrailing.EXTERNAL,
-                onClick = { openUrl("https://github.com/Benji377/Timety") }
+                onClick = { openUrl(ExternalLink.SOURCE_CODE.url) }
             )
         }
     }

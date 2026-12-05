@@ -1,6 +1,6 @@
 package io.github.benji377.timety.ui.viewmodel
 
-import androidx.glance.appwidget.updateAll
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
@@ -10,10 +10,11 @@ import io.github.benji377.timety.data.repository.CheckInChange
 import io.github.benji377.timety.data.repository.HabitRepository
 import io.github.benji377.timety.data.repository.StackRenameResult
 import io.github.benji377.timety.data.repository.TagRepository
-import io.github.benji377.timety.services.ReminderScheduler
+import io.github.benji377.timety.services.Reminders
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.spliceOrder
-import io.github.benji377.timety.widget.HabitWidget
+import io.github.benji377.timety.widget.WidgetRefresher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -33,10 +35,13 @@ data class PendingCheckInNote(val habit: HabitEntity, val change: CheckInChange)
 
 /** Exposes habits and their completions, and applies reminder/widget side effects for changes to them. */
 class HabitViewModel(
-    private val application: android.app.Application,
     private val habitRepository: HabitRepository,
-    private val tagRepository: TagRepository
-) : androidx.lifecycle.AndroidViewModel(application) {
+    private val tagRepository: TagRepository,
+    private val reminders: Reminders,
+    private val widgets: WidgetRefresher,
+    default: CoroutineDispatcher,
+    private val clock: Clock,
+) : ViewModel() {
     val allHabits: StateFlow<List<HabitEntity>> = habitRepository.allHabits
         .stateIn(
             scope = viewModelScope,
@@ -56,31 +61,25 @@ class HabitViewModel(
                     completions = completionsByHabit[habit.id].orEmpty()
                 )
             }
-        }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(
+        }.flowOn(default).stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
 
-    private fun updateWidgets() {
-        viewModelScope.launch {
-            HabitWidget().updateAll(application)
-        }
-    }
-
     fun addHabit(habit: HabitEntity, tagIds: Set<String> = emptySet()) {
         launchToCompletion {
             habitRepository.insertHabit(habit)
             tagRepository.setItemTags(TaggedItemType.HABIT, habit.id, tagIds)
-            refreshHabitReminder(habit.id)
-            HabitWidget().updateAll(application)
+            reminders.refreshHabit(habit.id)
+            widgets.refreshHabits()
         }
     }
 
     /** Pins the habit to the top of Home's habits on its due days, or unpins it. */
     fun setPinned(habitId: String, pinned: Boolean) {
         viewModelScope.launch {
-            habitRepository.setPinnedAt(habitId, if (pinned) Instant.now() else null)
+            habitRepository.setPinnedAt(habitId, if (pinned) clock.instant() else null)
         }
     }
 
@@ -100,7 +99,7 @@ class HabitViewModel(
     fun saveStack(oldName: String, newName: String, inOrder: Boolean, onResult: (StackRenameResult) -> Unit) {
         viewModelScope.launch {
             val result = habitRepository.saveStack(oldName, newName, inOrder)
-            if (result == StackRenameResult.SAVED) HabitWidget().updateAll(application)
+            if (result == StackRenameResult.SAVED) widgets.refreshHabits()
             onResult(result)
         }
     }
@@ -110,25 +109,17 @@ class HabitViewModel(
         launchToCompletion {
             habitRepository.updateHabit(habit)
             tagIds?.let { tagRepository.setItemTags(TaggedItemType.HABIT, habit.id, it) }
-            refreshHabitReminder(habit.id)
-            HabitWidget().updateAll(application)
+            reminders.refreshHabit(habit.id)
+            widgets.refreshHabits()
         }
     }
 
     fun deleteHabit(habit: HabitEntity) {
         launchToCompletion {
             habitRepository.deleteHabit(habit)
-            cancelHabitReminder(habit.id)
-            HabitWidget().updateAll(application)
+            reminders.cancelHabit(habit.id)
+            widgets.refreshHabits()
         }
-    }
-
-    private suspend fun refreshHabitReminder(habitId: String) =
-        ReminderScheduler.refreshHabitReminder(application, habitId)
-
-    private suspend fun cancelHabitReminder(habitId: String) {
-        ReminderScheduler.create(application)
-            .cancelHabitReminder(habitId)
     }
 
     /**
@@ -144,7 +135,7 @@ class HabitViewModel(
             val renumbered = spliceOrder(allStandalone, HabitEntity::id, newSectionOrder)
                 .mapIndexed { index, habit -> habit.copy(sortOrder = index) }
             habitRepository.updateHabits(renumbered)
-            updateWidgets()
+            widgets.refreshHabits()
         }
     }
 
@@ -161,7 +152,7 @@ class HabitViewModel(
             val renumbered = spliceOrder(fullStack, HabitEntity::id, newSectionOrder)
                 .mapIndexed { index, habit -> habit.copy(stackOrder = index) }
             habitRepository.updateHabits(renumbered)
-            updateWidgets()
+            widgets.refreshHabits()
         }
     }
 
@@ -170,7 +161,7 @@ class HabitViewModel(
         viewModelScope.launch {
             val habits = habitsWithCompletions.value.map { it.habit }
             habitRepository.updateHabits(HabitUtils.renumberStacks(habits, newSectionOrder))
-            updateWidgets()
+            widgets.refreshHabits()
         }
     }
 
@@ -183,11 +174,11 @@ class HabitViewModel(
     /** One check-in tap on [habitId] today; see [HabitRepository.tapCheckIn]. */
     fun toggleCompletionToday(habitId: String, onChange: (CheckInChange) -> Unit = {}) {
         viewModelScope.launch {
-            val change = habitRepository.tapCheckIn(habitId) ?: return@launch
+            val change = habitRepository.tapCheckIn(habitId, clock.instant()) ?: return@launch
             onChange(change)
             // Done drops today's remaining reminders; undone brings them back.
-            refreshHabitReminder(habitId)
-            updateWidgets()
+            reminders.refreshHabit(habitId)
+            widgets.refreshHabits()
         }
     }
 
@@ -195,8 +186,8 @@ class HabitViewModel(
     fun deleteCompletion(completion: HabitCompletionEntity) {
         viewModelScope.launch {
             habitRepository.completionMutex.withLock { habitRepository.deleteCompletion(completion) }
-            refreshHabitReminder(completion.habitId)
-            updateWidgets()
+            reminders.refreshHabit(completion.habitId)
+            widgets.refreshHabits()
         }
     }
 
@@ -222,8 +213,8 @@ class HabitViewModel(
     fun undoCheckIn(change: CheckInChange) {
         viewModelScope.launch {
             habitRepository.undoCheckIn(change)
-            refreshHabitReminder(change.completion.habitId)
-            updateWidgets()
+            reminders.refreshHabit(change.completion.habitId)
+            widgets.refreshHabits()
         }
     }
 
@@ -235,14 +226,14 @@ class HabitViewModel(
                 val completions = completionsOf(habitId) ?: return@launch
                 val targetDay = date.atZone(ZoneId.systemDefault()).toLocalDate()
                 // Habits can't be completed ahead of time; the screens disable future days too.
-                if (targetDay.isAfter(LocalDate.now())) return@launch
+                if (targetDay.isAfter(LocalDate.now(clock))) return@launch
                 if (HabitUtils.isCompletedOn(HabitWithCompletions(habit, completions), targetDay)) return@launch
                 habitRepository.insertCompletion(
                     HabitCompletionEntity(habitId = habitId, completionDate = date)
                 )
             }
-            refreshHabitReminder(habitId)
-            updateWidgets()
+            reminders.refreshHabit(habitId)
+            widgets.refreshHabits()
         }
     }
 
@@ -256,8 +247,8 @@ class HabitViewModel(
                     .maxByOrNull { it.completionDate } ?: return@launch
                 habitRepository.deleteCompletion(completion)
             }
-            refreshHabitReminder(habitId)
-            updateWidgets()
+            reminders.refreshHabit(habitId)
+            widgets.refreshHabits()
         }
     }
 }

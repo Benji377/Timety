@@ -6,12 +6,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.TaskEntity
-import io.github.benji377.timety.testutil.TestAppContainer
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -20,7 +20,10 @@ import java.time.Instant
 @RunWith(AndroidJUnit4::class)
 class TagRepositoryTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+
+    private val container get() = appRule.container
     private val tags get() = container.tagRepository
 
     private val work = TagEntity("work", "Work", 1)
@@ -29,22 +32,19 @@ class TagRepositoryTest {
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
-        runBlocking {
+        drive {
             tags.getOrCreateTag(work)
             tags.getOrCreateTag(meeting)
             container.taskRepository.insertTask(task)
         }
     }
 
-    @After
-    fun tearDown() = container.close()
 
     private suspend fun taskTagIds() =
         tags.tagsByItem(TaggedItemType.TASK).first()[task.id].orEmpty().map { it.id }.toSet()
 
     @Test
-    fun creatingATagWithATakenName_returnsTheExistingOne() = runBlocking {
+    fun creatingATagWithATakenName_returnsTheExistingOne() = drive {
         val created = tags.getOrCreateTag(TagEntity("other", "WORK", 9))
 
         assertEquals(work, created)
@@ -52,7 +52,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    fun settingTags_replacesTheOldOnes() = runBlocking {
+    fun settingTags_replacesTheOldOnes() = drive {
         tags.setItemTags(TaggedItemType.TASK, task.id, setOf(work.id))
         tags.setItemTags(TaggedItemType.TASK, task.id, setOf(meeting.id))
 
@@ -60,7 +60,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    fun settingATagDeletedInTheMeantime_skipsIt() = runBlocking {
+    fun settingATagDeletedInTheMeantime_skipsIt() = drive {
         tags.deleteTag(work)
 
         tags.setItemTags(TaggedItemType.TASK, task.id, setOf(work.id, meeting.id))
@@ -69,7 +69,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    fun editingATag_keepsItsAttachments() = runBlocking {
+    fun editingATag_keepsItsAttachments() = drive {
         tags.setItemTags(TaggedItemType.TASK, task.id, setOf(work.id))
 
         tags.updateTag(work.copy(name = "Job", colorValue = 3))
@@ -79,7 +79,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    fun deletingATag_removesItFromItsItems() = runBlocking {
+    fun deletingATag_removesItFromItsItems() = drive {
         tags.setItemTags(TaggedItemType.TASK, task.id, setOf(work.id, meeting.id))
 
         tags.deleteTag(work)
@@ -88,7 +88,7 @@ class TagRepositoryTest {
     }
 
     @Test
-    fun deletingAnItem_removesItsAttachmentsButNotTheTags() = runBlocking {
+    fun deletingAnItem_removesItsAttachmentsButNotTheTags() = drive {
         tags.setItemTags(TaggedItemType.TASK, task.id, setOf(work.id))
 
         container.taskRepository.deleteTask(task)

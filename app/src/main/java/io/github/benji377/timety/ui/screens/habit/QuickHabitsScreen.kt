@@ -70,6 +70,7 @@ import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.QuickHabitViewModel
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.QuickHabitScheduling
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -251,6 +252,7 @@ private fun QuickHabitEditDialog(
     onDismiss: () -> Unit,
     onConfirm: (QuickHabitEntity) -> Unit,
 ) {
+    val clock = LocalClock.current
     val isEditing = initial != null
     var name by remember { mutableStateOf(initial?.name ?: "") }
     // Interval is entered freely as a number plus a minutes/hours unit. Default to 2 hours.
@@ -431,7 +433,7 @@ private fun QuickHabitEditDialog(
                             id = UUID.randomUUID().toString(),
                             name = name.trim(),
                             intervalMinutes = intervalMinutes,
-                            createdAt = java.time.Instant.now(),
+                            createdAt = clock.instant(),
                         )).copy(
                             name = name.trim(),
                             intervalMinutes = intervalMinutes,

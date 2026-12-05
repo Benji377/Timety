@@ -31,6 +31,7 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -46,9 +47,10 @@ fun HabitTodayCard(
     settingsViewModel: SettingsViewModel,
     onOpenHistory: () -> Unit,
 ) {
+    val clock = LocalClock.current
     val habit = habitWithCompletions.habit
     val zone = ZoneId.systemDefault()
-    val today = LocalDate.now()
+    val today = LocalDate.now(clock)
     val todays = habitWithCompletions.completions
         .filter { it.completionDate.atZone(zone).toLocalDate() == today }
         .sortedBy { it.completionDate }

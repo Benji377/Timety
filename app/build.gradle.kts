@@ -1,4 +1,5 @@
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import java.time.Duration
 
 plugins {
     alias(libs.plugins.android.application)
@@ -22,6 +23,8 @@ android {
         versionName = "3.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // A hung device test fails after 2 minutes instead of eating the job timeout.
+        testInstrumentationRunnerArguments["timeout_msec"] = "120000"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -31,9 +34,10 @@ android {
         localeFilters += setOf("en", "de", "it", "in-rID", "b+lld", "ru", "zh-rCN")
     }
 
-    // Committed Room schemas as test assets for MigrationTestHelper.
+    // Committed Room schemas as assets for MigrationTestHelper, which runs on Robolectric and reads
+    // the debug assets. They ship in the debug APK only; the release APK is unchanged.
     sourceSets {
-        getByName("androidTest") {
+        getByName("debug") {
             assets.directories.add("$projectDir/schemas")
         }
     }
@@ -113,7 +117,13 @@ android {
                 // Robolectric's FileDescriptor shim reaches into JDK internals.
                 it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
                 // Each Robolectric test class boots a whole app; spread the classes over half the cores.
-                it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+                // -PtestForks=2 reproduces CI's shape locally.
+                it.maxParallelForks = providers.gradleProperty("testForks").map(String::toInt)
+                    .getOrElse((Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1))
+                // Below the CI job timeout, so the report steps still run after a hang.
+                it.timeout.set(Duration.ofMinutes(10))
+                // The zone CI runs in, so a local run sees the same days.
+                it.systemProperty("user.timezone", "UTC")
                 // Robolectric loads app classes through its own class loader; JaCoCo has to see them.
                 it.extensions.configure<JacocoTaskExtension> {
                     isIncludeNoLocationClasses = true
@@ -165,7 +175,7 @@ ksp {
 // navigation-compose strictly pins kotlinx-serialization 1.7.3, which crashes
 // room-testing's schema parser; force the newer version on the test classpath.
 val kotlinxSerialization = libs.versions.kotlinxSerialization.get()
-configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+configurations.matching { it.name.contains("UnitTest") }.configureEach {
     resolutionStrategy.force(
         "org.jetbrains.kotlinx:kotlinx-serialization-core:$kotlinxSerialization",
         "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:$kotlinxSerialization",
@@ -180,6 +190,13 @@ detekt {
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     // Production code only, like lint; tests never ship.
     source.setFrom("src/main/java")
+}
+
+// One local command that means "would CI pass?".
+tasks.register("ciCheck") {
+    group = "verification"
+    description = "Runs the required CI checks: detekt, lint, unit tests and the release build."
+    dependsOn("detekt", "lintDebug", "testDebugUnitTest", "assembleRelease")
 }
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
@@ -214,7 +231,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-    androidTestImplementation(libs.room.testing)
+    testImplementation(libs.room.testing)
 
     // DataStore
     implementation(libs.androidx.datastore.preferences)
@@ -229,6 +246,7 @@ dependencies {
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.junit)
     testImplementation(platform(libs.compose.bom))

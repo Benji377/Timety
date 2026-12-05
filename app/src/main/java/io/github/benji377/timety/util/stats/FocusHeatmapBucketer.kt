@@ -45,7 +45,7 @@ object FocusHeatmapBucketer {
 
     fun grid(
         sessions: List<FocusSessionEntity>,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
     ): HeatmapGrid {
         // A session that crosses midnight is split across the days it spans, so each cell reflects

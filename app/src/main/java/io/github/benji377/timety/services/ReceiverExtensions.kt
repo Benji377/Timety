@@ -1,21 +1,20 @@
 package io.github.benji377.timety.services
 
 import android.content.BroadcastReceiver
+import android.content.Context
 import android.util.Log
+import io.github.benji377.timety.di.appContainer
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Runs [block] on the IO dispatcher while goAsync keeps the broadcast alive, finishing the
- * pending result when the block completes or throws. A failure is logged rather than rethrown:
- * uncaught, it would crash the process from a background broadcast.
+ * Runs [block] in the app's background scope while goAsync keeps the broadcast alive, finishing
+ * the pending result when the block completes or throws. A failure is logged rather than
+ * rethrown: uncaught, it would crash the process from a background broadcast.
  */
-internal fun BroadcastReceiver.launchAsync(block: suspend () -> Unit) {
+internal fun BroadcastReceiver.launchAsync(context: Context, block: suspend () -> Unit) {
     val pendingResult = goAsync()
-    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+    context.appContainer.applicationScope.launch {
         try {
             block()
         } catch (e: CancellationException) {

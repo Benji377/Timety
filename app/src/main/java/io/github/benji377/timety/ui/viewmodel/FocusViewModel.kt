@@ -1,6 +1,6 @@
 package io.github.benji377.timety.ui.viewmodel
 
-import androidx.glance.appwidget.updateAll
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.benji377.timety.data.model.focus.DistractionEntity
 import io.github.benji377.timety.data.model.focus.DistractionType
@@ -22,10 +22,10 @@ import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.services.CompletionActions
 import io.github.benji377.timety.services.FocusTimerManager
-import io.github.benji377.timety.services.ReminderScheduler
+import io.github.benji377.timety.services.Reminders
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.stats.FocusSessionDayStats
-import io.github.benji377.timety.widget.HabitWidget
+import io.github.benji377.timety.widget.WidgetRefresher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -66,11 +67,14 @@ class FocusLinkRepositories(
  * focus phase is logged. A discarded session completes nothing.
  */
 class FocusViewModel(
-    application: android.app.Application,
     private val focusRepository: FocusRepository,
     private val settingsRepository: SettingsRepository,
     links: FocusLinkRepositories,
-) : androidx.lifecycle.AndroidViewModel(application) {
+    private val reminders: Reminders,
+    private val widgets: WidgetRefresher,
+    private val clock: Clock,
+) : ViewModel() {
+    private val completionActions = CompletionActions(reminders, widgets, clock)
     private val habitRepository = links.habits
     private val taskRepository = links.tasks
     private val recurringTaskRepository = links.recurringTasks
@@ -194,7 +198,7 @@ class FocusViewModel(
                 }
 
                 if (sessionStartTime == null) {
-                    sessionStartTime = Instant.now().minusSeconds(durationSeconds.toLong())
+                    sessionStartTime = clock.instant().minusSeconds(durationSeconds.toLong())
                 }
 
                 var isLastPhase = false
@@ -255,7 +259,7 @@ class FocusViewModel(
         if (!isRestPhase && seconds > 0) {
             sessionAccumulatedFocusSeconds += seconds
             if (sessionStartTime == null) {
-                sessionStartTime = Instant.now().minusSeconds(seconds.toLong())
+                sessionStartTime = clock.instant().minusSeconds(seconds.toLong())
             }
         }
     }
@@ -272,9 +276,9 @@ class FocusViewModel(
             val sessionToLog = FocusSessionEntity(
                 id = currentSessionId,
                 modeId = modeId,
-                startTime = startedAt ?: sessionStartTime ?: Instant.now()
+                startTime = startedAt ?: sessionStartTime ?: clock.instant()
                     .minusSeconds(sessionAccumulatedFocusSeconds.toLong()),
-                endTime = endedAt ?: Instant.now(),
+                endTime = endedAt ?: clock.instant(),
                 totalSecondsFocused = sessionAccumulatedFocusSeconds,
                 isCompleted = true,
             ).withTarget(selectedTarget.value)
@@ -312,19 +316,16 @@ class FocusViewModel(
      */
     private suspend fun autoCompleteTarget(target: FocusTargetSelection) {
         when (target.type) {
-            FocusTargetType.TASK -> CompletionActions.completeTask(
-                getApplication(), taskRepository, target.id
-            )
+            FocusTargetType.TASK -> completionActions.completeTask(taskRepository, target.id)
 
             FocusTargetType.RECURRING_TASK -> {
                 val entry = recurringTaskRepository.observeTask(target.id).first() ?: return
                 // Once per day, like a habit: a second session must not log another occurrence.
-                val today = LocalDate.now()
+                val today = LocalDate.now(clock)
                 val zone = ZoneId.systemDefault()
                 if (entry.completed.any { it.completedAt.atZone(zone).toLocalDate() == today }) return
                 val task = entry.task
-                CompletionActions.completeRecurringOccurrence(
-                    getApplication(),
+                completionActions.completeRecurringOccurrence(
                     recurringTaskRepository,
                     task,
                     autoSkip = settingsRepository.recurringAutoSkipWindow(),
@@ -342,16 +343,16 @@ class FocusViewModel(
         // the same row; unsynchronized, a concurrent tap could add a duplicate completion.
         habitRepository.completionMutex.withLock {
             val completions = habitRepository.getCompletionsForHabit(habitId).first()
-            if (HabitUtils.isCompletedOn(HabitWithCompletions(habit, completions), LocalDate.now())) {
+            if (HabitUtils.isCompletedOn(HabitWithCompletions(habit, completions), LocalDate.now(clock))) {
                 return
             }
             habitRepository.insertCompletion(
-                HabitCompletionEntity(habitId = habitId, completionDate = Instant.now())
+                HabitCompletionEntity(habitId = habitId, completionDate = clock.instant())
             )
         }
-        ReminderScheduler.refreshHabitReminder(getApplication(), habitId)
+        reminders.refreshHabit(habitId)
         // Auto-completion bypasses HabitViewModel, so refresh the habit widget here too.
-        HabitWidget().updateAll(getApplication())
+        widgets.refreshHabits()
     }
 
     private suspend fun ensureSystemModes(modes: List<FocusModeEntity>) {
@@ -374,7 +375,7 @@ class FocusViewModel(
         pendingDistractions.add(
             DistractionEntity(
                 sessionId = currentSessionId,
-                time = Instant.now(),
+                time = clock.instant(),
                 type = type,
                 note = note
             )
@@ -413,7 +414,7 @@ class FocusViewModel(
         allSessions.value.sumOf { FocusSessionDayStats.minutesByDay(it, zone)[day] ?: 0 }
 
     fun getMinutesFocusedToday(zone: ZoneId = ZoneId.systemDefault()): Int =
-        getMinutesFocusedOnDay(LocalDate.now(), zone)
+        getMinutesFocusedOnDay(LocalDate.now(clock), zone)
 
     /**
      * Logs a manually backfilled session for a time range that already elapsed. Never

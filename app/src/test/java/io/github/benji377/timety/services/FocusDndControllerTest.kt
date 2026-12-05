@@ -3,13 +3,13 @@ package io.github.benji377.timety.services
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.testutil.value
-import kotlinx.coroutines.runBlocking
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,23 +23,23 @@ import org.robolectric.Shadows.shadowOf
 class FocusDndControllerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val manager = context.getSystemService(NotificationManager::class.java)
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+
+    private val container get() = appRule.container
     private val settings get() = container.settingsRepository
     private lateinit var dnd: FocusDndController
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
         dnd = FocusDndController(context, settings)
         shadowOf(manager).setNotificationPolicyAccessGranted(true)
         manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
-        runBlocking { settings.saveAutoDndEnabled(true) }
+        drive { settings.saveAutoDndEnabled(true) }
     }
 
-    @After
-    fun tearDown() = container.close()
 
-    private fun sync(active: Boolean, rest: Boolean = false) = runBlocking { dnd.syncForSessionState(active, rest) }
+    private fun sync(active: Boolean, rest: Boolean = false) = drive { dnd.syncForSessionState(active, rest) }
 
     @Test
     fun aFocusPhase_turnsDndOn_andTheEndRestoresTheUsersFilter() {
@@ -60,18 +60,18 @@ class FocusDndControllerTest {
         sync(active = true, rest = true)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, manager.currentInterruptionFilter)
 
-        runBlocking { settings.saveAutoDndLiftDuringBreaks(true) }
+        drive { settings.saveAutoDndLiftDuringBreaks(true) }
         sync(active = true, rest = true)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, manager.currentInterruptionFilter)
     }
 
     @Test
     fun autoDndOff_orNoPolicyAccess_leavesTheFilterAlone() {
-        runBlocking { settings.saveAutoDndEnabled(false) }
+        drive { settings.saveAutoDndEnabled(false) }
         sync(active = true)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, manager.currentInterruptionFilter)
 
-        runBlocking { settings.saveAutoDndEnabled(true) }
+        drive { settings.saveAutoDndEnabled(true) }
         shadowOf(manager).setNotificationPolicyAccessGranted(false)
         sync(active = true)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, manager.currentInterruptionFilter)
@@ -84,12 +84,12 @@ class FocusDndControllerTest {
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, manager.currentInterruptionFilter)
 
         // A new process: a new controller, the stored filter still there.
-        runBlocking { FocusDndController(context, settings).restoreIfOwned() }
+        drive { FocusDndController(context, settings).restoreIfOwned() }
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, manager.currentInterruptionFilter)
 
         sync(active = true)
         shadowOf(manager).setNotificationPolicyAccessGranted(false)
-        runBlocking { dnd.restoreIfOwned() }
+        drive { dnd.restoreIfOwned() }
         assertNull("a stale filter is never applied later", settings.storedInterruptionFilterFlow.value())
     }
 }

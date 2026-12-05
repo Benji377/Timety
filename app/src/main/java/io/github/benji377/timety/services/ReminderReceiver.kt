@@ -5,9 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.github.benji377.timety.R
-import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.di.AppContainer
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.util.LocaleHelper
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
@@ -15,7 +16,6 @@ import io.github.benji377.timety.util.reminder.EveningSummary
 import io.github.benji377.timety.util.reminder.EveningSummaryBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
@@ -31,14 +31,14 @@ class ReminderReceiver : BroadcastReceiver() {
             ?: NotificationService.CHANNEL_TASKS
 
         val appContext = context.applicationContext
-        val notificationService = NotificationService(appContext)
+        val notificationService = NotificationService(appContext, appContext.appContainer.clock)
 
         // The daily alarms re-arm before reading the database, so a failed read still leaves
         // tomorrow's alarm in place.
         if (channelId == NotificationService.CHANNEL_MOTIVATION) {
             notificationService.rescheduleIfRepeating(intent)
-            launchAsync {
-                val finalBody = motivationBody(appContext, fallback = body)
+            launchAsync(appContext) {
+                val finalBody = motivationBody(appContext)
                 notificationService.showNotification(notificationId, channelId, title, finalBody)
             }
             return
@@ -46,20 +46,20 @@ class ReminderReceiver : BroadcastReceiver() {
 
         if (channelId == NotificationService.CHANNEL_EVENING) {
             notificationService.rescheduleIfRepeating(intent)
-            launchAsync {
-                showEvening(appContext, notificationService, notificationId, title, body)
+            launchAsync(appContext) {
+                showEvening(appContext, notificationService, notificationId, title)
             }
             return
         }
 
         if (channelId == NotificationService.CHANNEL_MOOD) {
-            launchAsync { showMoodPrompt(appContext, notificationService, title, body) }
+            launchAsync(appContext) { showMoodPrompt(appContext, notificationService, title, body) }
             return
         }
 
         val quickHabitId = intent.getStringExtra(NotificationService.EXTRA_QUICK_HABIT_ID)
         if (channelId == NotificationService.CHANNEL_QUICK_HABITS && quickHabitId != null) {
-            launchAsync {
+            launchAsync(appContext) {
                 // A deleted or disabled quick habit ends its alarm chain here.
                 if (!quickHabitIsActive(appContext, quickHabitId)) return@launchAsync
                 notificationService.showNotification(notificationId, channelId, title, body)
@@ -70,7 +70,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val habitId = intent.getStringExtra(NotificationService.EXTRA_HABIT_ID)
         if (channelId == NotificationService.CHANNEL_HABITS && habitId != null) {
-            launchAsync {
+            launchAsync(appContext) {
                 // Null means the habit was deleted, so its alarm chain ends here.
                 val hwc = storedHabit(appContext, habitId) ?: return@launchAsync
                 showHabit(appContext, notificationService, notificationId, title, body, hwc)
@@ -91,13 +91,11 @@ class ReminderReceiver : BroadcastReceiver() {
         notificationService: NotificationService,
         notificationId: Int,
         title: String,
-        fallbackBody: String,
     ) {
         val localized = localizedContext(context)
         val summary = eveningSummary(context)
-        val preview = summary?.takeUnless { it.isAllDone }?.preview(EVENING_MAX_LINES)
+        val preview = summary.takeUnless { it.isAllDone }?.preview(EVENING_MAX_LINES)
         val body = when {
-            summary == null -> fallbackBody
             summary.isAllDone -> localized.getString(R.string.notificationEveningAllDone)
             else -> localized.resources.getQuantityString(
                 R.plurals.nNotificationEveningOpen, summary.total, summary.total,
@@ -130,11 +128,11 @@ class ReminderReceiver : BroadcastReceiver() {
         body: String,
         hwc: HabitWithCompletions,
     ) {
-        if (HabitUtils.needsReminderToday(hwc)) {
+        if (HabitUtils.needsReminderToday(hwc, LocalDate.now(context.appContainer.clock))) {
             notificationService.showNotification(notificationId, NotificationService.CHANNEL_HABITS, title, body)
         }
         // The habit's only pending reminder just fired; arm the next one.
-        ReminderScheduler.create(context).scheduleHabitReminder(hwc)
+        context.appContainer.reminders.scheduleHabit(hwc)
     }
 
     /** Arms the next mood prompt, then asks now unless the user checked in recently. */
@@ -144,24 +142,23 @@ class ReminderReceiver : BroadcastReceiver() {
         title: String,
         body: String,
     ) {
-        val app = context.applicationContext as? TimetyApplication ?: return
-        val schedule = app.container.settingsRepository.moodScheduleFlow.first()
-        val now = ZonedDateTime.now()
+        val container = context.appContainer
+        val schedule = container.settingsRepository.moodScheduleFlow.first()
+        val now = ZonedDateTime.now(container.clock)
         // Looks a little ahead, so a clock nudged back can't arm the same prompt again.
-        ReminderScheduler.create(app).scheduleMoodPrompt(schedule, now.plusMinutes(1))
-        if (schedule.promptsAt(now, todaysCheckIns(app))) {
-            notificationService.showMoodPrompt(title, body, localizedContext(app))
+        container.reminders.scheduleMoodPrompt(schedule, now.plusMinutes(1))
+        if (schedule.promptsAt(now, todaysCheckIns(container))) {
+            notificationService.showMoodPrompt(title, body, localizedContext(context))
         }
     }
 
-    private suspend fun todaysCheckIns(app: TimetyApplication): List<MoodCheckInEntity> =
-        app.container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now()))
+    private suspend fun todaysCheckIns(container: AppContainer): List<MoodCheckInEntity> =
+        container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now(container.clock)))
 
     /** Whether the quick habit still exists and is enabled; a failed read keeps the chain going. */
     private suspend fun quickHabitIsActive(context: Context, id: String): Boolean {
-        val app = context.applicationContext as? TimetyApplication ?: return true
         return try {
-            app.container.quickHabitRepository.allQuickHabits.first()
+            context.appContainer.quickHabitRepository.allQuickHabits.first()
                 .any { it.id == id && it.isEnabled }
         } catch (e: CancellationException) {
             throw e
@@ -173,22 +170,20 @@ class ReminderReceiver : BroadcastReceiver() {
 
     /** [habitId] with its completions, or null if the habit no longer exists. */
     private suspend fun storedHabit(context: Context, habitId: String): HabitWithCompletions? {
-        val app = context.applicationContext as TimetyApplication
-        val repository = app.container.habitRepository
+        val repository = context.appContainer.habitRepository
         val habit = repository.getHabitById(habitId) ?: return null
         return HabitWithCompletions(habit, repository.getCompletionsForHabit(habitId).first())
     }
 
     private suspend fun asksForMood(context: Context): Boolean {
-        val app = context.applicationContext as? TimetyApplication ?: return true
-        return app.container.settingsRepository.moodScheduleFlow.first()
-            .checkupAsks(ZonedDateTime.now(), todaysCheckIns(app))
+        val container = context.appContainer
+        return container.settingsRepository.moodScheduleFlow.first()
+            .checkupAsks(ZonedDateTime.now(container.clock), todaysCheckIns(container))
     }
 
-    /** What is still open today, or null when the app container isn't available. */
-    private suspend fun eveningSummary(context: Context): EveningSummary? {
-        val app = context.applicationContext as? TimetyApplication ?: return null
-        val container = app.container
+    /** What is still open today. */
+    private suspend fun eveningSummary(context: Context): EveningSummary {
+        val container = context.appContainer
         val completionsByHabit = container.habitRepository.allCompletions.first()
             .groupBy { it.habitId }
         return EveningSummaryBuilder.build(
@@ -197,40 +192,36 @@ class ReminderReceiver : BroadcastReceiver() {
             tasks = container.taskRepository.allTasks.first().map { it.task },
             recurringTasks = container.recurringTaskRepository.allRecurringTasks.first()
                 .map { it.task },
-            now = Instant.now(),
+            now = container.clock.instant(),
         )
     }
 
-    /** [context] wrapped in the user's chosen app locale; the plain context if unavailable. */
+    /** [context] wrapped in the user's chosen app locale. */
     private suspend fun localizedContext(context: Context): Context {
-        val app = context.applicationContext as? TimetyApplication ?: return context
-        return LocaleHelper.wrap(
-            app,
-            app.container.settingsRepository.appLocaleCodeFlow.first()
-        )
+        val app = context.applicationContext
+        return LocaleHelper.wrap(app, app.appContainer.settingsRepository.appLocaleCodeFlow.first())
     }
 
-    private suspend fun motivationBody(context: Context, fallback: String): String {
-        val app = context.applicationContext as? TimetyApplication ?: return fallback
-        val localized = localizedContext(app)
+    private suspend fun motivationBody(context: Context): String {
+        val localized = localizedContext(context)
         val quotes = listOf(
             localized.getString(R.string.notificationQuote1),
             localized.getString(R.string.notificationQuote2),
             localized.getString(R.string.notificationQuote3),
         )
-        val quote = quotes[LocalDate.now().dayOfMonth % quotes.size]
-        return quote + todaysHabitsSuffix(app, localized)
+        val quote = quotes[LocalDate.now(context.appContainer.clock).dayOfMonth % quotes.size]
+        return quote + todaysHabitsSuffix(context.appContainer, localized)
     }
 
-    private suspend fun todaysHabitsSuffix(app: TimetyApplication, context: Context): String {
-        val habits = app.container.habitRepository.allHabits.first()
+    private suspend fun todaysHabitsSuffix(container: AppContainer, context: Context): String {
+        val habits = container.habitRepository.allHabits.first()
         if (habits.isEmpty()) return ""
-        val completions = app.container.habitRepository.allCompletions.first()
+        val completions = container.habitRepository.allCompletions.first()
         val completionsByHabit = completions.groupBy { it.habitId }
 
         val todaysHabits = habits
             .map { HabitWithCompletions(it, completionsByHabit[it.id].orEmpty()) }
-            .filter { HabitUtils.needsReminderToday(it) }
+            .filter { HabitUtils.needsReminderToday(it, LocalDate.now(container.clock)) }
             .map { it.habit.name }
         if (todaysHabits.isEmpty()) return ""
 

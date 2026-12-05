@@ -56,6 +56,7 @@ import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -79,6 +80,7 @@ fun CalendarScreen(
     onNavigateToRecurring: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {}
 ) {
+    val clock = LocalClock.current
     val tasks by taskViewModel.allTasks.collectAsState()
     val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
     val sessions by focusViewModel.allSessions.collectAsState()
@@ -88,8 +90,8 @@ fun CalendarScreen(
     val toggleTaskCompletion = rememberTaskCompletionToggle(taskViewModel, focusViewModel)
     val zone = ZoneId.systemDefault()
 
-    var focusedMonth by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1)) }
-    var selectedDate by remember { mutableStateOf<LocalDate?>(LocalDate.now()) }
+    var focusedMonth by remember { mutableStateOf(LocalDate.now(clock).withDayOfMonth(1)) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(LocalDate.now(clock)) }
     // The report being shown, as (period, first day); a Pair of Serializables survives rotation.
     var openReport by rememberSaveable { mutableStateOf<Pair<ReportPeriod, LocalDate>?>(null) }
 
@@ -104,7 +106,7 @@ fun CalendarScreen(
             PeriodSummary.of(range, plainTasks, recurringItems, habitCompletions, sessions, zone, until)
         // The current period's figures cover all of it (time still ahead adds nothing done, while
         // tasks due later stay counted); only the comparison is cut to the time elapsed so far.
-        val now = ZonedDateTime.now(zone)
+        val now = ZonedDateTime.now(clock.withZone(zone))
         val comparedWith = period.comparisonRange(start, now.toLocalDate())
         PeriodReportDialog(
             period = period,
@@ -143,8 +145,8 @@ fun CalendarScreen(
                 actions = {
                     NeoIconButton(
                         onClick = {
-                            focusedMonth = LocalDate.now().withDayOfMonth(1)
-                            selectedDate = LocalDate.now()
+                            focusedMonth = LocalDate.now(clock).withDayOfMonth(1)
+                            selectedDate = LocalDate.now(clock)
                         },
                         icon = AppIcons.TodayFilled,
                         contentDescription = stringResource(R.string.calendarTooltipToday)
@@ -220,7 +222,7 @@ fun CalendarScreen(
                         contentPadding = PaddingValues(8.dp)
                     ) {
                         // Days still to come can't be rated yet.
-                        if (showMood && !d.isAfter(LocalDate.now())) item {
+                        if (showMood && !d.isAfter(LocalDate.now(clock))) item {
                             MoodDayRow(
                                 percent = moodPercents?.get(d),
                                 checkInCount = moodCheckIns?.get(AppDateUtils.dayKey(d)).orEmpty().size,
@@ -236,7 +238,7 @@ fun CalendarScreen(
                                     if (isCompleted) {
                                         habitViewModel.unmarkCompletionOnDate(habit.habit.id, d)
                                     } else {
-                                        val retroInstant = d.atTime(LocalTime.now()).atZone(zone).toInstant()
+                                        val retroInstant = d.atTime(LocalTime.now(clock)).atZone(zone).toInstant()
                                         habitViewModel.markCompletionOnDate(
                                             habit.habit.id,
                                             retroInstant

@@ -52,6 +52,7 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.task.CustomReminderIssue
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.ReminderUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -77,6 +78,7 @@ fun TaskDetailScreen(
     tagViewModel: TagViewModel = activityScopedViewModel(),
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val existingTaskWithSubtasks by remember(taskId) {
         taskId?.let { taskViewModel.observeTask(it) } ?: flowOf(null)
     }.collectAsState(initial = null)
@@ -161,7 +163,7 @@ fun TaskDetailScreen(
 
     // Preset reminders follow the due date; see ReminderUtils.shiftWithDueDate.
     fun changeDue(newDue: Due) {
-        val shift = ReminderUtils.shiftWithDueDate(reminders, due, newDue, Instant.now())
+        val shift = ReminderUtils.shiftWithDueDate(reminders, due, newDue, clock.instant())
         dueDate = newDue.at
         hasDueTime = newDue.hasTime
         reminders = shift.reminders
@@ -218,7 +220,7 @@ fun TaskDetailScreen(
                                 reminders = reminders,
                                 isCompleted = existingTask?.isCompleted ?: false,
                                 completedAt = existingTask?.completedAt,
-                                createdAt = existingTask?.createdAt ?: Instant.now(),
+                                createdAt = existingTask?.createdAt ?: clock.instant(),
                                 pinnedAt = existingTask?.pinnedAt,
                             )
                             if (isNewTask) {
@@ -423,7 +425,7 @@ fun TaskDetailScreen(
         // Due dates can't be before today; a custom reminder must fall between today and the due date.
         val zone = ZoneId.systemDefault()
         val todayUtcMillis =
-            LocalDate.now(zone).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            LocalDate.now(clock.withZone(zone)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val dueUtcMillis = due?.date(zone)?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
         val selectableDates = remember(target, dueUtcMillis, todayUtcMillis) {
             object : SelectableDates {
@@ -435,7 +437,7 @@ fun TaskDetailScreen(
         val dueTime = due?.takeIf { it.hasTime }?.at?.atZone(zone)
         when (target) {
             PickerTarget.DUE_DATE -> NeoDatePickerDialog(
-                initialDate = dueDate ?: Instant.now(),
+                initialDate = dueDate ?: clock.instant(),
                 selectableDates = selectableDates,
                 onConfirm = { date ->
                     changeDue(Due.of(date, dueTime?.let { it.hour * 60 + it.minute }, zone))
@@ -456,14 +458,14 @@ fun TaskDetailScreen(
             )
 
             PickerTarget.CUSTOM_REMINDER -> NeoDateTimePickerDialog(
-                initialDate = Instant.now(),
+                initialDate = clock.instant(),
                 initialHour = DEFAULT_PICKER_HOUR,
                 initialMinute = 0,
                 timeTitle = stringResource(R.string.taskDetailsReminderOptionCustom),
                 selectableDates = selectableDates,
                 onConfirm = { date, hour, minute ->
                     val instant = date.atTime(hour, minute).atZone(zone).toInstant()
-                    when (ReminderUtils.customIssue(instant, due, Instant.now(), zone)) {
+                    when (ReminderUtils.customIssue(instant, due, clock.instant(), zone)) {
                         null -> addReminder(instant)
                         CustomReminderIssue.IN_PAST ->
                             scope.launch { snackbarHostState.showSnackbar(reminderInPastMsg) }

@@ -20,21 +20,23 @@ import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.services.FocusTimer
 import io.github.benji377.timety.services.FocusTimerManager
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.testutil.TestViewModels
-import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.testutil.get
-import io.github.benji377.timety.testutil.settle
 import io.github.benji377.timety.testutil.value
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.ModeDeleteBlocker
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.idle
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -50,18 +52,21 @@ class FocusAutoCompleteTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val application = context.applicationContext as Application
 
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
+
+    private val container get() = appRule.container
     private lateinit var viewModels: TestViewModels
     private lateinit var focusViewModel: FocusViewModel
 
-    private val now: Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+    private val now: Instant by lazy { clock.instant().truncatedTo(ChronoUnit.MILLIS) }
     private val mode = FocusModeEntity("mode-1", "Deep work", FocusModeType.CUSTOM)
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
         viewModels = TestViewModels(application, container)
-        runBlocking {
+        drive {
             // Two phases, so finishing the first one waits for "continue" instead of ending the session.
             container.focusRepository.insertModeWithPhases(
                 mode,
@@ -74,19 +79,97 @@ class FocusAutoCompleteTest {
         }
         focusViewModel = viewModels.get()
         // The timer events are fire-and-forget: one emitted before the view model subscribes is lost.
+        idle()
         assertTrue(
             "the view model should subscribe to the timer events",
-            awaitTrue {
-                FocusTimerManager.phaseCompleteEvent.subscriptionCount.value > 0 &&
-                    FocusTimerManager.stopEvent.subscriptionCount.value > 0
-            },
+            FocusTimerManager.phaseCompleteEvent.subscriptionCount.value > 0 &&
+                FocusTimerManager.stopEvent.subscriptionCount.value > 0,
         )
     }
 
     @After
     fun tearDown() {
         viewModels.clear()
-        container.close()
+        // The timer is app-wide; a failed test must not leave it running for the next one.
+        FocusTimerManager.stopTimer(discard = true)
+    }
+
+    @Test
+    fun aSinglePhaseModesLastPhase_endsTheSession_logsItOnTheTask_andChecksTheTaskOff() {
+        val sprint = FocusModeEntity("mode-sprint", "Sprint", FocusModeType.CUSTOM)
+        val task = TaskEntity(id = "task-sprint", title = "Write the report", createdAt = now)
+        drive {
+            container.focusRepository.insertModeWithPhases(
+                sprint,
+                listOf(SessionPhaseEntity(modeId = sprint.id, type = PhaseType.FOCUS, durationMinutes = 1, orderIndex = 0)),
+            )
+            container.taskRepository.insertTask(task)
+        }
+        focusViewModel.setSelectedTarget(FocusTargetSelection.of(FocusTargetType.TASK, task.id, task.title))
+        focusViewModel.setActiveSessionMode(sprint.id)
+        FocusTimerManager.setMode(sprint.name, totalPhaseSeconds = 60, isRestPhase = false)
+        FocusTimerManager.startTimer()
+
+        // What the timer emits when the minute is up.
+        FocusTimerManager.phaseCompleteEvent.tryEmit(false to 60)
+        idle()
+
+        val session = awaitSingleSession()
+        assertEquals(FocusTargetType.TASK, session.targetType)
+        assertEquals(task.id, session.targetId)
+        assertTrue("at least the minute is logged: ${session.totalSecondsFocused}", session.totalSecondsFocused >= 60)
+        assertTrue("with auto-complete on, the task is checked off", isTaskCompleted(task.id))
+        assertFalse("the last phase ends the session", FocusTimerManager.timerState.value.isSessionActive)
+    }
+
+    @Test
+    fun retargetingASessionToAGoal_storesTheTargetAndTheNote_butAddsNoProgress() {
+        val task = TaskEntity(id = "task-retarget", title = "Outline", createdAt = now)
+        val goal = GoalEntity(
+            id = "goal-book",
+            name = "Finish the book",
+            colorValue = 0,
+            targetValue = 5,
+            unitLabel = "chapters",
+            targetDate = now.plus(30, ChronoUnit.DAYS),
+            createdAt = now,
+        )
+        drive {
+            container.taskRepository.insertTask(task)
+            container.goalRepository.insertGoal(goal)
+        }
+        startSession(FocusTargetSelection.of(FocusTargetType.TASK, task.id, task.title))
+        logTwoMinutes()
+        val session = awaitSingleSession()
+
+        focusViewModel.updateSession(
+            session,
+            mode,
+            session.startTime,
+            session.endTime!!,
+            FocusTargetSelection.of(FocusTargetType.GOAL, goal.id, goal.name),
+            note = "Outline done",
+        )
+        val stored = awaitSingleSession()
+        assertEquals(FocusTargetType.GOAL to goal.id, stored.targetType to stored.targetId)
+        assertEquals("Outline done", stored.note)
+        assertTrue(
+            "focus time never adds to a goal's progress",
+            drive { container.goalRepository.getGoalWithEntriesById(goal.id)!! }.entries.isEmpty(),
+        )
+    }
+
+    @Test
+    fun aHabitSessionStoppedUnderAMinute_logsNothing_andDoesNotCheckTheHabitIn() {
+        val habit = HabitEntity(id = "habit-meditate", name = "Meditate", colorValue = 0, frequency = HabitFrequency.DAILY, createdAt = now)
+        drive { container.habitRepository.insertHabit(habit) }
+        startSession(FocusTargetSelection.of(FocusTargetType.HABIT, habit.id, habit.name))
+
+        FocusTimerManager.stopEvent.tryEmit(FocusTimer.StopInfo(elapsedFocusSeconds = 30, wasRestPhase = false, discard = false))
+        idle()
+
+        assertTrue("an accidental start isn't logged", container.focusRepository.allSessions.value().isEmpty())
+        assertTrue("nor is the habit checked in", container.habitRepository.allCompletions.value().isEmpty())
     }
 
     @Test
@@ -98,13 +181,13 @@ class FocusAutoCompleteTest {
             unit = RecurrenceUnit.WEEK,
             createdAt = now,
         )
-        runBlocking { container.recurringTaskRepository.insertTask(task) }
+        drive { container.recurringTaskRepository.insertTask(task) }
         startSession(FocusTargetSelection.of(FocusTargetType.RECURRING_TASK, task.id, task.title))
 
         finishFocusPhase()
         finishFocusPhase()
         // Give a premature completion the time to land before asserting it didn't.
-        settle()
+        idle()
         assertEquals("nothing is completed before the session is logged", 0, occurrenceCount(task.id))
 
         stopSession()
@@ -112,7 +195,7 @@ class FocusAutoCompleteTest {
         startSession(FocusTargetSelection.of(FocusTargetType.RECURRING_TASK, task.id, task.title))
         finishFocusPhase()
         stopSession()
-        settle()
+        idle()
         assertEquals("a second session the same day must not complete it again", 1, occurrenceCount(task.id))
     }
 
@@ -127,20 +210,21 @@ class FocusAutoCompleteTest {
             targetDate = now.plus(30, ChronoUnit.DAYS),
             createdAt = now,
         )
-        runBlocking { container.goalRepository.insertGoal(goal) }
+        drive { container.goalRepository.insertGoal(goal) }
         startSession(FocusTargetSelection.of(FocusTargetType.GOAL, goal.id, goal.name))
 
         finishFocusPhase()
         stopSession()
 
         val session = container.focusRepository.allSessions.let { sessions ->
-            assertTrue("the session should be logged", awaitTrue { sessions.value().isNotEmpty() })
+            idle()
+            assertTrue("the session should be logged", sessions.value().isNotEmpty())
             sessions.value().single()
         }
         assertEquals(FocusTargetType.GOAL, session.targetType)
         assertEquals(goal.id, session.targetId)
 
-        val stored = runBlocking { container.goalRepository.getGoalWithEntriesById(goal.id)!! }
+        val stored = drive { container.goalRepository.getGoalWithEntriesById(goal.id)!! }
         assertTrue("focus time must not add goal progress", stored.entries.isEmpty())
         assertNull("the goal must stay active", stored.goal.completedAt)
     }
@@ -148,7 +232,7 @@ class FocusAutoCompleteTest {
     @Test
     fun task_isCompletedWithoutTheFocusScreen_andOnlyWhileTheSettingIsOn() {
         val task = TaskEntity(id = "task-1", title = "Write the report", createdAt = now)
-        runBlocking {
+        drive {
             container.taskRepository.insertTask(task)
             container.settingsRepository.saveAutoCompleteFocus(false)
         }
@@ -158,34 +242,36 @@ class FocusAutoCompleteTest {
         stopSession()
         assertTrue("setting off: the task stays open", !isTaskCompleted(task.id))
 
-        runBlocking { container.settingsRepository.saveAutoCompleteFocus(true) }
+        drive { container.settingsRepository.saveAutoCompleteFocus(true) }
         startSession(FocusTargetSelection.of(FocusTargetType.TASK, task.id, task.title))
         finishFocusPhase()
         stopSession()
-        assertTrue("setting on: the task is completed", awaitTrue { isTaskCompleted(task.id) })
+        idle()
+        assertTrue("setting on: the task is completed", isTaskCompleted(task.id))
+        idle()
         assertTrue(
             "both sessions are logged",
-            awaitTrue { container.focusRepository.allSessions.value().size == 2 },
+            container.focusRepository.allSessions.value().size == 2,
         )
     }
 
     @Test
     fun discardedSession_logsAndCompletesNothing() {
         val task = TaskEntity(id = "task-2", title = "Tidy the desk", createdAt = now)
-        runBlocking { container.taskRepository.insertTask(task) }
+        drive { container.taskRepository.insertTask(task) }
         startSession(FocusTargetSelection.of(FocusTargetType.TASK, task.id, task.title))
 
         finishFocusPhase()
-        settle()
+        idle()
         assertTrue(
             "a finished phase logs nothing yet",
             container.focusRepository.allSessions.value().isEmpty(),
         )
 
         FocusTimerManager.stopEvent.tryEmit(
-            FocusTimerManager.StopInfo(elapsedFocusSeconds = 120, wasRestPhase = false, discard = true)
+            FocusTimer.StopInfo(elapsedFocusSeconds = 120, wasRestPhase = false, discard = true)
         )
-        settle()
+        idle()
         assertTrue("discarding completes nothing", !isTaskCompleted(task.id))
         assertTrue("discarding logs no session", container.focusRepository.allSessions.value().isEmpty())
     }
@@ -193,19 +279,18 @@ class FocusAutoCompleteTest {
     @Test
     fun sessionStoppedBeforeAFocusPhaseFinished_isLoggedButCompletesNothing() {
         val task = TaskEntity(id = "task-3", title = "Read a chapter", createdAt = now)
-        runBlocking { container.taskRepository.insertTask(task) }
+        drive { container.taskRepository.insertTask(task) }
         startSession(FocusTargetSelection.of(FocusTargetType.TASK, task.id, task.title))
 
         FocusTimerManager.stopEvent.tryEmit(
-            FocusTimerManager.StopInfo(elapsedFocusSeconds = 120, wasRestPhase = false, discard = false)
+            FocusTimer.StopInfo(elapsedFocusSeconds = 120, wasRestPhase = false, discard = false)
         )
+        idle()
         assertTrue(
             "the two minutes are logged",
-            awaitTrue {
-                container.focusRepository.allSessions.value().singleOrNull()?.totalSecondsFocused == 120
-            },
+            container.focusRepository.allSessions.value().singleOrNull()?.totalSecondsFocused == 120,
         )
-        settle()
+        idle()
         assertTrue("no focus phase finished: the task stays open", !isTaskCompleted(task.id))
     }
 
@@ -216,7 +301,7 @@ class FocusAutoCompleteTest {
         val endedAt = Instant.parse("2026-10-21T02:00:00Z")
 
         FocusTimerManager.stopEvent.tryEmit(
-            FocusTimerManager.StopInfo(
+            FocusTimer.StopInfo(
                 elapsedFocusSeconds = 3 * 3600,
                 wasRestPhase = false,
                 discard = false,
@@ -224,12 +309,11 @@ class FocusAutoCompleteTest {
                 endedAt = endedAt,
             )
         )
+        idle()
         assertTrue(
             "the session keeps the timer's own start and end",
-            awaitTrue {
-                container.focusRepository.allSessions.value().singleOrNull()
-                    ?.let { it.startTime == startedAt && it.endTime == endedAt } == true
-            },
+            container.focusRepository.allSessions.value().singleOrNull()
+            ?.let { it.startTime == startedAt && it.endTime == endedAt } == true,
         )
     }
 
@@ -237,24 +321,27 @@ class FocusAutoCompleteTest {
     fun deletedTargetsClear_andARenamedTagShowsItsNewName() {
         val task = TaskEntity(id = "task-gone", title = "Gone soon", createdAt = now)
         val tag = TagEntity("tag-gone", "Gone too", 0)
-        runBlocking {
+        drive {
             container.taskRepository.insertTask(task)
             container.tagRepository.getOrCreateTag(tag)
         }
-        settle()
+        idle()
         focusViewModel.setSelectedTarget(FocusTargetSelection.of(FocusTargetType.TASK, task.id, task.title))
-        settle()
+        idle()
         assertEquals(task.id, focusViewModel.selectedTarget.value?.id)
 
-        runBlocking { container.taskRepository.deleteTask(task) }
-        assertTrue("a deleted task is no longer the target", awaitTrue { focusViewModel.selectedTarget.value == null })
+        drive { container.taskRepository.deleteTask(task) }
+        idle()
+        assertTrue("a deleted task is no longer the target", focusViewModel.selectedTarget.value == null)
 
         focusViewModel.setSelectedTarget(FocusTargetSelection.tag(tag))
-        runBlocking { container.tagRepository.updateTag(tag.copy(name = "Renamed")) }
-        assertTrue("a renamed tag updates", awaitTrue { focusViewModel.selectedTarget.value?.label == "Renamed" })
+        drive { container.tagRepository.updateTag(tag.copy(name = "Renamed")) }
+        idle()
+        assertTrue("a renamed tag updates", focusViewModel.selectedTarget.value?.label == "Renamed")
 
-        runBlocking { container.tagRepository.deleteTag(tag) }
-        assertTrue("a deleted tag is no longer the target", awaitTrue { focusViewModel.selectedTarget.value == null })
+        drive { container.tagRepository.deleteTag(tag) }
+        idle()
+        assertTrue("a deleted tag is no longer the target", focusViewModel.selectedTarget.value == null)
     }
 
     @Test
@@ -262,7 +349,7 @@ class FocusAutoCompleteTest {
         val task = TaskEntity(id = "task-tags", title = "Standup", createdAt = now)
         val work = TagEntity("work", "Work", 0)
         val meeting = TagEntity("meeting", "Meeting", 0)
-        runBlocking {
+        drive {
             container.taskRepository.insertTask(task)
             container.tagRepository.getOrCreateTag(work)
             container.tagRepository.getOrCreateTag(meeting)
@@ -273,12 +360,13 @@ class FocusAutoCompleteTest {
         logTwoMinutes()
 
         val session = awaitSingleSession()
-        assertTrue("the session has both tags", awaitTrue { sessionTagIds(session.id) == setOf(work.id, meeting.id) })
+        idle()
+        assertTrue("the session has both tags", sessionTagIds(session.id) == setOf(work.id, meeting.id))
         assertEquals("Standup", session.displayName(emptyList()))
 
-        runBlocking { container.tagRepository.setItemTags(TaggedItemType.TASK, task.id, emptySet()) }
+        drive { container.tagRepository.setItemTags(TaggedItemType.TASK, task.id, emptySet()) }
         focusViewModel.updateSession(session, mode, session.startTime, session.endTime!!, target)
-        settle()
+        idle()
         assertEquals(setOf(work.id, meeting.id), sessionTagIds(session.id))
     }
 
@@ -290,20 +378,21 @@ class FocusAutoCompleteTest {
         val session = awaitSingleSession()
         assertEquals(FocusTargetType.TAG, session.targetType)
         assertNull(session.targetId)
-        settle()
+        idle()
         assertEquals(emptySet<String>(), sessionTagIds(session.id))
     }
 
     @Test
     fun tagSession_isStoredAsThatTagAlone_andEditsBackToIt() {
         val work = TagEntity("work", "Work", 0)
-        runBlocking { container.tagRepository.getOrCreateTag(work) }
-        settle()
+        drive { container.tagRepository.getOrCreateTag(work) }
+        idle()
         startSession(FocusTargetSelection.tag(work))
         logTwoMinutes()
 
         val session = awaitSingleSession()
-        assertTrue(awaitTrue { sessionTagIds(session.id) == setOf(work.id) })
+        idle()
+        assertTrue(sessionTagIds(session.id) == setOf(work.id))
         assertEquals(FocusTargetType.TAG, session.targetType)
         assertNull("a tag lives in session_tags only", session.targetId)
         assertNull(session.targetLabel)
@@ -317,31 +406,34 @@ class FocusAutoCompleteTest {
         val work = TagEntity("work", "Work", 0)
         val uni = TagEntity("uni", "University", 0)
         val habit = HabitEntity(id = "habit-1", name = "Read", colorValue = 0, iconCodePoint = 0, frequency = HabitFrequency.DAILY, createdAt = now)
-        runBlocking {
+        drive {
             container.tagRepository.getOrCreateTag(work)
             container.tagRepository.getOrCreateTag(uni)
             container.habitRepository.insertHabit(habit)
             container.tagRepository.setItemTags(TaggedItemType.HABIT, habit.id, setOf(uni.id))
         }
-        settle()
+        idle()
         startSession(FocusTargetSelection.tag(work))
         logTwoMinutes()
         val session = awaitSingleSession()
-        assertTrue(awaitTrue { sessionTagIds(session.id) == setOf(work.id) })
+        idle()
+        assertTrue(sessionTagIds(session.id) == setOf(work.id))
 
         val end = session.endTime!!
         focusViewModel.updateSession(session, mode, session.startTime, end, FocusTargetSelection.of(FocusTargetType.HABIT, habit.id, habit.name))
-        assertTrue("the new item's tags replace them", awaitTrue { sessionTagIds(session.id) == setOf(uni.id) })
+        idle()
+        assertTrue("the new item's tags replace them", sessionTagIds(session.id) == setOf(uni.id))
 
         focusViewModel.updateSession(session, mode, session.startTime, end, null)
-        assertTrue("no target means untagged", awaitTrue { sessionTagIds(session.id).isEmpty() })
+        idle()
+        assertTrue("no target means untagged", sessionTagIds(session.id).isEmpty())
     }
 
     @Test
     fun loggingFocusForACompletedTask_copiesItsTags() {
         val task = TaskEntity(id = "task-log", title = "Report", createdAt = now)
         val work = TagEntity("work", "Work", 0)
-        runBlocking {
+        drive {
             container.taskRepository.insertTask(task)
             container.tagRepository.getOrCreateTag(work)
             container.tagRepository.setItemTags(TaggedItemType.TASK, task.id, setOf(work.id))
@@ -350,7 +442,8 @@ class FocusAutoCompleteTest {
         focusViewModel.logSessionForTask(mode, now.minusSeconds(600), now, task.id, task.title, note = "")
 
         val session = awaitSingleSession()
-        assertTrue("the task's tags are copied", awaitTrue { sessionTagIds(session.id) == setOf(work.id) })
+        idle()
+        assertTrue("the task's tags are copied", sessionTagIds(session.id) == setOf(work.id))
     }
 
     @Test
@@ -360,7 +453,7 @@ class FocusAutoCompleteTest {
         focusViewModel.deleteMode(mode) { blocker = it }
 
         assertEquals(ModeDeleteBlocker.SESSION_RUNNING, blocker)
-        settle()
+        idle()
         assertTrue(
             "the mode is kept",
             container.focusRepository.allModes.value().any { it.id == mode.id },
@@ -374,14 +467,15 @@ class FocusAutoCompleteTest {
 
     private fun logTwoMinutes() {
         FocusTimerManager.stopEvent.tryEmit(
-            FocusTimerManager.StopInfo(elapsedFocusSeconds = 120, wasRestPhase = false, discard = false)
+            FocusTimer.StopInfo(elapsedFocusSeconds = 120, wasRestPhase = false, discard = false)
         )
     }
 
     private fun awaitSingleSession(): FocusSessionEntity {
+        idle()
         assertTrue(
             "the session should be logged",
-            awaitTrue { container.focusRepository.allSessions.value().size == 1 },
+            container.focusRepository.allSessions.value().size == 1,
         )
         return container.focusRepository.allSessions.value().single()
     }
@@ -397,18 +491,19 @@ class FocusAutoCompleteTest {
     private fun finishFocusPhase() {
         focusViewModel.setAwaitingContinue(false)
         FocusTimerManager.phaseCompleteEvent.tryEmit(false to PHASE_MINUTES * 60)
+        idle()
         assertTrue(
             "the finished phase should be handled",
-            awaitTrue { focusViewModel.awaitingContinue.value },
+            focusViewModel.awaitingContinue.value,
         )
     }
 
     private fun stopSession() {
         FocusTimerManager.stopEvent.tryEmit(
-            FocusTimerManager.StopInfo(elapsedFocusSeconds = 0, wasRestPhase = false, discard = false)
+            FocusTimer.StopInfo(elapsedFocusSeconds = 0, wasRestPhase = false, discard = false)
         )
         // The stop is handled asynchronously; let it reset the session before the next one starts.
-        settle()
+        idle()
     }
 
     private fun occurrenceCount(recurringTaskId: String): Int =
@@ -416,14 +511,15 @@ class FocusAutoCompleteTest {
             .single { it.task.id == recurringTaskId }.log.size
 
     private fun awaitOccurrences(recurringTaskId: String, expected: Int, step: String) {
+        idle()
         assertTrue(
             "$step: expected $expected occurrences but was ${occurrenceCount(recurringTaskId)}",
-            awaitTrue { occurrenceCount(recurringTaskId) == expected },
+            occurrenceCount(recurringTaskId) == expected,
         )
     }
 
     private fun isTaskCompleted(id: String): Boolean =
-        runBlocking { container.taskRepository.getTaskById(id)!!.isCompleted }
+        drive { container.taskRepository.getTaskById(id)!!.isCompleted }
 
     private companion object {
         const val PHASE_MINUTES = 25

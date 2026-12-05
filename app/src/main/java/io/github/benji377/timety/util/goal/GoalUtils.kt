@@ -15,7 +15,7 @@ object GoalUtils {
      * elapsed fraction of the goal's lifetime. Clamped so pre-start reads 0 and overdue reads the
      * full target.
      */
-    fun expectedProgress(goal: GoalEntity, now: Instant = Instant.now()): Int {
+    fun expectedProgress(goal: GoalEntity, now: Instant): Int {
         val total = goal.targetDate.toEpochMilli() - goal.createdAt.toEpochMilli()
         if (total <= 0) return goal.targetValue
         val elapsed = now.toEpochMilli() - goal.createdAt.toEpochMilli()
@@ -24,13 +24,13 @@ object GoalUtils {
     }
 
     /** [expectedProgress] as a 0..1 fraction, for positioning the pace tick on a progress bar. */
-    fun expectedFraction(goal: GoalEntity, now: Instant = Instant.now()): Float {
+    fun expectedFraction(goal: GoalEntity, now: Instant): Float {
         if (goal.targetValue <= 0) return 1f
         return expectedProgress(goal, now).toFloat() / goal.targetValue
     }
 
     /** Whole days from [today] until the deadline; zero on the deadline day, negative once overdue. */
-    fun daysLeft(goal: GoalEntity, today: LocalDate = LocalDate.now()): Long {
+    fun daysLeft(goal: GoalEntity, today: LocalDate): Long {
         val deadline = goal.targetDate.atZone(ZoneId.systemDefault()).toLocalDate()
         return ChronoUnit.DAYS.between(today, deadline)
     }

@@ -6,25 +6,28 @@ import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.di.DefaultAppContainer
 import io.github.benji377.timety.services.FocusDndController
 import io.github.benji377.timety.services.NotificationService
-import io.github.benji377.timety.services.ReminderScheduler
 import io.github.benji377.timety.util.deleteLegacyAvatar
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
  * Application entry point that builds the DI container and resyncs reminder alarms on process start.
+ * Open so the JVM tests can run it without its startup work.
  */
-class TimetyApplication : Application() {
+open class TimetyApplication : Application() {
     lateinit var container: AppContainer
-
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
-        container = DefaultAppContainer(this)
-        NotificationService(this).ensureChannels()
+        startUp()
+    }
+
+    protected open fun createContainer(): AppContainer = DefaultAppContainer(this)
+
+    /** Builds the container, then heals what a killed process may have left behind. */
+    open fun startUp() {
+        container = createContainer()
+        NotificationService(this, container.clock).ensureChannels()
+        val applicationScope = container.applicationScope
 
         applicationScope.launch { deleteLegacyAvatar(filesDir) }
 
@@ -32,7 +35,7 @@ class TimetyApplication : Application() {
             // Self-heal all reminder alarms on process start: a force-stop wipes them, and on
             // a fresh install nothing else arms the daily notifications until a reboot.
             try {
-                ReminderScheduler.resyncAll(this@TimetyApplication)
+                container.reminders.resyncAll()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to resync reminder alarms on start", e)
             }

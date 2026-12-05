@@ -1,4 +1,4 @@
-package io.github.benji377.timety.journey
+package io.github.benji377.timety.testutil
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -6,7 +6,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import io.github.benji377.timety.R
-import io.github.benji377.timety.testutil.ScreenRobot
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -15,7 +14,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
 
-// What a user does, in the words a journey is told in. Each step starts from a screen where the
+// What a user does, in the words a walk is told in. Each step starts from a screen where the
 // control it needs is visible and leaves the app on the screen the action leads to.
 
 /** In an open date picker, goes to [date]'s month, picks the day and confirms. */

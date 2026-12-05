@@ -1,49 +1,54 @@
 package io.github.benji377.timety.testutil
 
 import android.Manifest
-import android.app.AlarmManager
 import androidx.test.core.app.ApplicationProvider
 import io.github.benji377.timety.TimetyApplication
-import io.github.benji377.timety.di.AppContainer
-import io.github.benji377.timety.widget.MidnightWidgetRefresh
+import io.github.benji377.timety.services.NotificationService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.rules.ExternalResource
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
+import java.time.Clock
 
 /**
- * Puts a [TestAppContainer] into the Robolectric [TimetyApplication], for code that reads the
- * application's container itself: receivers, [ReminderScheduler][io.github.benji377.timety.services.ReminderScheduler]
- * and the widget actions. Exact alarms and notifications are allowed, like on a set-up phone.
+ * Installs a [TestAppContainer] into the Robolectric [TimetyApplication], for code that reads the
+ * application's container itself: receivers, the activity and the widget actions. Exact alarms
+ * and notifications are allowed, like on a set-up phone. With [realReminders] the container arms
+ * real alarms instead of recording the calls.
  *
- * It first waits for the resync `TimetyApplication.onCreate` starts, so that one can't arm alarms
- * from the real container in the middle of a test.
+ * Every coroutine of the app runs on [dispatcher], which is also Main; [idle] and [drive] run
+ * them. [Fixtures] read the time from the container's clock.
  */
-class TestApplicationRule : ExternalResource() {
+@OptIn(ExperimentalCoroutinesApi::class)
+class TestApplicationRule(
+    private val realReminders: Boolean = false,
+    val dispatcher: TestDispatcher = StandardTestDispatcher(),
+) : ExternalResource() {
     val app: TimetyApplication = ApplicationProvider.getApplicationContext()
     lateinit var container: TestAppContainer
         private set
-    private lateinit var original: AppContainer
 
     override fun before() {
-        loadSettingsStore(app)
+        Dispatchers.setMain(dispatcher)
+        CurrentTestDispatcher.dispatcher = dispatcher
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        // The midnight refresh is the last alarm the startup resync arms before the item reminders.
-        awaitTrue(STARTUP_TIMEOUT_MS) { isMidnightRefreshArmed() }
-        settle()
-        original = app.container
-        container = TestAppContainer(app)
+        container = TestAppContainer(app, realReminders, dispatcher)
         app.container = container
+        Fixtures.clock = container.clock
+        NotificationService(app, container.clock).ensureChannels()
     }
 
     override fun after() {
-        app.container = original
         container.close()
-    }
-
-    private fun isMidnightRefreshArmed(): Boolean = app.allAlarms().any { it.intent.action == MidnightWidgetRefresh.ACTION }
-
-    private companion object {
-        const val STARTUP_TIMEOUT_MS = 10_000L
+        CurrentTestDispatcher.dispatcher = null
+        CurrentTestDispatcher.idler = null
+        Fixtures.clock = Clock.systemDefaultZone()
+        Dispatchers.resetMain()
     }
 }

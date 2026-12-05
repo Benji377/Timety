@@ -4,11 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
-import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
+import io.github.benji377.timety.di.appContainer
 import kotlinx.coroutines.flow.first
-import java.time.Instant
 
 /**
  * Handles a Bad/OK/Great tap on the evening checkup or a mood prompt: stores the rating for the day
@@ -18,16 +17,17 @@ class DayRatingReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val dayKey = intent.getStringExtra(EXTRA_DAY_KEY) ?: return
         val rating = DayRating.fromValue(intent.getIntExtra(EXTRA_RATING, -1)) ?: return
-        val app = context.applicationContext as? TimetyApplication ?: return
+        val app = context.applicationContext
+        val container = app.appContainer
 
-        launchAsync {
-            app.container.moodCheckInRepository.log(
+        launchAsync(app) {
+            container.moodCheckInRepository.log(
                 MoodCheckInEntity(
                     dayKey = dayKey,
                     rating = rating.value,
-                    createdAt = Instant.now(),
+                    createdAt = container.clock.instant(),
                 ),
-                app.container.settingsRepository.moodFrequencyFlow.first(),
+                container.settingsRepository.moodFrequencyFlow.first(),
             )
             NotificationManagerCompat.from(app).cancel(
                 // Notifications posted by older versions don't name themselves.

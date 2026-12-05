@@ -19,6 +19,8 @@ import java.time.Instant
 // org.json is an Android class, so these run under Robolectric.
 @RunWith(AndroidJUnit4::class)
 class PinBackupTest {
+    private val restoredAt = Instant.parse("2026-10-20T09:00:00Z")
+
     private val pinnedAt = Instant.parse("2026-11-20T08:00:00Z")
     private val createdAt = Instant.parse("2026-11-01T00:00:00Z")
 
@@ -31,30 +33,29 @@ class PinBackupTest {
         )
         val habit = habit(stackName = null)
 
-        assertEquals(pinnedAt, taskFromBackup(TaskWithSubtasks(task, emptyList()).toBackupJson()).task.pinnedAt)
+        assertEquals(pinnedAt, taskFromBackup(TaskWithSubtasks(task, emptyList()).toBackupJson(), restoredAt).task.pinnedAt)
         assertEquals(
             pinnedAt,
-            recurringTaskFromBackup(RecurringTaskWithOccurrences(recurring, emptyList()).toBackupJson()).task.pinnedAt,
+            recurringTaskFromBackup(RecurringTaskWithOccurrences(recurring, emptyList()).toBackupJson(), restoredAt).task.pinnedAt,
         )
-        assertEquals(pinnedAt, habitFromBackup(HabitWithCompletions(habit, emptyList()).toBackupJson()).habit.pinnedAt)
+        assertEquals(pinnedAt, habitFromBackup(HabitWithCompletions(habit, emptyList()).toBackupJson(), restoredAt).habit.pinnedAt)
     }
 
     @Test
     fun aDoneTaskOrAStackedHabit_restoresUnpinned() {
         val json = JSONObject("""{"id": "t1", "title": "Call", "isCompleted": true, "pinnedAt": "$pinnedAt"}""")
-        assertNull(taskFromBackup(json).task.pinnedAt)
+        assertNull(taskFromBackup(json, restoredAt).task.pinnedAt)
 
         val stacked = HabitWithCompletions(habit(stackName = "Morning"), emptyList()).toBackupJson()
-        assertNull(habitFromBackup(stacked).habit.pinnedAt)
+        assertNull(habitFromBackup(stacked, restoredAt).habit.pinnedAt)
     }
 
     @Test
     fun anOlderBackup_restoresUnpinned() {
-        assertNull(taskFromBackup(JSONObject("""{"id": "t1", "title": "Call"}""")).task.pinnedAt)
+        assertNull(taskFromBackup(JSONObject("""{"id": "t1", "title": "Call"}"""), restoredAt).task.pinnedAt)
         assertNull(
             recurringTaskFromBackup(
-                JSONObject("""{"id": "r1", "title": "Bins", "dueDate": "2026-11-21T09:00:00Z", "unit": "WEEK"}""")
-            ).task.pinnedAt
+                JSONObject("""{"id": "r1", "title": "Bins", "dueDate": "2026-11-21T09:00:00Z", "unit": "WEEK"}"""), restoredAt).task.pinnedAt
         )
     }
 

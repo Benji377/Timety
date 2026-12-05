@@ -71,6 +71,7 @@ import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.TaskFilterEngine
 import io.github.benji377.timety.util.task.due
+import io.github.benji377.timety.ui.utils.LocalClock
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -91,6 +92,7 @@ fun TaskListScreen(
     onNavigateToRecurring: () -> Unit = {},
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val tasks by viewModel.allTasks.collectAsState()
     val taskTags by tagViewModel.taskTags.collectAsState()
     val recurringItems by recurringViewModel.allRecurringTasks.collectAsState()
@@ -133,7 +135,7 @@ fun TaskListScreen(
     // is overdue, otherwise the due-today colour. Ignores the search and tag filter, which only
     // apply to this list.
     val recurringBadge = remember(recurringItems, horizonDays) {
-        val now = Instant.now()
+        val now = clock.instant()
         val statuses = recurringItems.map { RecurrenceUtils.statusOf(it.task, now, horizonDays) }
         val overdue = statuses.count { it == RecurringStatus.OVERDUE }
         val dueToday = statuses.count { it == RecurringStatus.DUE_TODAY }
@@ -296,7 +298,7 @@ fun TaskListScreen(
                     }
                 } else {
                     // Group tasks into overdue, due-today, upcoming, and completed buckets.
-                    val buckets = remember(processedTasks) { TaskBuckets.of(processedTasks) }
+                    val buckets = remember(processedTasks) { TaskBuckets.of(processedTasks, clock.instant()) }
 
                     val pinnedTitle = "${stringResource(R.string.commonLabelPinned)} (${buckets.pinned.size})"
                     val overdueTitle = "${stringResource(R.string.taskListSectionOverdue)} (${buckets.overdue.size})"
@@ -312,7 +314,7 @@ fun TaskListScreen(
                         contentPadding = PaddingValues(bottom = 80.dp)
                     ) {
                         if (buckets.pinned.isNotEmpty()) {
-                            val now = Instant.now()
+                            val now = clock.instant()
                             taskSection(
                                 key = "pinned",
                                 title = pinnedTitle,
@@ -407,9 +409,8 @@ private data class TaskBuckets(
     val done: List<TaskWithSubtasks>,
 ) {
     companion object {
-        fun of(tasks: List<TaskWithSubtasks>): TaskBuckets {
+        fun of(tasks: List<TaskWithSubtasks>, now: Instant): TaskBuckets {
             val zone = ZoneId.systemDefault()
-            val now = Instant.now()
             val today = now.atZone(zone).toLocalDate()
             val overdue = mutableListOf<TaskWithSubtasks>()
             val dueToday = mutableListOf<TaskWithSubtasks>()

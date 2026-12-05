@@ -62,7 +62,7 @@ import io.github.benji377.timety.util.tag.TagFilter
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.due
-import java.time.Instant
+import io.github.benji377.timety.ui.utils.LocalClock
 
 /**
  * Lists all recurring tasks with their cadence, next due date, and completion count. Recurring
@@ -77,6 +77,7 @@ fun RecurringTasksScreen(
     settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val recurringTasks by viewModel.allRecurringTasks.collectAsState()
     val taskTags by tagViewModel.recurringTaskTags.collectAsState()
     var selectedTagIds by remember { mutableStateOf(emptySet<String>()) }
@@ -159,7 +160,7 @@ fun RecurringTasksScreen(
                     RecurringTaskCard(
                         item = item,
                         tags = taskTags[item.task.id].orEmpty(),
-                        status = RecurrenceUtils.statusOf(item.task, Instant.now(), horizonDays),
+                        status = RecurrenceUtils.statusOf(item.task, clock.instant(), horizonDays),
                         onClick = { onNavigateToDetail(item.task.id) },
                         onComplete = { completeTask(item.task) },
                         onSkip = { skipTask(item.task) },

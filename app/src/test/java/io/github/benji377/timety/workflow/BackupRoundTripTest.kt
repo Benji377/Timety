@@ -36,17 +36,17 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
 import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.services.FocusTimerManager
 import io.github.benji377.timety.testutil.TestAppContainer
-import kotlinx.coroutines.Dispatchers
+import io.github.benji377.timety.testutil.TestApplicationRule
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.benji377.timety.testutil.drive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -63,29 +63,30 @@ import java.time.temporal.ChronoUnit
  */
 @RunWith(AndroidJUnit4::class)
 class BackupRoundTripTest {
+    // The rule's container is the source; the target is a second one on the same dispatcher.
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
+
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private lateinit var source: TestAppContainer
+    private val source get() = appRule.container
     private lateinit var target: TestAppContainer
 
     // Truncated to milliseconds: backup serializes instants as ISO-8601 strings, which do not
     // survive nanosecond precision, so equality on raw Instant.now() would fail for the wrong reason.
-    private val now: Instant = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+    private val now: Instant by lazy { clock.instant().truncatedTo(ChronoUnit.MILLIS) }
 
     @Before
     fun setUp() {
-        source = TestAppContainer(context)
-        target = TestAppContainer(context)
+        target = TestAppContainer(context, testDispatcher = appRule.dispatcher)
     }
 
     @After
-    fun tearDown() {
-        source.close()
-        target.close()
-    }
+    fun tearDown() = target.close()
 
     @Test
-    fun backupThenRestore_preservesEveryFieldAcrossAllTables() = runBlocking {
+    fun backupThenRestore_preservesEveryFieldAcrossAllTables() = drive {
         val seeded = seedOneOfEverything(source)
 
         val exported = exportFrom(source)
@@ -158,7 +159,7 @@ class BackupRoundTripTest {
      * at all. Restoring it must still succeed and bring the tables it does carry.
      */
     @Test
-    fun restoreLegacyPayloadMissingOptionalKeys_doesNotCrash() = runBlocking {
+    fun restoreLegacyPayloadMissingOptionalKeys_doesNotCrash() = drive {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
 
@@ -180,7 +181,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun restoreProfileWithUnknownKeys_ignoresThem() = runBlocking {
+    fun restoreProfileWithUnknownKeys_ignoresThem() = drive {
         val seeded = seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
         full.getJSONObject("userProfile")
@@ -193,7 +194,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun brokenBackup_failsWithoutChangingDataOrSettings() = runBlocking {
+    fun brokenBackup_failsWithoutChangingDataOrSettings() = drive {
         val seeded = seedOneOfEverything(target)
         target.settingsRepository.saveShowHomeGreeting(false)
 
@@ -208,7 +209,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun restore_dropsMistypedSettings_andKeepsTheStoredDndFilter() = runBlocking {
+    fun restore_dropsMistypedSettings_andKeepsTheStoredDndFilter() = drive {
         target.settingsRepository.saveStoredInterruptionFilter(2)
         val payload = JSONObject()
             .put("payloadType", "user_data")
@@ -229,7 +230,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun restoreDuringAFocusSession_failsWithoutChangingAnything() = runBlocking {
+    fun restoreDuringAFocusSession_failsWithoutChangingAnything() = drive {
         val seeded = seedOneOfEverything(target)
         val backup = JSONObject(exportFrom(source).readText())
         FocusTimerManager.setMode("Deep work", 25 * 60, isRestPhase = false)
@@ -250,7 +251,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun export_leavesOutDeviceState() = runBlocking {
+    fun export_leavesOutDeviceState() = drive {
         source.settingsRepository.saveStoredInterruptionFilter(2)
         source.settingsRepository.saveLegacyHabitAlarmsCleared()
         source.settingsRepository.saveExactAlarmPromptDeclined(true)
@@ -265,7 +266,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun restore_replacesTheSettingsButKeepsDeviceState() = runBlocking {
+    fun restore_replacesTheSettingsButKeepsDeviceState() = drive {
         val settings = source.settingsRepository
         settings.saveStoredInterruptionFilter(2)
         settings.saveExactAlarmPromptDeclined(true)
@@ -282,7 +283,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun backupThenRestore_keepsReorderedSubtaskOrder() = runBlocking {
+    fun backupThenRestore_keepsReorderedSubtaskOrder() = drive {
         val task = TaskEntity(id = "task-1", title = "Pack", createdAt = now)
         source.taskRepository.insertTask(task)
         // Inserted out of display order, as after a drag-reorder.
@@ -298,7 +299,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun backupThenRestore_keepsTimesPerDayAndEveryCheckIn() = runBlocking {
+    fun backupThenRestore_keepsTimesPerDayAndEveryCheckIn() = drive {
         val habit = HabitEntity(
             id = "teeth", name = "Brush teeth", frequency = HabitFrequency.DAILY,
             timesPerDay = 3, createdAt = now, colorValue = 0,
@@ -317,7 +318,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun backupThenRestore_keepsEachCheckInsOwnNote() = runBlocking {
+    fun backupThenRestore_keepsEachCheckInsOwnNote() = drive {
         val habit = HabitEntity(
             id = "bike", name = "Bike ride", frequency = HabitFrequency.DAILY,
             timesPerDay = 3, createdAt = now, colorValue = 0,
@@ -336,7 +337,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun restoreBackupWithoutNotes_restoresEmptyNotes() = runBlocking {
+    fun restoreBackupWithoutNotes_restoresEmptyNotes() = drive {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
         full.getJSONArray("habits").getJSONObject(0).remove("completionNotes")
@@ -350,7 +351,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun backupThenRestore_keepsTheFormSwitches_overANewInstallsPreset() = runBlocking {
+    fun backupThenRestore_keepsTheFormSwitches_overANewInstallsPreset() = drive {
         // An empty "on" list is the extreme: every input off must survive the JSON file too.
         TaskInput.entries.forEach { source.settingsRepository.setTaskInputOn(it, false) }
         source.settingsRepository.setHabitInputOn(HabitInput.STACK, false)
@@ -366,7 +367,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun restore_defaultsTimesPerDayAndKeepsFlexibleHabitsAtOne() = runBlocking {
+    fun restore_defaultsTimesPerDayAndKeepsFlexibleHabitsAtOne() = drive {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
         val habits = full.getJSONArray("habits")
@@ -388,7 +389,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun backupThenRestore_keepsTagsOnEveryItemType() = runBlocking {
+    fun backupThenRestore_keepsTagsOnEveryItemType() = drive {
         seedOneOfEverything(source)
         val work = TagEntity("tag-work", "Work", 1)
         val meeting = TagEntity("tag-meeting", "meeting", 2)
@@ -418,7 +419,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun restore_skipsAttachmentsToTagsTheBackupDoesNotHave() = runBlocking {
+    fun restore_skipsAttachmentsToTagsTheBackupDoesNotHave() = drive {
         seedOneOfEverything(source)
         source.tagRepository.getOrCreateTag(TagEntity("tag-work", "Work", 1))
         val full = JSONObject(exportFrom(source).readText())
@@ -433,7 +434,7 @@ class BackupRoundTripTest {
 
     /** A backup from before global tags has categories and focus tags, which get merged. */
     @Test
-    fun restoreOldBackup_mergesCategoriesAndFocusTagsIntoTags() = runBlocking {
+    fun restoreOldBackup_mergesCategoriesAndFocusTagsIntoTags() = drive {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
         full.remove("tags")
@@ -457,7 +458,7 @@ class BackupRoundTripTest {
 
         val names = target.tagRepository.allTags.first().map { it.name }.toSet()
         assertEquals(setOf("Home", "Study", "Work"), names)
-        fun tagNames(type: TaggedItemType, id: String) = runBlocking {
+        fun tagNames(type: TaggedItemType, id: String) = drive {
             target.tagRepository.tagsByItem(type).first()[id].orEmpty().map { it.name }
         }
         assertEquals(listOf("Work"), tagNames(TaggedItemType.TASK, "task-1"))
@@ -473,7 +474,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun export_leavesOutCategoriesAndFocusTags() = runBlocking {
+    fun export_leavesOutCategoriesAndFocusTags() = drive {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
 
@@ -485,7 +486,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun export_writesCheckInsInTheNewFormatOnly() = runBlocking {
+    fun export_writesCheckInsInTheNewFormatOnly() = drive {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
 
@@ -605,7 +606,7 @@ class BackupRoundTripTest {
             MoodCheckInEntity(dayKey = "2026-08-11", rating = 1, createdAt = now.minusSeconds(60)),
             MoodCheckInEntity(dayKey = "2026-08-11", rating = 3, createdAt = now),
         )
-        withContext(Dispatchers.IO) { moodCheckIns.forEach(container.database.moodCheckInDao()::insert) }
+        moodCheckIns.forEach { container.database.moodCheckInDao().insert(it) }
 
         val profile = UserProfileEntity(name = "Benji")
         container.userRepository.insertUserProfile(profile)

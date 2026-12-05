@@ -1,25 +1,26 @@
 package io.github.benji377.timety.services
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import io.github.benji377.timety.testutil.SchedulerClock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
-import java.time.Instant
+import java.time.Duration
 
+/** The focus timer on virtual time: every second is exact and no test waits for real. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class FocusTimerManagerTest {
-    @Before
-    fun resetSingleton() {
-        // FocusTimerManager is a singleton; make sure no state leaks between tests.
-        FocusTimerManager.stopTimer(discard = true)
-    }
+    private val start = SchedulerClock.DEFAULT_START
 
-    // --- TimerState (pure) ---
+    // TimerState (pure).
 
     @Test
     fun countdownProgressIsRemainingOverTotal() {
@@ -56,12 +57,12 @@ class FocusTimerManagerTest {
         assertEquals("00:09", state.centerText)
     }
 
-    // --- setMode ---
+    // setMode.
 
     @Test
-    fun setModeInitializesCountdownState() {
-        FocusTimerManager.setMode("Pomodoro Classic", 25 * 60, isRestPhase = false)
-        val state = FocusTimerManager.timerState.value
+    fun setModeInitializesCountdownState() = timerTest { timer ->
+        timer.setMode("Pomodoro Classic", 25 * 60, isRestPhase = false)
+        val state = timer.timerState.value
         assertEquals("Pomodoro Classic", state.modeName)
         assertEquals(25 * 60, state.totalPhaseSeconds)
         assertEquals(25 * 60, state.secondsRemaining)
@@ -71,196 +72,223 @@ class FocusTimerManagerTest {
     }
 
     @Test
-    fun setModeInitializesStopwatchState() {
-        FocusTimerManager.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true)
-        val state = FocusTimerManager.timerState.value
+    fun setModeInitializesStopwatchState() = timerTest { timer ->
+        timer.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true)
+        val state = timer.timerState.value
         assertTrue(state.isStopwatch)
         assertEquals(0, state.elapsedSeconds)
         assertEquals("00:00", state.centerText)
     }
 
     @Test
-    fun setModeIsIgnoredWhileRunning() {
-        FocusTimerManager.setMode("First", 300, isRestPhase = false)
-        FocusTimerManager.startTimer()
-        FocusTimerManager.setMode("Second", 60, isRestPhase = true)
-        val state = FocusTimerManager.timerState.value
+    fun setModeIsIgnoredWhileRunning() = timerTest { timer ->
+        timer.setMode("First", 300, isRestPhase = false)
+        timer.startTimer()
+        timer.setMode("Second", 60, isRestPhase = true)
+        val state = timer.timerState.value
         assertEquals("First", state.modeName)
         assertEquals(300, state.totalPhaseSeconds)
         assertFalse(state.isRestPhase)
     }
 
-    // --- start / pause / stop ---
+    // Start, pause and stop.
 
     @Test
-    fun startTimerSetsRunning() {
-        FocusTimerManager.setMode("Focus", 300, isRestPhase = false)
-        FocusTimerManager.startTimer()
-        val state = FocusTimerManager.timerState.value
+    fun startTimerSetsRunning() = timerTest { timer ->
+        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.startTimer()
+        val state = timer.timerState.value
         assertTrue(state.isRunning)
         assertFalse(state.isPaused)
     }
 
     @Test
-    fun pausePreservesRemainingTime() {
-        FocusTimerManager.setMode("Focus", 300, isRestPhase = false)
-        FocusTimerManager.startTimer()
-        Thread.sleep(1200)
-        FocusTimerManager.pauseTimer()
-        val paused = FocusTimerManager.timerState.value
-        assertTrue(paused.isPaused)
-        assertFalse(paused.isRunning)
-
-        // Remaining time must not change while paused.
-        Thread.sleep(1500)
-        assertEquals(paused.secondsRemaining, FocusTimerManager.timerState.value.secondsRemaining)
+    fun theCountdownLosesOneSecondPerSecond() = timerTest { timer ->
+        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.startTimer()
+        advanceSeconds(42)
+        assertEquals(258, timer.timerState.value.secondsRemaining)
     }
 
     @Test
-    fun stopResetsStateAndEmitsElapsedFocusSeconds() = runBlocking {
-        FocusTimerManager.setMode("Focus", 300, isRestPhase = false)
-        FocusTimerManager.startTimer()
-        withTimeout(5000) { FocusTimerManager.timerState.first { it.secondsRemaining < 300 } }
+    fun pausePreservesRemainingTime() = timerTest { timer ->
+        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.startTimer()
+        advanceSeconds(2)
+        timer.pauseTimer()
+        val paused = timer.timerState.value
+        assertTrue(paused.isPaused)
+        assertFalse(paused.isRunning)
+        assertEquals(298, paused.secondsRemaining)
 
-        val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
-        FocusTimerManager.stopTimer()
+        advanceSeconds(60)
+        assertEquals(298, timer.timerState.value.secondsRemaining)
 
-        val info = withTimeout(5000) { stopInfo.await() }
-        assertTrue("expected 1..4 elapsed, got ${info.elapsedFocusSeconds}", info.elapsedFocusSeconds in 1..4)
+        timer.startTimer()
+        advanceSeconds(3)
+        assertEquals("the pause isn't counted", 295, timer.timerState.value.secondsRemaining)
+    }
+
+    @Test
+    fun stopResetsStateAndEmitsElapsedFocusSeconds() = timerTest { timer ->
+        val stops = record(timer.stopEvent)
+        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.startTimer()
+        advanceSeconds(3)
+
+        timer.stopTimer()
+        runCurrent()
+
+        val info = stops.single()
+        assertEquals(3, info.elapsedFocusSeconds)
         assertFalse(info.wasRestPhase)
         assertFalse(info.discard)
-
-        val state = FocusTimerManager.timerState.value
+        val state = timer.timerState.value
         assertFalse(state.isRunning)
         assertFalse(state.isPaused)
         assertEquals(300, state.secondsRemaining)
     }
 
     @Test
-    fun stopWhileIdleEmitsNothing() = runBlocking {
-        // stopTimer on an inactive engine must not produce a bookkeeping event (that would
-        // log ghost sessions).
-        val received = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
-        FocusTimerManager.stopTimer()
-        Thread.sleep(300)
-        assertTrue(received.isActive)
-        received.cancel()
+    fun stopWhileIdleEmitsNothing() = timerTest { timer ->
+        // A stop without a session must not log a ghost session.
+        val stops = record(timer.stopEvent)
+        timer.stopTimer()
+        runCurrent()
+        assertTrue(stops.isEmpty())
     }
 
     @Test
-    fun stopwatchCountsUpAndReportsElapsedOnStop() = runBlocking {
-        FocusTimerManager.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true)
-        FocusTimerManager.startTimer()
-        withTimeout(5000) { FocusTimerManager.timerState.first { it.elapsedSeconds >= 1 } }
+    fun stopwatchCountsUpAndReportsElapsedOnStop() = timerTest { timer ->
+        val stops = record(timer.stopEvent)
+        timer.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true)
+        timer.startTimer()
+        advanceSeconds(5)
 
-        val running = FocusTimerManager.timerState.value
+        val running = timer.timerState.value
         assertTrue(running.isRunning)
-        assertFalse("stopwatch must not await a next phase", running.isAwaitingContinue)
-        assertTrue("expected elapsed >= 1, got ${running.elapsedSeconds}", running.elapsedSeconds >= 1)
+        assertFalse("a stopwatch doesn't wait for a next phase", running.isAwaitingContinue)
+        assertEquals(5, running.elapsedSeconds)
 
-        val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
-        FocusTimerManager.stopTimer()
-        val info = withTimeout(5000) { stopInfo.await() }
-        assertTrue("expected 1..4 elapsed, got ${info.elapsedFocusSeconds}", info.elapsedFocusSeconds in 1..4)
+        timer.stopTimer()
+        runCurrent()
+        assertEquals(5, stops.single().elapsedFocusSeconds)
     }
 
     @Test
-    fun stopwatchStopsItselfAtItsLimit_andReportsTheLimit() = runBlocking {
-        val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
+    fun stopwatchStopsItselfAtItsLimit_andReportsTheLimit() = timerTest { timer ->
+        val stops = record(timer.stopEvent)
+        timer.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true, stopwatchLimitSeconds = 60)
+        timer.startTimer()
+        advanceSeconds(59)
+        assertTrue(stops.isEmpty())
 
-        FocusTimerManager.setMode("Stopwatch", 0, isRestPhase = false, isStopwatch = true, stopwatchLimitSeconds = 1)
-        FocusTimerManager.startTimer()
-
-        val info = withTimeout(5000) { stopInfo.await() }
+        advanceSeconds(1)
+        val info = stops.single()
         assertFalse("reaching the limit logs the session", info.discard)
-        assertEquals(1, info.elapsedFocusSeconds)
-        assertFalse(FocusTimerManager.timerState.value.isSessionActive)
+        assertEquals(60, info.elapsedFocusSeconds)
+        assertFalse(timer.timerState.value.isSessionActive)
     }
 
     @Test
-    fun countdownCompletionEntersAwaitingContinueAndBanksPhase() = runBlocking {
-        val phaseComplete = async(Dispatchers.Default) { FocusTimerManager.phaseCompleteEvent.first() }
-        FocusTimerManager.phaseCompleteEvent.subscriptionCount.first { it > 0 }
+    fun countdownCompletionEntersAwaitingContinueAndBanksPhase() = timerTest { timer ->
+        val phases = record(timer.phaseCompleteEvent)
+        val stops = record(timer.stopEvent)
+        timer.setMode("Short", 60, isRestPhase = false)
+        timer.startTimer()
+        advanceSeconds(60)
 
-        FocusTimerManager.setMode("Short", 1, isRestPhase = false)
-        FocusTimerManager.startTimer()
-
-        val (wasRest, duration) = withTimeout(5000) { phaseComplete.await() }
-        assertFalse(wasRest)
-        assertEquals(1, duration)
-
-        val state = FocusTimerManager.timerState.value
+        assertEquals(listOf(false to 60), phases)
+        val state = timer.timerState.value
         assertTrue(state.isAwaitingContinue)
         assertFalse(state.isRunning)
         assertEquals(0, state.secondsRemaining)
 
-        // The phase was already banked via phaseCompleteEvent; stopping now must report 0
-        // so the session is not double-counted.
-        val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
-        FocusTimerManager.stopTimer()
-        assertEquals(0, withTimeout(5000) { stopInfo.await() }.elapsedFocusSeconds)
+        // The phase was banked with the event; stopping now must not count it twice.
+        timer.stopTimer()
+        runCurrent()
+        assertEquals(0, stops.single().elapsedFocusSeconds)
     }
 
     @Test
-    fun resumingKeepsThePausedPhaseLength() = runBlocking {
+    fun resumingKeepsThePausedPhaseLength() = timerTest { timer ->
         // The screen re-sends the mode on resume; a different length (e.g. the Flexible picker
         // reset to its default) must not change the phase or the time it banks.
-        FocusTimerManager.setMode("Flexible", 600, isRestPhase = false)
-        FocusTimerManager.startTimer()
-        // At least one tick, however busy the machine is.
-        withTimeout(5000) { FocusTimerManager.timerState.first { it.secondsRemaining < 600 } }
-        FocusTimerManager.pauseTimer()
-        val paused = FocusTimerManager.timerState.value
+        val stops = record(timer.stopEvent)
+        timer.setMode("Flexible", 600, isRestPhase = false)
+        timer.startTimer()
+        advanceSeconds(2)
+        timer.pauseTimer()
 
-        FocusTimerManager.setMode("Flexible", 1500, isRestPhase = false)
-        val resumed = FocusTimerManager.timerState.value
+        timer.setMode("Flexible", 1500, isRestPhase = false)
+        val resumed = timer.timerState.value
         assertEquals(600, resumed.totalPhaseSeconds)
-        assertEquals(paused.secondsRemaining, resumed.secondsRemaining)
+        assertEquals(598, resumed.secondsRemaining)
 
-        FocusTimerManager.startTimer()
-        val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
-        FocusTimerManager.stopTimer()
-        val info = withTimeout(5000) { stopInfo.await() }
-        assertTrue("expected 1..4 elapsed, got ${info.elapsedFocusSeconds}", info.elapsedFocusSeconds in 1..4)
+        timer.startTimer()
+        advanceSeconds(1)
+        timer.stopTimer()
+        runCurrent()
+        assertEquals(3, stops.single().elapsedFocusSeconds)
     }
 
     @Test
-    fun stopReportsTheRealStartAndTheLastActiveMoment() = runBlocking {
-        val before = Instant.now()
-        FocusTimerManager.setMode("Focus", 300, isRestPhase = false)
-        FocusTimerManager.startTimer()
-        Thread.sleep(1100)
-        FocusTimerManager.pauseTimer()
-        val pausedAt = Instant.now()
+    fun stopReportsTheRealStartAndTheLastActiveMoment() = timerTest { timer ->
+        val stops = record(timer.stopEvent)
+        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.startTimer()
+        advanceSeconds(10)
+        timer.pauseTimer()
         // Left paused before Stop: the pause must not stretch the logged span.
-        Thread.sleep(1500)
+        advanceSeconds(90)
 
-        val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
-        FocusTimerManager.stopTimer()
-        val info = withTimeout(5000) { stopInfo.await() }
-
-        val startedAt = info.startedAt!!
-        val endedAt = info.endedAt!!
-        assertTrue("started $startedAt, expected around $before", !startedAt.isBefore(before) && startedAt.isBefore(pausedAt))
-        assertTrue("ended $endedAt, expected by $pausedAt", !endedAt.isAfter(pausedAt))
-        assertTrue(endedAt.isAfter(startedAt))
+        timer.stopTimer()
+        runCurrent()
+        val info = stops.single()
+        assertEquals(start, info.startedAt)
+        assertEquals(start.plusSeconds(10), info.endedAt)
     }
 
     @Test
-    fun discardStopIsFlagged() = runBlocking {
-        FocusTimerManager.setMode("Focus", 300, isRestPhase = false)
-        FocusTimerManager.startTimer()
+    fun discardStopIsFlagged() = timerTest { timer ->
+        val stops = record(timer.stopEvent)
+        timer.setMode("Focus", 300, isRestPhase = false)
+        timer.startTimer()
+        timer.stopTimer(discard = true)
+        runCurrent()
+        assertTrue(stops.single().discard)
+    }
 
-        val stopInfo = async(Dispatchers.Default) { FocusTimerManager.stopEvent.first() }
-        FocusTimerManager.stopEvent.subscriptionCount.first { it > 0 }
-        FocusTimerManager.stopTimer(discard = true)
-        assertTrue(withTimeout(5000) { stopInfo.await() }.discard)
+    @Test
+    fun aChimeIsExpectedDuringASession_andShortlyAfterItStops() = timerTest { timer ->
+        val clock = SchedulerClock(testScheduler)
+        assertFalse("a fresh process expects no chime", timer.isPhaseChimeExpected(clock.millis()))
+        timer.setMode("Focus", 60, isRestPhase = false)
+        timer.startTimer()
+        assertTrue(timer.isPhaseChimeExpected(clock.millis()))
+
+        timer.stopTimer()
+        assertTrue(timer.isPhaseChimeExpected(clock.millis() + Duration.ofSeconds(14).toMillis()))
+        assertFalse(timer.isPhaseChimeExpected(clock.millis() + Duration.ofSeconds(15).toMillis()))
+    }
+
+    /** Runs [block] with a fresh timer on this test's virtual time. */
+    private fun timerTest(block: suspend TestScope.(FocusTimer) -> Unit) = runTest {
+        val timer = FocusTimer(SchedulerClock(testScheduler), backgroundScope)
+        block(timer)
+        // A timer left ticking would keep the test's background work alive; stop it quietly.
+        timer.stopTimer(discard = true)
+    }
+
+    /** Collects what [flow] emits from now on; subscribed before this returns. */
+    private fun <T> TestScope.record(flow: SharedFlow<T>): List<T> {
+        val received = mutableListOf<T>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect { received += it } }
+        return received
+    }
+
+    private fun TestScope.advanceSeconds(seconds: Long) {
+        advanceTimeBy(Duration.ofSeconds(seconds).toMillis())
+        runCurrent()
     }
 }

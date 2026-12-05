@@ -20,15 +20,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
-import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.ThemeMode
-import io.github.benji377.timety.data.repository.dataStore
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.ui.navigation.AppRoute
 import io.github.benji377.timety.ui.navigation.BottomNavRoutes
 import io.github.benji377.timety.ui.screens.MainScreen
 import io.github.benji377.timety.ui.theme.LocalSnackbarHostState
 import io.github.benji377.timety.ui.theme.TimetyTheme
 import io.github.benji377.timety.ui.utils.DateFormatSettings
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.LocalTaskSkeleton
 import io.github.benji377.timety.util.LocaleHelper
@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        val settings = SettingsRepository(newBase.dataStore)
+        val settings = newBase.appContainer.settingsRepository
         appliedLocaleCode = runBlocking { settings.appLocaleCodeFlow.first() }
         super.attachBaseContext(LocaleHelper.wrap(newBase, appliedLocaleCode))
     }
@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
             onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
         }
 
-        val settings = SettingsRepository(dataStore)
+        val settings = appContainer.settingsRepository
         // Only a fresh launch carries a request; a rebuild (rotation, language change) would replay it.
         if (savedInstanceState == null) navTarget.value = intent?.navTargetExtra()
 
@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                     ),
                     LocalSnackbarHostState provides snackbarHostState,
                     LocalTaskSkeleton provides taskSkeleton,
+                    LocalClock provides appContainer.clock,
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),

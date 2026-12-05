@@ -109,13 +109,12 @@ object HabitUtils {
     }
 
     /**
-     * Counts completions in the current period of [hwc]'s flexible target: the calendar month for
+     * Counts completions in [today]'s period of [hwc]'s flexible target: the calendar month for
      * monthly habits, otherwise the Monday-based week. [includeToday] set to `false` excludes
      * today, which callers use when checking whether a flexible-frequency goal is still open.
      */
-    fun getCompletionsThisPeriod(hwc: HabitWithCompletions, includeToday: Boolean = true): Int {
+    fun getCompletionsThisPeriod(hwc: HabitWithCompletions, today: LocalDate, includeToday: Boolean = true): Int {
         val zone = ZoneId.systemDefault()
-        val today = LocalDate.now()
         val (firstDay, nextFirstDay) = if (hwc.habit.frequency == HabitFrequency.MONTHLY_FLEXIBLE) {
             today.withDayOfMonth(1).let { it to it.plusMonths(1) }
         } else {
@@ -134,19 +133,20 @@ object HabitUtils {
     }
 
     /**
-     * Whether [hwc] should appear in today's habit list: daily habits always are, exact-weekday
+     * Whether [hwc] should appear in the habit list of [today]: daily habits always are, exact-weekday
      * habits check today against their target days, and weekly flexible habits are due as long as
      * this week's target count hasn't already been reached (excluding today's own completion).
      * Monthly flexible habits have no due days, so they never are: they stay off Home, the widget,
      * reminders, and the habit notifications, and are logged from the Habits screen.
      */
-    fun isHabitDueToday(hwc: HabitWithCompletions): Boolean {
+    fun isHabitDueToday(hwc: HabitWithCompletions, today: LocalDate): Boolean {
         val habit = hwc.habit
         return when (habit.frequency) {
             HabitFrequency.DAILY -> true
-            HabitFrequency.WEEKLY_EXACT -> parseWeekdays(habit.targetWeekdays).contains(LocalDate.now().dayOfWeek.value)
+            HabitFrequency.WEEKLY_EXACT -> parseWeekdays(habit.targetWeekdays).contains(today.dayOfWeek.value)
             HabitFrequency.WEEKLY_FLEXIBLE -> getCompletionsThisPeriod(
                 hwc,
+                today,
                 includeToday = false
             ) < (habit.targetCount ?: 1)
 
@@ -155,12 +155,12 @@ object HabitUtils {
     }
 
     /**
-     * Whether a reminder for [hwc] should fire today: the habit is on today's list and not yet
-     * done today. A weekly flexible habit whose target is met drops off the list, so it stops
+     * Whether a reminder for [hwc] should fire on [today]: the habit is on that day's list and not
+     * yet done that day. A weekly flexible habit whose target is met drops off the list, so it stops
      * reminding without a separate check; a monthly one is never on it.
      */
-    fun needsReminderToday(hwc: HabitWithCompletions): Boolean =
-        isHabitDueToday(hwc) && !isCompletedOn(hwc, LocalDate.now())
+    fun needsReminderToday(hwc: HabitWithCompletions, today: LocalDate): Boolean =
+        isHabitDueToday(hwc, today) && !isCompletedOn(hwc, today)
 
     /**
      * When [hwc]'s next reminder should ring after [now], or null if it has none. A habit keeps a
@@ -180,7 +180,7 @@ object HabitUtils {
             val day = today.plusDays(offset)
             val canBeDue = hwc.habit.frequency != HabitFrequency.WEEKLY_EXACT ||
                 day.dayOfWeek.value in weekdays
-            if (!canBeDue || (offset == 0L && !needsReminderToday(hwc))) continue
+            if (!canBeDue || (offset == 0L && !needsReminderToday(hwc, today))) continue
             // The earliest by instant, whatever the stored order or a DST gap does to the times.
             times.map { day.atTime(it / 60, it % 60).atZone(now.zone) }
                 .filter { it.isAfter(now) }
@@ -190,10 +190,10 @@ object HabitUtils {
         return null
     }
 
-    /** Whether a flexible-frequency habit already met this week's or month's target before today. */
-    fun isPeriodGoalMet(hwc: HabitWithCompletions): Boolean {
+    /** Whether a flexible-frequency habit already met its week's or month's target before [today]. */
+    fun isPeriodGoalMet(hwc: HabitWithCompletions, today: LocalDate): Boolean {
         if (!hwc.habit.frequency.isFlexible) return false
-        val doneThisPeriod = getCompletionsThisPeriod(hwc, includeToday = false)
+        val doneThisPeriod = getCompletionsThisPeriod(hwc, today, includeToday = false)
         return doneThisPeriod >= (hwc.habit.targetCount ?: 1)
     }
 
@@ -242,7 +242,7 @@ object HabitUtils {
         habits.filter { !it.habit.stackName.isNullOrBlank() }
             .groupBy { it.habit.stackName!!.trim() }
             .filterValues { members ->
-                members.filter { isHabitDueToday(it) || isCompletedOn(it, date) }.all { isCompletedOn(it, date) }
+                members.filter { isHabitDueToday(it, date) || isCompletedOn(it, date) }.all { isCompletedOn(it, date) }
             }
             .keys
 
@@ -253,7 +253,7 @@ object HabitUtils {
      */
     fun stackLocksOn(members: List<HabitWithCompletions>, date: LocalDate, inOrder: Boolean): Map<String, StackLock> {
         val steps = members
-            .filter { isHabitDueToday(it) || isCompletedOn(it, date) }
+            .filter { isHabitDueToday(it, date) || isCompletedOn(it, date) }
             .sortedBy { it.habit.stackOrder ?: Int.MAX_VALUE }
         return steps.map { it.habit.id }.zip(stackLocks(steps, date, inOrder)).toMap()
     }

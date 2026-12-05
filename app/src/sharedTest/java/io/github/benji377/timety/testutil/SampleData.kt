@@ -19,7 +19,6 @@ import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.util.datetime.AppDateUtils
-import kotlinx.coroutines.runBlocking
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -52,12 +51,12 @@ data class SampleData(val tag: TagEntity?) {
 
         fun empty() = SampleData(tag = null)
 
-        fun seed(container: AppContainer): SampleData = runBlocking {
+        suspend fun seed(container: AppContainer): SampleData {
             val tag = container.tagRepository.getOrCreateTag(TagEntity(Fixtures.id(), TAG, 0xFF1E88E5.toInt()))
 
             // Late today and early today, so "today" holds at whatever hour the tests run.
-            val lateToday = LocalDate.now().atTime(LATE_TODAY).atZone(ZoneId.systemDefault()).toInstant()
-            val earlyToday = maxOf(Fixtures.startOfDay(0).plus(Duration.ofMinutes(1)), Instant.now().minus(Duration.ofHours(1)))
+            val lateToday = LocalDate.now(container.clock).atTime(LATE_TODAY).atZone(ZoneId.systemDefault()).toInstant()
+            val earlyToday = maxOf(Fixtures.startOfDay(0).plus(Duration.ofMinutes(1)), container.clock.instant().minus(Duration.ofHours(1)))
             val today = Fixtures.task(
                 TASK_TODAY,
                 dueDate = lateToday,
@@ -78,7 +77,7 @@ data class SampleData(val tag: TagEntity?) {
             container.recurringTaskRepository.insertOccurrence(
                 RecurringOccurrenceEntity(
                     recurringTaskId = recurring.id,
-                    completedAt = Instant.now().minus(Duration.ofDays(7)),
+                    completedAt = container.clock.instant().minus(Duration.ofDays(7)),
                 ),
             )
 
@@ -89,15 +88,15 @@ data class SampleData(val tag: TagEntity?) {
             listOf(habit, flexible, first, second).forEach { container.habitRepository.insertHabit(it) }
             (1L..6L).forEach { daysAgo ->
                 container.habitRepository.insertCompletion(
-                    HabitCompletionEntity(habitId = habit.id, completionDate = Instant.now().minus(Duration.ofDays(daysAgo))),
+                    HabitCompletionEntity(habitId = habit.id, completionDate = container.clock.instant().minus(Duration.ofDays(daysAgo))),
                 )
             }
             container.tagRepository.setItemTags(TaggedItemType.HABIT, habit.id, setOf(tag.id))
             container.quickHabitRepository.insert(Fixtures.quickHabit(QUICK_HABIT, intervalMinutes = 90, start = 9 * 60, end = 18 * 60))
 
             val goal = Fixtures.goal(GOAL, target = 12)
-            container.goalRepository.insertGoal(goal.copy(createdAt = Instant.now().minus(Duration.ofDays(20))))
-            container.goalRepository.insertEntry(GoalEntryEntity(goalId = goal.id, value = 3, timestamp = Instant.now().minus(Duration.ofDays(3))))
+            container.goalRepository.insertGoal(goal.copy(createdAt = container.clock.instant().minus(Duration.ofDays(20))))
+            container.goalRepository.insertEntry(GoalEntryEntity(goalId = goal.id, value = 3, timestamp = container.clock.instant().minus(Duration.ofDays(3))))
 
             container.focusRepository.insertModeWithPhases(
                 FocusModeEntity(FocusModeEntity.SYSTEM_STOPWATCH_ID, "Stopwatch", FocusModeType.STOPWATCH, isSystem = true),
@@ -124,14 +123,14 @@ data class SampleData(val tag: TagEntity?) {
             (1L..5L).forEach { daysAgo ->
                 container.moodCheckInRepository.log(
                     MoodCheckInEntity(
-                        dayKey = AppDateUtils.dayKey(LocalDate.now().minusDays(daysAgo)),
+                        dayKey = AppDateUtils.dayKey(LocalDate.now(container.clock).minusDays(daysAgo)),
                         rating = DayRating.entries[(daysAgo % 3).toInt()].value,
-                        createdAt = Instant.now().minus(Duration.ofDays(daysAgo)),
+                        createdAt = container.clock.instant().minus(Duration.ofDays(daysAgo)),
                     ),
                     MoodFrequency.END_OF_DAY,
                 )
             }
-            SampleData(tag)
+            return SampleData(tag)
         }
     }
 }

@@ -5,8 +5,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import androidx.glance.appwidget.updateAll
 import io.github.benji377.timety.services.AlarmReceiver
+import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -21,8 +21,8 @@ object MidnightWidgetRefresh {
     private const val WINDOW_MILLIS = 10 * 60 * 1000L
     private const val TAG = "MidnightWidgetRefresh"
 
-    fun schedule(context: Context) {
-        val triggerAt = LocalDate.now().plusDays(1)
+    fun schedule(context: Context, clock: Clock) {
+        val triggerAt = LocalDate.now(clock).plusDays(1)
             .atStartOfDay(ZoneId.systemDefault())
             .plusSeconds(SECONDS_PAST_MIDNIGHT)
             .toInstant().toEpochMilli()
@@ -35,11 +35,6 @@ object MidnightWidgetRefresh {
             // At the system's pending-alarm cap; the next app start tries again.
             Log.e(TAG, "Alarm limit reached; no midnight widget refresh", e)
         }
-    }
-
-    suspend fun refreshWidgets(context: Context) {
-        TaskWidget().updateAll(context)
-        HabitWidget().updateAll(context)
     }
 
     private fun pendingIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(

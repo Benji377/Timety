@@ -13,6 +13,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import io.github.benji377.timety.R
+import io.github.benji377.timety.di.appContainer
 
 /** Plays the focus-timer phase-end chime and a haptic pulse when its alarm fires. */
 class TimerSoundReceiver : BroadcastReceiver() {
@@ -28,7 +29,7 @@ class TimerSoundReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val now = System.currentTimeMillis()
+        val now = context.appContainer.clock.millis()
         if (!FocusTimerManager.isPhaseChimeExpected(now)) return
         if (now - lastPlayTimeMs < 2000) return
         lastPlayTimeMs = now

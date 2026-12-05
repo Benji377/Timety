@@ -61,6 +61,7 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
 import io.github.benji377.timety.util.tag.TagFilter
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -78,6 +79,7 @@ fun HabitListScreen(
     onNavigateToGoals: () -> Unit = {},
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val habitsWithCompletions by viewModel.habitsWithCompletions.collectAsState()
     val habitTags by tagViewModel.habitTags.collectAsState()
     val use24HourFormat by settingsViewModel.use24HourFormat.collectAsState()
@@ -218,7 +220,7 @@ fun HabitListScreen(
                         )
                     }
                 } else {
-                    val today = LocalDate.now()
+                    val today = LocalDate.now(clock)
                     val dueToday = mutableListOf<HabitWithCompletions>()
                     val upcoming = mutableListOf<HabitWithCompletions>()
                     val done = mutableListOf<HabitWithCompletions>()
@@ -227,12 +229,12 @@ fun HabitListScreen(
 
                     filteredHabits.forEach { hwc ->
                         val stackName = hwc.habit.stackName?.trim()
-                        val isDone = HabitUtils.isCompletedOn(hwc, today) || HabitUtils.isPeriodGoalMet(hwc)
+                        val isDone = HabitUtils.isCompletedOn(hwc, today) || HabitUtils.isPeriodGoalMet(hwc, today)
                         when {
                             // A done step stays with its stack until the whole stack is done.
                             isDone && (stackName.isNullOrEmpty() || stackName in finishedStacks) -> done.add(hwc)
                             isDone -> dueToday.add(hwc)
-                            HabitUtils.isHabitDueToday(hwc) -> dueToday.add(hwc)
+                            HabitUtils.isHabitDueToday(hwc, today) -> dueToday.add(hwc)
                             else -> upcoming.add(hwc)
                         }
                     }
@@ -357,8 +359,9 @@ private fun HabitTileWrapper(
     onNavigateToHabitDetail: (String?) -> Unit,
     onOpenHistory: () -> Unit,
 ) {
+    val clock = LocalClock.current
     val habit = hwc.habit
-    val completionsThisPeriod = HabitUtils.getCompletionsThisPeriod(hwc, includeToday = true)
+    val completionsThisPeriod = HabitUtils.getCompletionsThisPeriod(hwc, LocalDate.now(clock), includeToday = true)
 
     var subtitleText = HabitUtils.buildHabitSubtitle(habit, completionsThisPeriod)
     val reminderTimes = HabitUtils.parseReminderTimes(habit.reminderTimes)
@@ -381,7 +384,7 @@ private fun HabitTileWrapper(
     HabitListTile(
         habit = habit,
         isCompleted = isDone,
-        checkInsToday = HabitUtils.countOn(hwc, LocalDate.now()),
+        checkInsToday = HabitUtils.countOn(hwc, LocalDate.now(clock)),
         isStacked = isStacked,
         lock = lock,
         isReorderMode = isReorderMode,

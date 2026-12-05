@@ -50,7 +50,7 @@ object EveningSummaryBuilder {
             .map { it.dueDate to it.title }
         return EveningSummary(
             taskTitles = (openTasks + openRecurring).sortedBy { it.first }.map { it.second },
-            habitNames = habits.filter { HabitUtils.needsReminderToday(it) }.map { it.habit.name },
+            habitNames = habits.filter { HabitUtils.needsReminderToday(it, now.atZone(zone).toLocalDate()) }.map { it.habit.name },
         )
     }
 }

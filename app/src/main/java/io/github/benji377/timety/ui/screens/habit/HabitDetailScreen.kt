@@ -84,8 +84,8 @@ import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalTime
 import java.util.UUID
 
@@ -102,6 +102,7 @@ fun HabitDetailScreen(
     tagViewModel: TagViewModel = activityScopedViewModel(),
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val allHabits by habitViewModel.allHabits.collectAsState()
     val habitTags by tagViewModel.habitTags.collectAsState()
     val existingHabit = habitId?.let { id -> allHabits.find { it.id == id } }
@@ -251,7 +252,7 @@ fun HabitDetailScreen(
             // Monthly habits never remind (they have no due days), so stale times aren't kept.
             reminderTimes = if (frequency == HabitFrequency.MONTHLY_FLEXIBLE) null
             else HabitUtils.serializeReminderTimes(reminderTimes),
-            createdAt = existingHabit?.createdAt ?: Instant.now(),
+            createdAt = existingHabit?.createdAt ?: clock.instant(),
             colorValue = selectedColor.toArgb(),
             notes = notes.trim().ifEmpty { null },
             iconCodePoint = selectedIconIndex,

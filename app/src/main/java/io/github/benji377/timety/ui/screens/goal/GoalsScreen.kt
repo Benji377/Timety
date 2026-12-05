@@ -75,7 +75,9 @@ import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.goal.GoalUtils
 import io.github.benji377.timety.util.habit.HabitIcons
 import io.github.benji377.timety.util.tag.TagFilter
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -291,7 +293,7 @@ private fun GoalCard(
                         progress.toFloat() / goal.targetValue
                     } else 1f,
                     // The tick is pace guidance for active goals only.
-                    expectedFraction = if (isCompleted) null else GoalUtils.expectedFraction(goal),
+                    expectedFraction = if (isCompleted) null else GoalUtils.expectedFraction(goal, LocalClock.current.instant()),
                     color = if (isCompleted) SuccessColor else goalColor,
                 )
                 Spacer(Modifier.height(AppTheme.spaceSmall))
@@ -332,9 +334,10 @@ private fun GoalCard(
 /** The "ahead/behind by N unit" and "N days left / overdue" line under an active goal's bar. */
 @Composable
 private fun PaceSummaryRow(goalWithEntries: GoalWithEntries) {
+    val clock = LocalClock.current
     val goal = goalWithEntries.goal
-    val delta = goalWithEntries.progress - GoalUtils.expectedProgress(goal)
-    val daysLeft = GoalUtils.daysLeft(goal).toInt()
+    val delta = goalWithEntries.progress - GoalUtils.expectedProgress(goal, clock.instant())
+    val daysLeft = GoalUtils.daysLeft(goal, LocalDate.now(clock)).toInt()
 
     val paceText = when {
         delta > 0 -> stringResource(R.string.goalPaceAhead, delta, goal.unitLabel)
@@ -419,8 +422,9 @@ private fun GoalEntryDialog(
     onConfirm: (value: Int, timestamp: Instant) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val clock = LocalClock.current
     var valueText by remember { mutableStateOf("1") }
-    var timestamp by remember { mutableStateOf(Instant.now()) }
+    var timestamp by remember { mutableStateOf(clock.instant()) }
     var showDateTimePicker by remember { mutableStateOf(false) }
     val dateFmt = LocalDateFormatSettings.current
     val value = valueText.toIntOrNull() ?: 0

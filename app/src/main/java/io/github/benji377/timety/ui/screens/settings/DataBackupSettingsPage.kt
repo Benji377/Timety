@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
-import io.github.benji377.timety.TimetyApplication
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
@@ -57,7 +57,7 @@ internal fun DataBackupSettings(
     val scope = rememberCoroutineScope()
     val snackbarHostState = LocalSnackbarHostState.current
     val backupService = remember {
-        (context.applicationContext as TimetyApplication).container.backupService
+        context.appContainer.backupService
     }
     val restoreOutcome by settingsViewModel.restoreOutcome.collectAsState()
 

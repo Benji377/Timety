@@ -23,13 +23,14 @@ import io.github.benji377.timety.ui.theme.UserColor
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.QuickHabitScheduling
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** Creates notification channels and schedules/cancels the exact alarms that back task, habit, and general reminders. */
-class NotificationService(private val context: Context) {
+class NotificationService(private val context: Context, private val clock: Clock) {
     private val notificationManager = NotificationManagerCompat.from(context)
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -99,7 +100,7 @@ class NotificationService(private val context: Context) {
         body: String,
         scheduledTime: Instant
     ) {
-        if (scheduledTime.isBefore(Instant.now())) return
+        if (scheduledTime.isBefore(clock.instant())) return
         val intent = reminderIntent(
             notificationId = notificationId,
             title = title,
@@ -169,7 +170,7 @@ class NotificationService(private val context: Context) {
         val notificationId = quickHabitId(id)
         cancelAlarm(notificationId)
         val triggerAt = QuickHabitScheduling.nextTrigger(
-            now = Instant.now(),
+            now = clock.instant(),
             intervalMinutes = intervalMinutes,
             startMinuteOfDay = startMinuteOfDay,
             endMinuteOfDay = endMinuteOfDay,
@@ -292,7 +293,7 @@ class NotificationService(private val context: Context) {
      * at post time, so a tap after midnight still rates the day that was asked about.
      */
     private fun NotificationCompat.Builder.addRatingActions(id: Int, localized: Context) = apply {
-        val dayKey = AppDateUtils.dayKey(LocalDate.now())
+        val dayKey = AppDateUtils.dayKey(LocalDate.now(clock))
         // Distinct request codes per rating and notification: extras alone don't distinguish
         // PendingIntents, and a morning prompt must not move last evening's actions to today.
         val requestCodeBase = if (id == MOOD_PROMPT_ID) MOOD_PROMPT_REQUEST_CODE_BASE else 0
@@ -367,7 +368,7 @@ class NotificationService(private val context: Context) {
                 ?.toSet()
                 .orEmpty()
             val triggerAt = QuickHabitScheduling.nextTrigger(
-                now = Instant.now(),
+                now = clock.instant(),
                 intervalMinutes = intent.getIntExtra(EXTRA_INTERVAL, 60),
                 startMinuteOfDay = intent.getIntExtra(EXTRA_START_MIN, -1).takeIf { it >= 0 },
                 endMinuteOfDay = intent.getIntExtra(EXTRA_END_MIN, -1).takeIf { it >= 0 },
@@ -453,7 +454,7 @@ class NotificationService(private val context: Context) {
         forceRollover: Boolean = false
     ): Long {
         val zone = ZoneId.systemDefault()
-        val now = ZonedDateTime.now(zone)
+        val now = ZonedDateTime.now(clock.withZone(zone))
         var scheduled = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
         // Roll over to tomorrow if the computed time has already passed. A just-fired daily alarm
         // ([forceRollover]) also rolls over when the recomputed time is within the next minute, so

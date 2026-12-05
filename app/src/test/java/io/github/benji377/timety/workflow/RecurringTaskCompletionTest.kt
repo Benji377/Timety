@@ -6,20 +6,20 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
-import io.github.benji377.timety.testutil.TestAppContainer
 import io.github.benji377.timety.testutil.TestViewModels
-import io.github.benji377.timety.testutil.awaitTrue
 import io.github.benji377.timety.testutil.get
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.value
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -37,67 +37,59 @@ class RecurringTaskCompletionTest {
     private val application = context.applicationContext as Application
     private val zone: ZoneId = ZoneId.systemDefault()
 
-    private lateinit var container: TestAppContainer
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
+
+    private val container get() = appRule.container
     private lateinit var viewModels: TestViewModels
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
         viewModels = TestViewModels(application, container)
     }
 
     @After
     fun tearDown() {
         viewModels.clear()
-        container.close()
     }
 
     @Test
-    fun completingAnOccurrence_logsIt_advancesTheDueDate_andClearsItFromToday() =
-        runBlocking {
-            val dueToday = LocalDate.now().atStartOfDay(zone).plusHours(9).toInstant()
-            val task = RecurringTaskEntity(
-                id = "recurring-1",
-                title = "Water the plants",
-                dueDate = dueToday,
-                unit = RecurrenceUnit.WEEK,
-                interval = 1,
-                createdAt = Instant.now(),
-            )
-            container.recurringTaskRepository.insertTask(task)
+    fun completingAnOccurrence_logsIt_advancesTheDueDate_andClearsItFromToday() {
+        val dueToday = LocalDate.now(clock).atStartOfDay(zone).plusHours(9).toInstant()
+        val task = RecurringTaskEntity(
+            id = "recurring-1",
+            title = "Water the plants",
+            dueDate = dueToday,
+            unit = RecurrenceUnit.WEEK,
+            interval = 1,
+            createdAt = clock.instant(),
+        )
+        drive { container.recurringTaskRepository.insertTask(task) }
 
-            assertEquals(
-                "precondition: the task should start out due today",
-                RecurringStatus.DUE_TODAY,
-                RecurrenceUtils.statusOf(task, dueToday.minusSeconds(60), 7, zone),
-            )
+        assertEquals(
+            "precondition: the task should start out due today",
+            RecurringStatus.DUE_TODAY,
+            RecurrenceUtils.statusOf(task, dueToday.minusSeconds(60), 7, zone),
+        )
 
-            viewModels.get<RecurringTaskViewModel>().completeOccurrence(task)
+        viewModels.get<RecurringTaskViewModel>().completeOccurrence(task)
 
-            val advanced = awaitTrue {
-                runBlocking { container.recurringTaskRepository.getTaskById(task.id) }
-                    ?.dueDate != dueToday
-            }
-            assertTrue("the due date should roll forward on completion", advanced)
-
-            val stored = container.recurringTaskRepository.getTaskById(task.id)!!
-            assertEquals(
-                "the new due date should be the next weekly occurrence",
-                RecurrenceUtils.nextDueDate(task, dueToday),
-                stored.dueDate,
-            )
-            assertNotEquals(
-                "after completing today's occurrence the task must not still read as due today",
-                RecurringStatus.DUE_TODAY,
-                RecurrenceUtils.statusOf(stored, Instant.now(), 7, zone),
-            )
-
-            val withOccurrences =
-                container.recurringTaskRepository.allRecurringTasks.first().single()
-            assertEquals(
-                "completing should log exactly one occurrence",
-                1,
-                withOccurrences.log.size,
-            )
-        }
+        val stored = drive { container.recurringTaskRepository.getTaskById(task.id) }!!
+        assertEquals(
+            "the new due date should be the next weekly occurrence",
+            RecurrenceUtils.nextDueDate(task, dueToday),
+            stored.dueDate,
+        )
+        assertNotEquals(
+            "after completing today's occurrence the task must not still read as due today",
+            RecurringStatus.DUE_TODAY,
+            RecurrenceUtils.statusOf(stored, clock.instant(), 7, zone),
+        )
+        assertEquals(
+            "completing should log exactly one occurrence",
+            1,
+            container.recurringTaskRepository.allRecurringTasks.value().single().log.size,
+        )
+    }
 }

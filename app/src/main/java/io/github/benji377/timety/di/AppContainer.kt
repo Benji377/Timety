@@ -17,8 +17,17 @@ import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.data.repository.UserRepository
 import io.github.benji377.timety.data.repository.dataStore
+import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.services.BackupService
+import io.github.benji377.timety.services.Reminders
+import io.github.benji377.timety.services.SystemReminders
+import io.github.benji377.timety.util.datetime.DeviceClock
+import io.github.benji377.timety.widget.GlanceWidgetRefresher
+import io.github.benji377.timety.widget.WidgetRefresher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+import java.time.Clock
 
 /**
  * Provides access to the app's repositories and services, constructed once and held by the
@@ -36,10 +45,29 @@ interface AppContainer {
     val tagRepository: TagRepository
     val settingsRepository: SettingsRepository
     val backupService: BackupService
+    val reminders: Reminders
+    val widgets: WidgetRefresher
+    val dispatchers: AppDispatchers
+
+    /** The time everything reads: [DeviceClock] in the app, a test clock in tests. */
+    val clock: Clock
+
+    /** Work that must outlive any screen: startup healing and broadcast handling. */
+    val applicationScope: CoroutineScope
 }
+
+/** The app's [AppContainer], for code outside the view models: receivers, widgets and services. */
+val Context.appContainer: AppContainer
+    get() = (applicationContext as TimetyApplication).container
 
 /** Default [AppContainer] that lazily builds the Room database and its dependent repositories. */
 class DefaultAppContainer(private val context: Context) : AppContainer {
+    override val dispatchers = AppDispatchers()
+
+    override val clock: Clock = DeviceClock
+
+    override val applicationScope = CoroutineScope(SupervisorJob() + dispatchers.io)
+
     private val database: TimetyDatabase by lazy {
         Room.databaseBuilder(
             context,
@@ -51,39 +79,39 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val taskRepository: TaskRepository by lazy {
-        TaskRepository(database.taskDao())
+        TaskRepository(database.taskDao(), dispatchers.io)
     }
 
     override val recurringTaskRepository: RecurringTaskRepository by lazy {
-        RecurringTaskRepository(database.recurringTaskDao())
+        RecurringTaskRepository(database.recurringTaskDao(), dispatchers.io)
     }
 
     override val habitRepository: HabitRepository by lazy {
-        HabitRepository(database.habitDao())
+        HabitRepository(database.habitDao(), dispatchers.io)
     }
 
     override val quickHabitRepository: QuickHabitRepository by lazy {
-        QuickHabitRepository(database.quickHabitDao())
+        QuickHabitRepository(database.quickHabitDao(), dispatchers.io)
     }
 
     override val goalRepository: GoalRepository by lazy {
-        GoalRepository(database.goalDao())
+        GoalRepository(database.goalDao(), dispatchers.io)
     }
 
     override val focusRepository: FocusRepository by lazy {
-        FocusRepository(database.focusDao())
+        FocusRepository(database.focusDao(), dispatchers.io)
     }
 
     override val userRepository: UserRepository by lazy {
-        UserRepository(database.userDao())
+        UserRepository(database.userDao(), dispatchers.io)
     }
 
     override val moodCheckInRepository: MoodCheckInRepository by lazy {
-        MoodCheckInRepository(database.moodCheckInDao())
+        MoodCheckInRepository(database.moodCheckInDao(), dispatchers.io)
     }
 
     override val tagRepository: TagRepository by lazy {
-        TagRepository(database.tagDao())
+        TagRepository(database.tagDao(), dispatchers.io)
     }
 
     override val settingsRepository: SettingsRepository by lazy {
@@ -91,8 +119,22 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val backupService: BackupService by lazy {
-        BackupService(context, database, settingsRepository)
+        BackupService(context, database, settingsRepository, reminders, widgets, dispatchers.io, clock)
     }
+
+    override val reminders: Reminders by lazy {
+        SystemReminders(
+            context,
+            settingsRepository,
+            taskRepository,
+            recurringTaskRepository,
+            habitRepository,
+            quickHabitRepository,
+            clock,
+        )
+    }
+
+    override val widgets: WidgetRefresher by lazy { GlanceWidgetRefresher(context) }
 }
 
 /**

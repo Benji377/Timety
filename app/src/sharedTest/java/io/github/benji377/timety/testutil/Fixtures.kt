@@ -9,6 +9,7 @@ import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.ui.theme.HabitColor
 import androidx.compose.ui.graphics.toArgb
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -19,6 +20,9 @@ import java.util.UUID
 
 /** Test entities with every field a test doesn't care about filled in. */
 object Fixtures {
+    /** Where "now" comes from: the test's clock on the JVM, set by TestApplicationRule; the device's own on a device. */
+    var clock: Clock = Clock.systemDefaultZone()
+
     fun id(): String = UUID.randomUUID().toString()
 
     fun task(
@@ -36,8 +40,8 @@ object Fixtures {
         hasDueTime = hasDueTime,
         reminders = reminders,
         isCompleted = isCompleted,
-        completedAt = if (isCompleted) Instant.now() else null,
-        createdAt = Instant.now(),
+        completedAt = if (isCompleted) clock.instant() else null,
+        createdAt = clock.instant(),
     )
 
     fun recurring(
@@ -55,7 +59,7 @@ object Fixtures {
         unit = unit,
         interval = interval,
         reminderOffsetsMinutes = reminderOffsetsMinutes,
-        createdAt = Instant.now(),
+        createdAt = clock.instant(),
     )
 
     fun habit(
@@ -75,7 +79,7 @@ object Fixtures {
         targetWeekdays = targetWeekdays?.sorted()?.joinToString(",", "[", "]"),
         timesPerDay = timesPerDay,
         reminderTimes = reminderMinutes.takeIf { it.isNotEmpty() }?.joinToString(",", "[", "]"),
-        createdAt = Instant.now().minus(Duration.ofDays(30)),
+        createdAt = clock.instant().minus(Duration.ofDays(30)),
         colorValue = HabitColor.toArgb(),
         stackName = stackName,
         stackOrder = stackOrder,
@@ -96,7 +100,7 @@ object Fixtures {
         endMinuteOfDay = end,
         targetWeekdays = weekdays?.sorted()?.joinToString(",", "[", "]"),
         isEnabled = enabled,
-        createdAt = Instant.now(),
+        createdAt = clock.instant(),
     )
 
     fun goal(name: String = "Read", target: Int = 10, unit: String = "books", deadline: Instant = inDays(30)) =
@@ -107,22 +111,22 @@ object Fixtures {
             targetValue = target,
             unitLabel = unit,
             targetDate = deadline,
-            createdAt = Instant.now(),
+            createdAt = clock.instant(),
         )
 
     /** Now plus [hours], to the second. */
-    fun inHours(hours: Long): Instant = Instant.now().plus(Duration.ofHours(hours)).withoutNanos()
+    fun inHours(hours: Long): Instant = clock.instant().plus(Duration.ofHours(hours)).withoutNanos()
 
-    fun inMinutes(minutes: Long): Instant = Instant.now().plus(Duration.ofMinutes(minutes)).withoutNanos()
+    fun inMinutes(minutes: Long): Instant = clock.instant().plus(Duration.ofMinutes(minutes)).withoutNanos()
 
-    fun inDays(days: Long): Instant = Instant.now().plus(Duration.ofDays(days)).withoutNanos()
+    fun inDays(days: Long): Instant = clock.instant().plus(Duration.ofDays(days)).withoutNanos()
 
     /** The local start of the day [days] from today, as an all-day due date is stored. */
     fun startOfDay(days: Long, zone: ZoneId = ZoneId.systemDefault()): Instant =
-        LocalDate.now(zone).plusDays(days).atStartOfDay(zone).toInstant()
+        LocalDate.now(clock.withZone(zone)).plusDays(days).atStartOfDay(zone).toInstant()
 
     /** The next time the clock shows [time] after [after]. */
-    fun nextAt(time: LocalTime, after: ZonedDateTime = ZonedDateTime.now()): ZonedDateTime {
+    fun nextAt(time: LocalTime, after: ZonedDateTime = ZonedDateTime.now(clock)): ZonedDateTime {
         val today = after.toLocalDate().atTime(time).atZone(after.zone)
         return if (today.isAfter(after)) today else today.plusDays(1)
     }

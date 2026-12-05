@@ -62,7 +62,7 @@ import io.github.benji377.timety.ui.viewmodel.GoalViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import java.time.Instant
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -81,6 +81,7 @@ fun GoalDetailScreen(
     goalViewModel: GoalViewModel = viewModel(factory = AppViewModelProvider.Factory),
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
+    val clock = LocalClock.current
     val goalsWithEntries by goalViewModel.goalsWithEntries.collectAsState()
     val goalTags by tagViewModel.goalTags.collectAsState()
     val existingGoalWithEntries = goalId?.let { id -> goalsWithEntries.find { it.goal.id == id } }
@@ -109,7 +110,7 @@ fun GoalDetailScreen(
     var targetDate by rememberSaveable(formGoalId) {
         mutableStateOf(
             existingGoal?.targetDate
-                ?: LocalDate.now().plusDays(30).atTime(LocalTime.of(23, 59))
+                ?: LocalDate.now(clock).plusDays(30).atTime(LocalTime.of(23, 59))
                     .atZone(ZoneId.systemDefault()).toInstant()
         )
     }
@@ -152,7 +153,7 @@ fun GoalDetailScreen(
             targetValue = targetValue,
             unitLabel = trimmedUnit,
             targetDate = targetDate,
-            createdAt = existingGoal?.createdAt ?: Instant.now(),
+            createdAt = existingGoal?.createdAt ?: clock.instant(),
             // Preserved on edit; updateGoal re-syncs it in case the target changed.
             completedAt = existingGoal?.completedAt,
         )

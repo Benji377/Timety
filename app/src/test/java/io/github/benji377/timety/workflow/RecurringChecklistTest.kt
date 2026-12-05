@@ -8,14 +8,14 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.services.CompletionActions
-import io.github.benji377.timety.testutil.TestAppContainer
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import org.junit.After
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.testutil.TestApplicationRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
@@ -28,45 +28,51 @@ import java.time.temporal.ChronoUnit
 @RunWith(AndroidJUnit4::class)
 class RecurringChecklistTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var container: TestAppContainer
-    private val repository get() = container.recurringTaskRepository
+    @get:Rule
+    val appRule = TestApplicationRule()
+    private val clock get() = appRule.container.clock
 
-    private val due = Instant.now().truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.HOURS)
-    private val task = RecurringTaskEntity(
-        id = "recurring-c",
-        title = "Clean the flat",
-        dueDate = due,
-        unit = RecurrenceUnit.WEEK,
-        createdAt = due,
-    )
-    private val subtasks = listOf("Kitchen", "Bathroom", "Floors").mapIndexed { index, title ->
-        RecurringSubtaskEntity(id = "s$index", recurringTaskId = task.id, title = title, sortOrder = index)
+    private val container get() = appRule.container
+    private val repository get() = container.recurringTaskRepository
+    private val completion get() = CompletionActions(container.reminders, container.widgets, container.clock)
+
+    private val due by lazy { clock.instant().truncatedTo(ChronoUnit.MINUTES).minus(1, ChronoUnit.HOURS) }
+    private val task by lazy {
+        RecurringTaskEntity(
+            id = "recurring-c",
+            title = "Clean the flat",
+            dueDate = due,
+            unit = RecurrenceUnit.WEEK,
+            createdAt = due,
+        )
+    }
+    private val subtasks by lazy {
+        listOf("Kitchen", "Bathroom", "Floors").mapIndexed { index, title ->
+            RecurringSubtaskEntity(id = "s$index", recurringTaskId = task.id, title = title, sortOrder = index)
+        }
     }
 
     @Before
     fun setUp() {
-        container = TestAppContainer(context)
-        runBlocking { repository.insertTask(task) }
+        drive { repository.insertTask(task) }
     }
 
-    @After
-    fun tearDown() = container.close()
 
-    private fun addChecklist(ticked: Int) = runBlocking {
+    private fun addChecklist(ticked: Int) = drive {
         subtasks.forEachIndexed { index, subtask ->
             repository.insertSubtask(subtask.copy(isCompleted = index < ticked))
         }
     }
 
-    private fun complete() = runBlocking {
-        CompletionActions.completeRecurringOccurrence(context, repository, repository.getTaskById(task.id)!!)
+    private fun complete() = drive {
+        completion.completeRecurringOccurrence(repository, repository.getTaskById(task.id)!!)
     }
 
     private fun latestOccurrence(): RecurringOccurrenceEntity =
-        runBlocking { repository.observeTask(task.id).first() }!!.log.maxBy { it.id }
+        drive { repository.observeTask(task.id).first() }!!.log.maxBy { it.id }
 
     private fun checklist(): List<RecurringSubtaskEntity> =
-        runBlocking { repository.observeTask(task.id).first() }!!.subtasks
+        drive { repository.observeTask(task.id).first() }!!.subtasks
 
     @Test
     fun completing_recordsTheTickedShare_andUnticksTheChecklist() {
@@ -102,14 +108,14 @@ class RecurringChecklistTest {
         addChecklist(ticked = 1)
 
         val undo = complete()!!
-        runBlocking { repository.updateSubtasks(undo.subtasksBefore) }
+        drive { repository.updateSubtasks(undo.subtasksBefore) }
 
         assertEquals(listOf(true, false, false), checklist().map { it.isCompleted })
     }
 
     @Test
     fun theChecklist_comesBackInItsOwnOrder() {
-        runBlocking { subtasks.reversed().forEach { repository.insertSubtask(it) } }
+        drive { subtasks.reversed().forEach { repository.insertSubtask(it) } }
 
         assertEquals(listOf("Kitchen", "Bathroom", "Floors"), checklist().map { it.title })
     }
@@ -118,8 +124,8 @@ class RecurringChecklistTest {
     fun deletingTheTask_deletesItsChecklist() {
         addChecklist(ticked = 0)
 
-        runBlocking { repository.deleteTask(task) }
+        drive { repository.deleteTask(task) }
 
-        assertTrue(runBlocking { repository.getSubtasks(task.id) }.isEmpty())
+        assertTrue(drive { repository.getSubtasks(task.id) }.isEmpty())
     }
 }

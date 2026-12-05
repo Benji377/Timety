@@ -8,11 +8,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 class HabitUtilsTest {
+    // A fixed Wednesday morning, so results never depend on the day the suite runs.
+    private val clock: Clock = Clock.fixed(Instant.parse("2026-06-10T08:00:00Z"), ZoneId.systemDefault())
+
     private fun habit(id: String = "h1") = HabitEntity(
         id = id,
         name = "Test Habit",
@@ -71,7 +75,7 @@ class HabitUtilsTest {
 
     @Test
     fun locksLookAtTheWholeStack_notJustTheStepsAListShows() {
-        val day = LocalDate.now()
+        val day = LocalDate.now(clock)
         // a done, b open, c done: the Done section only shows a and c, but b is in between.
         val members = listOf(step("a", true, day), step("b", false, day), step("c", true, day))
             .mapIndexed { i, hwc -> hwc.copy(habit = hwc.habit.copy(stackName = "S", stackOrder = i)) }
@@ -84,7 +88,7 @@ class HabitUtilsTest {
 
     @Test
     fun aHabitOffTodaysSchedule_neverBlocksTheRestOfItsStack() {
-        val day = LocalDate.now()
+        val day = LocalDate.now(clock)
         val offToday = HabitWithCompletions(
             habit("off").copy(
                 frequency = HabitFrequency.WEEKLY_EXACT,
@@ -101,7 +105,7 @@ class HabitUtilsTest {
 
     @Test
     fun aStackIsFinished_onlyOnceEveryStepOfTheDayIsDone() {
-        val day = LocalDate.now()
+        val day = LocalDate.now(clock)
         fun member(id: String, stack: String, done: Boolean) =
             step(id, done, day).let { it.copy(habit = it.habit.copy(stackName = stack, stackOrder = 0)) }
         val habits = listOf(
@@ -124,7 +128,7 @@ class HabitUtilsTest {
 
     @Test
     fun testIsCompletedOn() {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         val hwc = HabitWithCompletions(habit(), listOf(completedOn(today)))
         assertTrue(HabitUtils.isCompletedOn(hwc, today))
         assertFalse(HabitUtils.isCompletedOn(hwc, today.minusDays(1)))
@@ -133,7 +137,7 @@ class HabitUtilsTest {
 
     @Test
     fun testStackCompletion() {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         val done = HabitWithCompletions(habit("a"), listOf(completedOn(today)))
         val notDone = HabitWithCompletions(habit("b"), emptyList())
 
@@ -159,44 +163,45 @@ class HabitUtilsTest {
 
     @Test
     fun testNeedsReminderToday() {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         val open = HabitWithCompletions(habit(), emptyList())
         val done = HabitWithCompletions(habit(), listOf(completedOn(today)))
-        assertTrue(HabitUtils.needsReminderToday(open))
-        assertFalse(HabitUtils.needsReminderToday(done))
+        assertTrue(HabitUtils.needsReminderToday(open, today))
+        assertFalse(HabitUtils.needsReminderToday(done, today))
     }
 
     @Test
     fun testNeedsReminderTodayForWeeklyHabits() {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         val otherDay = (1..7).first { it != today.dayOfWeek.value }
         val exactElsewhere = habit().copy(
             frequency = HabitFrequency.WEEKLY_EXACT,
             targetWeekdays = HabitUtils.serializeWeekdays(setOf(otherDay)),
         )
-        assertFalse(HabitUtils.needsReminderToday(HabitWithCompletions(exactElsewhere, emptyList())))
+        assertFalse(HabitUtils.needsReminderToday(HabitWithCompletions(exactElsewhere, emptyList()), today))
 
         val exactToday = exactElsewhere.copy(
             targetWeekdays = HabitUtils.serializeWeekdays(setOf(today.dayOfWeek.value)),
         )
-        assertTrue(HabitUtils.needsReminderToday(HabitWithCompletions(exactToday, emptyList())))
+        assertTrue(HabitUtils.needsReminderToday(HabitWithCompletions(exactToday, emptyList()), today))
 
         // Target met on earlier days this week: the habit drops off the list and stops nagging.
         val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
         val flexible = habit().copy(frequency = HabitFrequency.WEEKLY_FLEXIBLE, targetCount = 1)
         if (monday != today) {
             val met = HabitWithCompletions(flexible, listOf(completedOn(monday)))
-            assertFalse(HabitUtils.needsReminderToday(met))
+            assertFalse(HabitUtils.needsReminderToday(met, today))
         }
-        assertTrue(HabitUtils.needsReminderToday(HabitWithCompletions(flexible, emptyList())))
+        assertTrue(HabitUtils.needsReminderToday(HabitWithCompletions(flexible, emptyList()), today))
     }
 
     @Test
     fun monthlyHabit_isNeverDueAndNeverReminds() {
+        val today = LocalDate.now(clock)
         val monthly = habit().copy(frequency = HabitFrequency.MONTHLY_FLEXIBLE, targetCount = 2)
         val open = HabitWithCompletions(monthly, emptyList())
-        assertFalse(HabitUtils.isHabitDueToday(open))
-        assertFalse(HabitUtils.needsReminderToday(open))
+        assertFalse(HabitUtils.isHabitDueToday(open, today))
+        assertFalse(HabitUtils.needsReminderToday(open, today))
         assertEquals(
             null,
             HabitUtils.nextReminderAt(HabitWithCompletions(monthly.copy(reminderTimes = "[540]"), emptyList()), noon),
@@ -205,7 +210,7 @@ class HabitUtilsTest {
 
     @Test
     fun monthlyHabit_countsTheCalendarMonth() {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         val firstOfMonth = today.withDayOfMonth(1)
         val monthly = habit().copy(frequency = HabitFrequency.MONTHLY_FLEXIBLE, targetCount = 2)
         // The last day of the previous month doesn't count.
@@ -213,27 +218,27 @@ class HabitUtilsTest {
             monthly,
             listOf(completedOn(firstOfMonth.minusDays(1)), completedOn(firstOfMonth), completedOn(today)),
         )
-        assertEquals(2, HabitUtils.getCompletionsThisPeriod(hwc))
+        assertEquals(2, HabitUtils.getCompletionsThisPeriod(hwc, today))
         if (firstOfMonth != today) {
-            assertEquals(1, HabitUtils.getCompletionsThisPeriod(hwc, includeToday = false))
+            assertEquals(1, HabitUtils.getCompletionsThisPeriod(hwc, today, includeToday = false))
         }
     }
 
     @Test
     fun monthlyHabit_goalMetOnEarlierDaysOfTheMonth() {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         val firstOfMonth = today.withDayOfMonth(1)
         val monthly = habit().copy(frequency = HabitFrequency.MONTHLY_FLEXIBLE, targetCount = 1)
-        assertFalse(HabitUtils.isPeriodGoalMet(HabitWithCompletions(monthly, emptyList())))
+        assertFalse(HabitUtils.isPeriodGoalMet(HabitWithCompletions(monthly, emptyList()), today))
         if (firstOfMonth != today) {
-            assertTrue(HabitUtils.isPeriodGoalMet(HabitWithCompletions(monthly, listOf(completedOn(firstOfMonth)))))
+            assertTrue(HabitUtils.isPeriodGoalMet(HabitWithCompletions(monthly, listOf(completedOn(firstOfMonth))), today))
         }
     }
 
     // Next reminder: one pending reminder per habit, today's skipped once it's done.
 
     private val zone = ZoneId.systemDefault()
-    private val noon = LocalDate.now().atTime(12, 0).atZone(zone)
+    private val noon = LocalDate.now(clock).atTime(12, 0).atZone(zone)
 
     private fun reminding(
         times: String = "[540,1080]",
@@ -253,31 +258,31 @@ class HabitUtilsTest {
 
     @Test
     fun nextReminder_isTodaysNextTime() {
-        assertEquals(at(LocalDate.now(), 18), HabitUtils.nextReminderAt(reminding(), noon))
+        assertEquals(at(LocalDate.now(clock), 18), HabitUtils.nextReminderAt(reminding(), noon))
     }
 
     @Test
     fun nextReminder_skipsTodayOnceDone() {
-        val done = reminding(completions = listOf(completedOn(LocalDate.now())))
-        assertEquals(at(LocalDate.now().plusDays(1), 9), HabitUtils.nextReminderAt(done, noon))
+        val done = reminding(completions = listOf(completedOn(LocalDate.now(clock))))
+        assertEquals(at(LocalDate.now(clock).plusDays(1), 9), HabitUtils.nextReminderAt(done, noon))
     }
 
     @Test
     fun nextReminder_movesToTomorrowAfterTheLastTime() {
-        val evening = LocalDate.now().atTime(19, 0).atZone(zone)
-        assertEquals(at(LocalDate.now().plusDays(1), 9), HabitUtils.nextReminderAt(reminding(), evening))
+        val evening = LocalDate.now(clock).atTime(19, 0).atZone(zone)
+        assertEquals(at(LocalDate.now(clock).plusDays(1), 9), HabitUtils.nextReminderAt(reminding(), evening))
     }
 
     @Test
     fun nextReminder_weeklyHabitWaitsForItsWeekday() {
-        val tomorrow = LocalDate.now().plusDays(1)
+        val tomorrow = LocalDate.now(clock).plusDays(1)
         val habit = reminding(frequency = HabitFrequency.WEEKLY_EXACT, weekdays = setOf(tomorrow.dayOfWeek.value))
         assertEquals(at(tomorrow, 9), HabitUtils.nextReminderAt(habit, noon))
     }
 
     @Test
     fun nextReminder_weeklyHabitWhoseTimesPassedTodayRingsNextWeek() {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         val habit = reminding(
             times = "[540]",
             frequency = HabitFrequency.WEEKLY_EXACT,
@@ -289,7 +294,7 @@ class HabitUtilsTest {
     @Test
     fun nextReminder_isTheEarliestTime_whateverTheStoredOrder() {
         val unordered = reminding(times = "[1080,840]")
-        assertEquals(at(LocalDate.now(), 14), HabitUtils.nextReminderAt(unordered, noon))
+        assertEquals(at(LocalDate.now(clock), 14), HabitUtils.nextReminderAt(unordered, noon))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.benji377.timety.sweep
 
 import android.content.Context
+import android.content.Intent
 import io.github.benji377.timety.testutil.SampleData
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -10,12 +11,14 @@ import com.sun.net.httpserver.HttpServer
 import io.github.benji377.timety.MainActivity
 import io.github.benji377.timety.testutil.ScreenRobot
 import io.github.benji377.timety.testutil.TestApplicationRule
-import io.github.benji377.timety.testutil.dismissExactAlarmPrompt
-import kotlinx.coroutines.runBlocking
+import io.github.benji377.timety.testutil.CurrentTestDispatcher
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import org.junit.After
 import org.junit.Rule
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.net.InetSocketAddress
 
@@ -30,7 +33,10 @@ import java.net.InetSocketAddress
 @Config(qualifiers = "w412dp-h915dp-xxhdpi")
 abstract class SweepTest : ScreenRobot {
     protected val appRule = TestApplicationRule()
-    override val compose: ComposeTestRule = createEmptyComposeRule()
+
+    // Compose runs its effects on the app's dispatcher, so waiting for the screen to settle also
+    // runs the app's pending work: no test polls.
+    override val compose: ComposeTestRule = createEmptyComposeRule(effectContext = appRule.dispatcher)
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(appRule).around(compose)
@@ -53,12 +59,12 @@ abstract class SweepTest : ScreenRobot {
 
     /** Seeds [SampleData] and starts the app on Home. */
     protected fun launch(seed: Boolean = true) {
-        runBlocking {
+        data = drive {
             container.settingsRepository.saveLocationApiEndpoint("http://127.0.0.1:${locationServer.address.port}/api")
+            if (seed) SampleData.seed(container) else SampleData.empty()
         }
-        data = if (seed) SampleData.seed(container) else SampleData.empty()
         scenario = ActivityScenario.launch(MainActivity::class.java)
-        compose.dismissExactAlarmPrompt()
+        CurrentTestDispatcher.idler = compose::waitForIdle
         compose.waitForIdle()
     }
 
@@ -70,6 +76,19 @@ abstract class SweepTest : ScreenRobot {
 
     protected fun scenario(block: (MainActivity) -> Unit) {
         scenario!!.onActivity(block)
+    }
+
+    /** The activity the app started last: launchers start from the activity, plain links from either. */
+    protected fun nextActivity(): Intent? {
+        var intent: Intent? = null
+        scenario { intent = shadowOf(it).nextStartedActivity }
+        return intent ?: shadowOf(app).nextStartedActivity
+    }
+
+    /** Opens a settings page from the landing page, by its summary: some titles also label bottom tabs. */
+    protected fun openSettingsPage(page: SettingsPage) {
+        tap(str(page.summaryRes))
+        expect(str(page.titleRes))
     }
 
     override fun pressBack() {

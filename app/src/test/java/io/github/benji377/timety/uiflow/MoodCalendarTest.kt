@@ -1,110 +1,89 @@
 package io.github.benji377.timety.uiflow
 
-import android.content.Context
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import io.github.benji377.timety.MainActivity
 import io.github.benji377.timety.R
-import io.github.benji377.timety.TimetyApplication
 import io.github.benji377.timety.data.model.user.DayRating
-import io.github.benji377.timety.testutil.awaitTrue
-import io.github.benji377.timety.testutil.dismissExactAlarmPrompt
+import io.github.benji377.timety.data.model.user.MoodFrequency
+import io.github.benji377.timety.sweep.SweepTest
+import io.github.benji377.timety.testutil.drive
+import io.github.benji377.timety.ui.components.mood.labelRes
+import io.github.benji377.timety.ui.navigation.BottomNavItem
+import io.github.benji377.timety.ui.screens.settings.SettingsPage
+import io.github.benji377.timety.ui.screens.stats.StatsPage
 import io.github.benji377.timety.util.datetime.AppDateUtils
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertTrue
-import org.junit.After
-import org.junit.Before
-import org.junit.Rule
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 /**
- * Rates today from the Home card, then removes the rating again on the Mood page, checking the
- * stored rating and the card at each step. Mood check-ins can also be switched off.
+ * Mood from Home to the Calendar and Stats: two ratings make the day's average, one can be
+ * removed on the Mood page, and switching mood off hides it everywhere but keeps the check-ins.
  */
-@RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "w412dp-h915dp-xxhdpi")
-class MoodCalendarTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+class MoodCalendarTest : SweepTest() {
+    private val today get() = LocalDate.now(container.clock)
 
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val container get() = (context.applicationContext as TimetyApplication).container
+    private fun ratingsToday(): List<DayRating> =
+        drive { container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(today)) }
+            .mapNotNull { DayRating.fromValue(it.rating) }.sorted()
 
-    private fun str(resId: Int): String = context.getString(resId)
-
-    private fun todaysRating(): DayRating? = runBlocking {
-        container.moodCheckInRepository.getForDay(AppDateUtils.dayKey(LocalDate.now()))
-    }.singleOrNull()?.let { DayRating.fromValue(it.rating) }
-
-    private fun cardShown(shown: Boolean) = compose.waitUntil(timeoutMillis = 5_000) {
-        compose.onAllNodesWithText(str(R.string.moodCheckInTitle)).fetchSemanticsNodes().isNotEmpty() == shown
-    }
-
-    @Before
-    fun askAtAnyTime() {
-        // A midnight checkup makes the card show at any time of day.
-        runBlocking {
-            container.settingsRepository.saveEndOfDayCheckupTime("00:00")
-            container.settingsRepository.saveMoodCheckIns(true)
-        }
-        compose.dismissExactAlarmPrompt()
-    }
-
-    /** The settings outlive the test, so later ones would start with them. */
-    @After
-    fun restoreSettings() {
-        runBlocking {
-            container.settingsRepository.saveEndOfDayCheckupTime("20:00")
-            container.settingsRepository.saveMoodCheckIns(true)
-        }
+    /** Moves the clock to [hour] today and back to Home, which reads the time when it opens. */
+    private fun at(hour: Int) {
+        container.clock.travelTo(today.atTime(LocalTime.of(hour, 0)).atZone(ZoneId.systemDefault()).toInstant())
+        openTab(BottomNavItem.Focus)
+        openTab(BottomNavItem.Home)
     }
 
     @Test
-    fun ratingToday_onHome_thenRemovingIt_onTheMoodPage() {
-        cardShown(true)
-        compose.onNodeWithText(str(R.string.moodCheckInTitle)).assertIsDisplayed()
+    fun twoRatingsAverageInTheCalendar_oneIsRemoved_andSwitchingOffHidesMoodButKeepsIt() {
+        // The default set times are 9:00, 13:00 and 17:00.
+        drive { container.settingsRepository.saveMoodFrequency(MoodFrequency.SET_TIMES) }
+        launch(seed = false)
+        at(10)
 
-        compose.onNodeWithText(str(R.string.dayRatingGreat)).performClick()
-        assertTrue("tapping a face should store today's mood", awaitTrue { todaysRating() == DayRating.GREAT })
-        cardShown(false)
+        expect(str(R.string.moodCheckInTitle), "a set time has passed, so Home asks")
+        tap(str(DayRating.BAD.labelRes))
+        assertEquals(listOf(DayRating.BAD), ratingsToday())
+        expectGone(str(R.string.moodCheckInTitle))
 
-        compose.onNodeWithContentDescription(str(R.string.commonTooltipStats)).performClick()
-        compose.waitForIdle()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(str(R.string.statsPageMood)))
-        compose.onNodeWithText(str(R.string.statsPageMood)).performClick()
-        compose.waitForIdle()
+        at(14)
+        expect(str(R.string.moodCheckInTitle), "after the next set time Home asks again")
+        tap(str(DayRating.GREAT.labelRes))
+        assertEquals(listOf(DayRating.BAD, DayRating.GREAT).sorted(), ratingsToday())
 
-        // Today's cell reads its percent; tapping it opens the day with its check-in.
-        compose.onNodeWithContentDescription(": 100%", substring = true).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription(str(R.string.commonLabelRemove)).performClick()
-        assertTrue("removing should delete today's mood", awaitTrue { todaysRating() == null })
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodesWithText(str(R.string.moodEmpty)).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+        tapDesc(str(R.string.commonTooltipCalendar))
+        expect("50%", "the calendar shows the day's average of bad and great", substring = true)
+        pressBack()
 
-    @Test
-    fun switchedOff_hidesTheCardAndTheStatsRow() {
-        cardShown(true)
-        runBlocking { container.settingsRepository.saveMoodCheckIns(false) }
-        cardShown(false)
+        tapDesc(str(R.string.commonTooltipStats))
+        tap(str(StatsPage.MOOD.titleRes))
+        // Today's cell reads its percent; tapping it opens the day with its check-ins.
+        tapDesc(": 50%", substring = true)
+        tapDesc(str(R.string.commonLabelRemove))
+        assertEquals("one check-in is removed", 1, ratingsToday().size)
+        pressBack()
+        pressBack()
+        pressBack()
 
-        compose.onNodeWithContentDescription(str(R.string.commonTooltipStats)).performClick()
-        compose.waitForIdle()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(str(R.string.statsPagePatterns)))
-        assertTrue(compose.onAllNodesWithText(str(R.string.statsPageMood)).fetchSemanticsNodes().isEmpty())
+        at(18)
+        expect(str(R.string.moodCheckInTitle))
+        openTab(BottomNavItem.Settings)
+        tap(str(SettingsPage.MOOD.summaryRes))
+        tap(str(R.string.settingsLabelMoodCheckIns))
+        assertFalse(drive { container.settingsRepository.moodScheduleFlow.first() }.enabled)
+        pressBack()
+
+        openTab(BottomNavItem.Home)
+        expectGone(str(R.string.moodCheckInTitle))
+        tapDesc(str(R.string.commonTooltipCalendar))
+        expect(str(R.string.calendarTitle))
+        assertFalse("the calendar's mood row is hidden", exists("%", substring = true))
+        pressBack()
+        tapDesc(str(R.string.commonTooltipStats))
+        scrollThrough()
+        assertFalse("the Stats mood row is hidden", exists(str(StatsPage.MOOD.titleRes)))
+        assertEquals("the check-in is kept", 1, ratingsToday().size)
     }
 }

@@ -1,7 +1,7 @@
 package io.github.benji377.timety.ui.viewmodel
 
 import android.net.Uri
-import androidx.glance.appwidget.updateAll
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.benji377.timety.data.model.focus.DailyFocusTarget
 import io.github.benji377.timety.data.model.form.FormSkeleton
@@ -12,9 +12,10 @@ import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.services.BackupService
-import io.github.benji377.timety.services.ReminderScheduler
+import io.github.benji377.timety.services.Reminders
 import io.github.benji377.timety.util.reminder.MoodSchedule
-import io.github.benji377.timety.widget.TaskWidget
+import io.github.benji377.timety.widget.WidgetRefresher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,7 +25,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.LocalTime
+import java.time.ZonedDateTime
 
 /** Result of the last backup restore, held until the settings UI has shown it. */
 sealed interface RestoreOutcome {
@@ -38,10 +41,13 @@ private const val MAX_FAILURE_MESSAGE_LENGTH = 300
 
 /** Exposes user-configurable app settings as state and persists changes through [SettingsRepository]. */
 class SettingsViewModel(
-    private val application: android.app.Application,
     private val repository: SettingsRepository,
-    private val backupService: BackupService
-) : androidx.lifecycle.AndroidViewModel(application) {
+    private val backupService: BackupService,
+    private val reminders: Reminders,
+    private val widgets: WidgetRefresher,
+    private val io: CoroutineDispatcher,
+    private val clock: Clock,
+) : ViewModel() {
     val themePref = repository.themePrefFlow.asState(ThemeMode.SYSTEM)
     val use24HourFormat = repository.use24HourFormatFlow.asState(true)
     val dateFormat = repository.dateFormatFlow.asState(SettingsRepository.DEFAULT_DATE_FORMAT)
@@ -117,7 +123,7 @@ class SettingsViewModel(
         repository.saveUse24HourFormat(use24Hour)
         resyncNotifications()
         // The task widget shows due times, and only redraws on a data change otherwise.
-        TaskWidget().updateAll(application)
+        widgets.refreshTasks()
     }
 
     fun setDateFormat(format: String) = viewModelScope.launch { repository.saveDateFormat(format) }
@@ -159,7 +165,7 @@ class SettingsViewModel(
     }
 
     private suspend fun rescheduleMoodPrompt() =
-        ReminderScheduler.create(application).scheduleMoodPrompt(repository.moodScheduleFlow.first())
+        reminders.scheduleMoodPrompt(repository.moodScheduleFlow.first(), ZonedDateTime.now(clock))
 
     fun setDailyGoalMins(mins: Int) = viewModelScope.launch { repository.saveDailyGoalMins(mins) }
 
@@ -176,19 +182,17 @@ class SettingsViewModel(
 
     fun setUpcomingTasksHorizon(days: Int) = viewModelScope.launch {
         repository.saveUpcomingTasksHorizon(days)
-        TaskWidget().updateAll(application)
+        widgets.refreshTasks()
     }
 
     fun setDailyMotivationTime(time: String) = viewModelScope.launch {
         repository.saveDailyMotivationTime(time)
-        ReminderScheduler.create(application)
-            .scheduleDailyMotivation(time)
+        reminders.scheduleDailyMotivation(time)
     }
 
     fun setEndOfDayCheckupTime(time: String) = viewModelScope.launch {
         repository.saveEndOfDayCheckupTime(time)
-        ReminderScheduler.create(application)
-            .scheduleEndOfDayCheckup(time)
+        reminders.scheduleEndOfDayCheckup(time)
         rescheduleMoodPrompt()
     }
 
@@ -228,9 +232,7 @@ class SettingsViewModel(
     private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
 
-    private suspend fun resyncNotifications() {
-        ReminderScheduler.resyncAll(application)
-    }
+    private suspend fun resyncNotifications() = reminders.resyncAll()
 
     /**
      * Whether the exact-alarm prompt may show at launch: until the user grants the permission
@@ -245,7 +247,7 @@ class SettingsViewModel(
     suspend fun validateLocationApiEndpoint(url: String): Boolean {
         if (url.isEmpty()) return false
         if (!url.startsWith("http://") && !url.startsWith("https://")) return false
-        return kotlinx.coroutines.Dispatchers.IO.let { ioDispatcher ->
+        return io.let { ioDispatcher ->
             kotlinx.coroutines.withContext(ioDispatcher) {
                 try {
                     val formattedUrl = if (url.endsWith("/")) url else "$url/"

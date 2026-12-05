@@ -42,6 +42,7 @@ import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.task.Due
+import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -68,7 +69,7 @@ fun TaskListTile(
     dateFormatCode: String = LocalDateFormatSettings.current.dateFormatCode,
     margin: PaddingValues = AppTheme.listTileScreenMargin,
 ) {
-    val borderColor = getBorderColor(task, isOverdue)
+    val borderColor = getBorderColor(task, isOverdue, LocalDate.now(LocalClock.current))
 
     val card = @Composable {
         NeoListTile(
@@ -205,14 +206,12 @@ internal fun SubtaskCount(completed: Int, total: Int) {
     }
 }
 
-private fun getBorderColor(task: TaskEntity, isOverdue: Boolean): Color {
+private fun getBorderColor(task: TaskEntity, isOverdue: Boolean, today: LocalDate): Color {
     if (task.isCompleted) return SuccessColor
     if (isOverdue) return ErrorColor
     val dueDate = task.dueDate
     if (dueDate != null) {
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        if (dueDate.atZone(zone).toLocalDate() == today) return WarningColor
+        if (dueDate.atZone(ZoneId.systemDefault()).toLocalDate() == today) return WarningColor
     }
     return TaskColor
 }

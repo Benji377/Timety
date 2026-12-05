@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Instant
+import java.time.Clock
 import java.time.LocalDate
 
 /** The mood check-ins behind Home, Stats and the Calendar, and adding or removing them. */
@@ -26,6 +26,7 @@ class MoodViewModel(
     private val application: Application,
     private val moodCheckInRepository: MoodCheckInRepository,
     private val settingsRepository: SettingsRepository,
+    private val clock: Clock,
 ) : AndroidViewModel(application) {
     /** Whether mood shows up at all. False until loaded, so it never flashes up while off. */
     val enabled: StateFlow<Boolean> = settingsRepository.moodCheckInsFlow
@@ -50,12 +51,12 @@ class MoodViewModel(
             MoodCheckInEntity(
                 dayKey = AppDateUtils.dayKey(day),
                 rating = rating.value,
-                createdAt = Instant.now(),
+                createdAt = clock.instant(),
             ),
             settingsRepository.moodFrequencyFlow.first(),
         )
         // Today is answered, so nothing that is showing needs to ask.
-        if (day == LocalDate.now()) {
+        if (day == LocalDate.now(clock)) {
             val notifications = NotificationManagerCompat.from(application)
             notifications.cancel(NotificationService.END_OF_DAY_CHECKUP_ID)
             notifications.cancel(NotificationService.MOOD_PROMPT_ID)
