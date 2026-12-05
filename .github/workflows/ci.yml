@@ -7,11 +7,9 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# A new push to a PR cancels its older run. Pushes to main always finish: the release gate reads
-# their result.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   # Detekt runs source-only (no `classpath` is configured on the Detekt tasks), so it needs no

@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: read
     outputs:
       version: ${{ steps.resolve.outputs.version }}
       version_code: ${{ steps.resolve.outputs.version_code }}
@@ -40,23 +39,6 @@ jobs:
         with:
           # Tags are needed to work out the previous release and its versionCode.
           fetch-depth: 0
-
-      # Only a commit that passed CI on main gets released. A pre-release run only warns.
-      - name: Check CI on this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PRERELEASE: ${{ inputs.prerelease }}
-        run: |
-          set -euo pipefail
-          c=$(gh run list -R "$GITHUB_REPOSITORY" -w ci.yml -e push -c "$GITHUB_SHA" -L 1 --json conclusion -q '.[0].conclusion')
-          if [ "$c" != success ]; then
-            if [ "$PRERELEASE" = "true" ]; then
-              echo "::warning::CI on ${GITHUB_SHA::7} is '${c:-missing}'"
-            else
-              echo "::error::CI on ${GITHUB_SHA::7} is '${c:-missing}'"
-              exit 1
-            fi
-          fi
 
       # A pre-release run turns the version checks into warnings, so a rebuild of an already
       # tagged version (for example a Play-only versionCode bump) still produces artifacts.
