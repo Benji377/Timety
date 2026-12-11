@@ -48,4 +48,4 @@ fun <T : Any, I : Enum<I>> rememberInputsWithValue(
 
 /** Saves a set of enums as a list, which a Bundle holds; the state itself stays a read-only set. */
 private fun <I : Enum<I>> enumSetSaver(): Saver<Set<I>?, ArrayList<I>> =
-    Saver(save = { it?.let(::ArrayList) }, restore = { it.toSet() })
+    Saver(save = { it?.toCollection(ArrayList()) }, restore = { it.toSet() })

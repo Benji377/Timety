@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.benji377.timety"
         minSdk = 26
         targetSdk = 37
-        versionCode = 251
-        versionName = "3.2.1"
+        versionCode = 252
+        versionName = "3.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // A hung device test fails after 2 minutes instead of eating the job timeout.
