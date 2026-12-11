@@ -10,7 +10,7 @@ The following is a set of guidelines for contributing to Timety. These are mostl
 
 * **I have a question or an idea:** Please head over to our [GitHub Discussions](https://github.com/Benji377/Timety/discussions). It's the best place to ask how things work, pitch a new feature, or show off your setup.
 * **I found a bug:** Check the existing [Issues](https://github.com/Benji377/Timety/issues) to see if it has already been reported. If not, open a new issue and include as much detail as possible (device, OS, steps to reproduce).
-* **I want to write some code:** Look at the [Project Board](https://github.com/users/Benji377/projects/7) or Issues labeled `good first issue` or `help wanted`.
+* **I want to write some code:** Look at the [Issues](https://github.com/Benji377/Timety/issues), especially those labeled `good first issue` or `help wanted`.
 
 ## The Golden Rule: Discuss before you build
 If you want to add a large new feature or significantly refactor the codebase, **please open an Issue or a Discussion first**. 

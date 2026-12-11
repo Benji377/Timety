@@ -1,7 +1,8 @@
 name: "I wrote about Timety"
 description: Share an article, video, podcast or post that mentions Timety so it can be added to the press page.
-title: "[Press] "
+title: "[PRESS] <Title of the piece>"
 labels: ["press"]
+type: Task
 body:
   - type: markdown
     attributes:

@@ -126,7 +126,7 @@ Choose your preferred way to stay productive.
 
 Want to see what's coming next or contribute to Timety?
 
-Check out the **[Timety GitHub Project Board](https://github.com/users/Benji377/projects/7)**! There, you can track the live status of all planned features, bugs, and enhancements, complete with priority tags and issue sizing.
+Check out the **[Issues](https://github.com/Benji377/Timety/issues)**! Every planned feature, bug and task is there, with its type and its live status, from Backlog to Done.
 
 ## Community & Discussions
 
