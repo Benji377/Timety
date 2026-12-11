@@ -342,7 +342,4 @@ object AppIcons {
 
     val WavingHand: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_waving_hand)
-
-    val WbSunny: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_wb_sunny)
 }

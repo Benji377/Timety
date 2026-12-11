@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -70,7 +69,6 @@ import java.time.format.DateTimeFormatter
 /**
  * Lists the user's habits grouped into due-today, upcoming, and done sections for the current day.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitListScreen(
     viewModel: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),

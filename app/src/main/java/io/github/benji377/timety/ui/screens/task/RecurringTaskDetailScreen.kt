@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -121,7 +120,6 @@ private enum class RecurringPickerTarget { DUE_DATE, DUE_TIME, PAST_OCCURRENCE }
  * task window, location, and a checklist that unticks itself each round. In view mode it
  * additionally shows a habit-style completion history with manual backfill.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecurringTaskDetailScreen(
     recurringTaskId: String? = null,
@@ -140,7 +138,6 @@ fun RecurringTaskDetailScreen(
     val existingTask = existing?.task
     val isNew = recurringTaskId == null
     val zone = ZoneId.systemDefault()
-    val dateFmt = LocalDateFormatSettings.current
 
     var isEditing by rememberSaveable(recurringTaskId) { mutableStateOf(isNew) }
     // Fixed for the screen's lifetime so a repeated Save overwrites instead of duplicating.

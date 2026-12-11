@@ -68,10 +68,6 @@ class RecurringTaskRepository(
         recurringTaskDao.deleteOccurrenceById(id)
     }
 
-    suspend fun getLatestAdvancingOccurrenceId(taskId: String): Long? = withContext(io) {
-        recurringTaskDao.getLatestAdvancingOccurrenceId(taskId)
-    }
-
     suspend fun getSubtasks(taskId: String): List<RecurringSubtaskEntity> = withContext(io) {
         recurringTaskDao.getSubtasks(taskId)
     }
@@ -90,10 +86,6 @@ class RecurringTaskRepository(
 
     suspend fun deleteSubtask(subtask: RecurringSubtaskEntity) = withContext(io) {
         recurringTaskDao.deleteSubtask(subtask)
-    }
-
-    suspend fun resetSubtasks(taskId: String) = withContext(io) {
-        recurringTaskDao.resetSubtasks(taskId)
     }
 
     /** See [RecurringTaskDao.logRound]. */

@@ -16,9 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,9 +119,7 @@ internal fun TargetBreakdownSection(
                 .fillMaxWidth()
                 .height(16.dp)
                 .clip(RoundedCornerShape(999.dp))
-                // Solid neutral track. When totalMinutes is 0 the forEach below draws nothing and
-                // this flat surfaceVariant fill alone reads as the "no data yet" state - no need
-                // for a second, alpha-tinted fill layered on top of an already-solid background.
+                // Solid neutral track behind the target segments.
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             stats.filter { it.minutes > 0 }.forEach { stat ->
@@ -162,8 +158,7 @@ internal fun TargetBreakdownSection(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.width(AppTheme.spaceMedium))
-                val pct =
-                    if (totalMinutes == 0) 0 else ((stat.minutes.toFloat() / totalMinutes) * 100).roundToInt()
+                val pct = ((stat.minutes.toFloat() / totalMinutes) * 100).roundToInt()
                 Text(
                     "$pct%",
                     fontSize = AppTheme.fsBodySmall,

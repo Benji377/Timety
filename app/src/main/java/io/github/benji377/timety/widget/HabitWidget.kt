@@ -34,7 +34,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.di.AppContainer
@@ -295,7 +294,7 @@ class HabitWidget : GlanceAppWidget() {
                         // The habit's color bar, the app's stacked-tile accent; neutral once done.
                         Box(
                             modifier = GlanceModifier.width(4.dp).fillMaxHeight()
-                                .background(if (row.isDone) GlanceTheme.colors.outline else ColorProvider(row.color))
+                                .background(if (row.isDone) GlanceTheme.colors.outline else fixedColor(row.color))
                         ) {}
                         Spacer(modifier = GlanceModifier.width(4.dp))
                         HabitRowContent(context, row)
@@ -305,7 +304,7 @@ class HabitWidget : GlanceAppWidget() {
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
                     // Same rule as the app's tiles: the habit's color, the neutral outline once done.
                     OutlinedBox(
-                        border = if (row.isDone) GlanceTheme.colors.outline else ColorProvider(row.color),
+                        border = if (row.isDone) GlanceTheme.colors.outline else fixedColor(row.color),
                         fill = GlanceTheme.colors.surface,
                         modifier = GlanceModifier.fillMaxWidth(),
                     ) {
@@ -345,8 +344,8 @@ class HabitWidget : GlanceAppWidget() {
         CheckBox(
             checked = row.isDone,
             colors = CheckboxDefaults.colors(
-                checkedColor = ColorProvider(row.color),
-                uncheckedColor = if (isWaiting) GlanceTheme.colors.onSurfaceVariant else ColorProvider(HabitColor),
+                checkedColor = fixedColor(row.color),
+                uncheckedColor = if (isWaiting) GlanceTheme.colors.onSurfaceVariant else fixedColor(HabitColor),
             ),
             onCheckedChange = if (row.lock != StackLock.NONE) null else actionRunCallback<ToggleHabitCompletionAction>(
                 actionParametersOf(HabitIdKey to row.id)

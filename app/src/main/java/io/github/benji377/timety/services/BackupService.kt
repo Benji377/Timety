@@ -48,7 +48,7 @@ data class ReplacedReminders(
 /**
  * Exports the app database and preferences to a portable JSON payload and restores them back,
  * including payloads produced by legacy backups. Once a restore has fully succeeded, the old
- * data's alarms, notifications and widgets are replaced through [reminders] and [widgets].
+ * data's alarms, notifications and widgets are replaced through [reminders].
  */
 class BackupService(
     private val context: Context,

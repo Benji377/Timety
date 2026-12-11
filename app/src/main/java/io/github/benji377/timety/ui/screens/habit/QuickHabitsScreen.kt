@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,7 +79,6 @@ import java.util.UUID
  * Lists the user's quick habits (interval reminders) and lets them add, edit, pause, or delete
  * each one. Quick habits are reminder-only, so there is no completion or stats surface here.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickHabitsScreen(
     onNavigateBack: () -> Unit,
@@ -242,7 +240,6 @@ private fun QuickHabitCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickHabitEditDialog(
     initial: QuickHabitEntity?,

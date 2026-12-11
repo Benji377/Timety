@@ -3,7 +3,6 @@ package io.github.benji377.timety.ui.components.common
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +21,6 @@ import io.github.benji377.timety.ui.theme.ErrorColor
  * Standard top bar: app background color (no surface tint) and a bold title,
  * so every screen carries the same header treatment.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoTopBar(
     title: String,
@@ -37,7 +35,6 @@ fun NeoTopBar(
 }
 
 /** Variant for screens whose title area is richer than a single line of text. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoTopBar(
     titleContent: @Composable () -> Unit,

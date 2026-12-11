@@ -17,7 +17,7 @@ data class HeatmapDay(
 data class HeatmapWeek(val days: List<HeatmapDay>)
 
 /**
- * A contribution grid of [WEEKS_SHOWN] complete Monday-start weeks ending with the current week,
+ * A contribution grid of 53 complete Monday-start weeks ending with the current week,
  * like GitHub's graph. Anchored on whole weeks rather than a fixed trailing day count so the
  * *oldest* (leftmost) column is always a full week - the only column that can ever be partial is
  * the newest (rightmost) one, padded with not-yet-happened days when today isn't a Sunday.

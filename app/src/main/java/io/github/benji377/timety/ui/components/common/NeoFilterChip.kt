@@ -27,8 +27,8 @@ import io.github.benji377.timety.ui.theme.AppTheme
  *
  * When [enabled] is false the chip becomes non-clickable, but a selected chip keeps its full-
  * contrast [selectedColor] fill instead of fading to Material's disabled alpha — matching the
- * detail screens' convention (see [detailFilterChipColors]) that a disabled-but-selected chip
- * must stay clearly readable in view mode.
+ * detail screens' convention that a disabled-but-selected chip must stay clearly readable in
+ * view mode.
  */
 @Composable
 fun NeoFilterChip(

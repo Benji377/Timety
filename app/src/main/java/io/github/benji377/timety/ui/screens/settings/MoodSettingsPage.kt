@@ -2,7 +2,6 @@ package io.github.benji377.timety.ui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -106,7 +105,6 @@ private fun MoodScheduleSettings(schedule: MoodSchedule, settingsViewModel: Sett
 }
 
 /** The set times as chips: tapping one removes it, the last chip adds one. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MoodTimes(schedule: MoodSchedule, onAdd: (LocalTime) -> Unit, onRemove: (LocalTime) -> Unit) {
     val use24HourFormat = LocalDateFormatSettings.current.use24HourFormat
