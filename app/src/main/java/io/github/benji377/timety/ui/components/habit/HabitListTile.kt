@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,7 +59,6 @@ import io.github.benji377.timety.util.habit.StackLock
  * the caller wrapping this tile, e.g.
  * [io.github.benji377.timety.ui.components.common.DraggableReorderColumn]).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitListTile(
     modifier: Modifier = Modifier,

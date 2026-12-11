@@ -13,7 +13,6 @@ import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.util.datetime.AppDateUtils
-import io.github.benji377.timety.util.habit.HabitUtils.parseWeekdays
 import io.github.benji377.timety.util.habit.QuickHabitScheduling.MINUTES_PER_DAY
 import java.time.DayOfWeek
 import java.time.LocalDate

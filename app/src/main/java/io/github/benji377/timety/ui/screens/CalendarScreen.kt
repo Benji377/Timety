@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -24,11 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
-import io.github.benji377.timety.data.model.focus.color
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.ui.components.calendar.PeriodReportDialog
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
@@ -63,7 +59,6 @@ import java.time.ZonedDateTime
  * Calendar screen showing a month grid plus, for the selected day, accordion lists of due tasks,
  * scheduled habits, and focus sessions.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     taskViewModel: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),

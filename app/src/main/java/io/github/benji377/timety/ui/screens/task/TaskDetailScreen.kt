@@ -1,13 +1,10 @@
 package io.github.benji377.timety.ui.screens.task
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
@@ -70,10 +67,6 @@ import java.util.UUID
  * effort size, due date and reminders, location, and a subtask checklist. Pass a null [taskId] to
  * create a new task; an existing one opens in read-only mode with an edit toggle.
  */
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalLayoutApi::class
-)
 @Composable
 fun TaskDetailScreen(
     taskId: String? = null,

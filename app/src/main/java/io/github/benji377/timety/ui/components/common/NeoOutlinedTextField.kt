@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -48,7 +47,6 @@ import io.github.benji377.timety.ui.theme.forText
  * The caller owns [value] and must accept every text passed to [onValueChange]; input that is not
  * allowed, such as letters in a number field, is filtered with [inputTransformation] instead.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoOutlinedTextField(
     value: String,

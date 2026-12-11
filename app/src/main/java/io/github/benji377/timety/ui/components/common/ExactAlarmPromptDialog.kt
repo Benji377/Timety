@@ -1,7 +1,6 @@
 package io.github.benji377.timety.ui.components.common
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +19,6 @@ import io.github.benji377.timety.ui.theme.AppTheme
  * next launch ([onDismiss]), or never ask again ([onNever]). The main action gets its own full-width
  * line, and the other two wrap when a translation makes them too wide for one.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExactAlarmPromptDialog(
     onOpenSettings: () -> Unit,

@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -89,7 +88,6 @@ fun TagEditDialog(
  * The tag field shared by every form: the selected tags as chips, read-only unless [isEditing],
  * where they open a sheet for picking from all tags or creating a new one.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagPicker(
     selectedIds: Set<String>,

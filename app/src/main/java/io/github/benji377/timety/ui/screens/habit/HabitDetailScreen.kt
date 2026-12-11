@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -97,7 +95,6 @@ import java.util.UUID
  * Creates, views, or edits a habit. With a null [habitId] the screen starts in creation mode;
  * otherwise it opens in read-only view mode until the user taps edit.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitDetailScreen(
     habitId: String? = null,

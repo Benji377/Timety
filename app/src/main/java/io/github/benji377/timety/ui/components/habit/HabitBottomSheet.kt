@@ -117,7 +117,6 @@ fun HabitBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnifiedCalendarSheetContent(
     habitWithCompletions: HabitWithCompletions,

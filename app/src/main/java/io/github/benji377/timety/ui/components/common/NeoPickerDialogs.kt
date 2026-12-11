@@ -6,7 +6,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -41,7 +40,6 @@ fun datePickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).
  * Alert dialog wrapping a Material [TimePicker], confirming with the picked hour and minute.
  * The 24-hour setting follows the app's date-format preference.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoTimePickerDialog(
     initialHour: Int,
@@ -80,7 +78,6 @@ fun NeoTimePickerDialog(
  * confirming with the total minutes coerced into [minMinutes]..[maxMinutes]. Always 24-hour so
  * no AM/PM toggle appears - a duration is not a time of day.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoDurationPickerDialog(
     initialMinutes: Int,
@@ -120,7 +117,6 @@ fun NeoDurationPickerDialog(
  * Material date picker dialog confirming with the picked local date. Opens on [initialDate]'s
  * local day.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoDatePickerDialog(
     initialDate: Instant,
@@ -132,7 +128,6 @@ fun NeoDatePickerDialog(
 }
 
 /** Material date picker dialog confirming with the picked date, opening on [initialDate]. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoDatePickerDialog(
     initialDate: LocalDate,

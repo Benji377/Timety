@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -36,7 +35,6 @@ import io.github.benji377.timety.ui.theme.forText
  * minutes, capped at [maxNodeMins]. Pass [initialPhase] to edit an existing phase, or null to
  * create a new one. [onDelete] is only offered when editing.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhaseEditorDialog(
     initialPhase: SessionPhaseEntity?,

@@ -6,7 +6,7 @@ import java.time.Instant
 
 /**
  * Immutable filter/sort configuration for a task list, applied via [process]. Works over any item
- * type `T` by taking a [selector] to the underlying [TaskEntity], so it can filter/sort either raw
+ * type `T` by taking a `selector` to the underlying [TaskEntity], so it can filter/sort either raw
  * tasks or wrapper types that carry a task alongside other data.
  */
 data class TaskFilterEngine(

@@ -18,7 +18,6 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -32,7 +31,6 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
@@ -256,7 +254,7 @@ class TaskWidget : GlanceAppWidget() {
 
         Column(modifier = GlanceModifier.fillMaxWidth()) {
             OutlinedBox(
-                border = ColorProvider(row.statusColor),
+                border = fixedColor(row.statusColor),
                 fill = GlanceTheme.colors.surface,
                 modifier = GlanceModifier.fillMaxWidth(),
             ) {
@@ -270,8 +268,8 @@ class TaskWidget : GlanceAppWidget() {
                         checked = false,
                         onCheckedChange = completeAction,
                         colors = CheckboxDefaults.colors(
-                            checkedColor = ColorProvider(TaskColor),
-                            uncheckedColor = ColorProvider(TaskColor),
+                            checkedColor = fixedColor(TaskColor),
+                            uncheckedColor = fixedColor(TaskColor),
                         ),
                     )
                     Row(
@@ -284,7 +282,7 @@ class TaskWidget : GlanceAppWidget() {
                         Text(
                             text = if (row.isRecurring) "↻" else "●",
                             style = TextStyle(
-                                color = ColorProvider(row.priorityColor),
+                                color = fixedColor(row.priorityColor),
                                 fontSize = if (row.isRecurring) 12.sp else 10.sp
                             ),
                         )

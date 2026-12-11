@@ -184,7 +184,7 @@ private fun MoodDayCell(
                         .size(22.dp)
                         .border(
                             AppTheme.borderHairline,
-                            if (isFuture || isOtherMonth) {
+                            if (isFuture) {
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
                             } else {
                                 MaterialTheme.colorScheme.outline

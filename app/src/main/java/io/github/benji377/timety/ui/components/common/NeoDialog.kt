@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
@@ -29,7 +28,6 @@ import io.github.benji377.timety.ui.theme.AppTheme
  * param to override. The dialog is separated from the scrim behind it by its own surface fill, so
  * it needs no elevation of its own.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoDialog(
     onDismissRequest: () -> Unit,
@@ -52,7 +50,6 @@ fun NeoDialog(
  * Convenience overload of [NeoDialog] mirroring the common title/text/confirm/dismiss shape of
  * Material3's `AlertDialog`, for callers migrating away from it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NeoAlertDialog(
     onDismissRequest: () -> Unit,

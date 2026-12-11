@@ -25,6 +25,9 @@ import io.github.benji377.timety.ui.theme.forText
  */
 internal val TimetyWidgetColors = ColorProviders(light = LightColorScheme, dark = DarkColorScheme)
 
+/** The same [color] in light and dark mode, for the app's fixed accent and status colors. */
+internal fun fixedColor(color: Color): ColorProvider = DayNightColorProvider(day = color, night = color)
+
 /** [color] in its readable text shade for the light and the dark widget palette. */
 internal fun widgetTextColor(color: Color): ColorProvider =
     DayNightColorProvider(day = color.forText(LightColorScheme), night = color.forText(DarkColorScheme))

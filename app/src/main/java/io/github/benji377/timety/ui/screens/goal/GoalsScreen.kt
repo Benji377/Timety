@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -86,7 +85,6 @@ import kotlin.math.abs
  * Lists the user's goals: active ones as cards with an expected-vs-actual pace indicator and a
  * quick log button, finished ones in a collapsed Completed section.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoalsScreen(
     onNavigateBack: () -> Unit,
@@ -429,7 +427,6 @@ private fun PacedProgressBar(
  * Dialog for logging a progress increment: an integer amount (default 1) and an editable
  * timestamp defaulting to now, so yesterday's run can still be logged honestly.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GoalEntryDialog(
     unitLabel: String,

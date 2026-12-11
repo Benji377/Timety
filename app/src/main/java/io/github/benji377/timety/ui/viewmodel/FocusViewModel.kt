@@ -113,9 +113,6 @@ class FocusViewModel(
         stopwatchLimitSeconds: Int,
     ): Boolean = focusSession.start(mode, phases, flexibleMinutes, stopwatchLimitSeconds)
 
-    /** See [FocusSession.prepareNextPhase]. */
-    fun prepareNextPhase(): Boolean = focusSession.prepareNextPhase()
-
     fun logDistraction(type: DistractionType, note: String = "") = focusSession.logDistraction(type, note)
 
     init {

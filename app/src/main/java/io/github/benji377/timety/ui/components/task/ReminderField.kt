@@ -2,7 +2,6 @@ package io.github.benji377.timety.ui.components.task
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,7 +54,7 @@ data class ReminderEntry(
  * [onAddCustom] when the screen only supports presets, or an empty [presets] when it only has
  * custom entries (habits, whose reminders are clock times).
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderField(
     entries: List<ReminderEntry>,

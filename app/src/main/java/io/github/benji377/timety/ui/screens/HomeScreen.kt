@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -85,7 +84,6 @@ import kotlin.math.roundToInt
  * Home screen: an optional greeting, a compact daily focus-goal progress card, and accordion lists
  * of due tasks, today's habits, and upcoming tasks.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     taskViewModel: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory),

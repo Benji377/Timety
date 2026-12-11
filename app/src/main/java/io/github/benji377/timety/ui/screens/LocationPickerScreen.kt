@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,7 +56,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * Screen for searching a location by name and picking one of the results, debouncing requests
  * as the user types.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationPickerScreen(
     settingsViewModel: SettingsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(

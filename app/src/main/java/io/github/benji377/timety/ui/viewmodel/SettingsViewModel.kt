@@ -204,7 +204,7 @@ class SettingsViewModel(
     fun setAccordionExpanded(key: AccordionKey, expanded: Boolean) =
         viewModelScope.launch { repository.saveAccordionExpanded(key, expanded) }
 
-    /** This setting as state; [initial], its default, stands in until the stored value is read. */
+    /** This setting as state, starting at its [Setting.value]. */
     // Starts at the stored value, so no screen shows a default for a frame while it loads.
     private fun <T> Setting<T>.asState(): StateFlow<T> =
         flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), value)
