@@ -78,7 +78,6 @@ import io.github.benji377.timety.util.task.due
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
-import kotlin.math.roundToInt
 
 /**
  * Home screen: an optional greeting, a compact daily focus-goal progress card, and accordion lists
@@ -446,6 +445,8 @@ private fun DailyGoalCard(
     modifier: Modifier = Modifier
 ) {
     val progress = if (dailyTarget > 0) focusMinsToday.toFloat() / dailyTarget else 0f
+    // Cut off rather than rounded, so 100% only shows once the target is reached.
+    val percent = if (dailyTarget > 0) focusMinsToday * 100 / dailyTarget else 0
     NeoCard(
         onClick = onClick,
         modifier = modifier,
@@ -477,7 +478,7 @@ private fun DailyGoalCard(
                 DailyGoalBar(progress = progress, modifier = Modifier.weight(1f))
                 Spacer(modifier = Modifier.width(AppTheme.spaceMedium))
                 Text(
-                    text = "${(progress * 100).roundToInt()}%",
+                    text = "$percent%",
                     fontWeight = AppTheme.fwExtraBold,
                     color = FocusColor.forText()
                 )

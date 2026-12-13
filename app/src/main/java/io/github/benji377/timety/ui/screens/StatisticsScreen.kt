@@ -117,7 +117,7 @@ fun StatisticsScreen(
     val focusMinutesByDay = remember(sessions) { FocusSessionDayStats.minutesByDay(sessions, zone) }
     val tasksToday = tasksPerDay[today] ?: 0
     val focusToday = focusMinutesByDay[today] ?: 0
-    // Goes past 100% like the Home card. Null on days without a target, shown as "-".
+    // Like the Home card, goes past 100% and is cut off rather than rounded. Null on days without a target, shown as "-".
     val goalPercent = dailyFocusTarget.minutesOn(today)?.let { target ->
         focusToday * 100 / target
     }

@@ -46,14 +46,22 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileOutputStream
+import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 
+/**
+ * Generates the store screenshots. The app runs at [screenshotTime] with a fixed set of data, so the
+ * images don't depend on the day or hour they are taken.
+ */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
     // Granted before the activity launches; otherwise MainScreen's permission prompt covers the
@@ -63,8 +71,26 @@ class ScreenshotTest {
 
     val composeTestRule = createAndroidComposeRule<MainActivity>()
 
+    private val clock: Clock = Clock.fixed(screenshotTime(LocalDate.now()), ZoneId.systemDefault())
+
+    // Swapped before the activity launches, as its screens take the clock from the container. The
+    // emulator's own time stays as it is, since changing it needs root.
+    private val clockRule = object : ExternalResource() {
+        private lateinit var original: AppContainer
+
+        override fun before() {
+            val app = targetContext.applicationContext as TimetyApplication
+            original = app.container
+            app.container = FixedTimeContainer(original, clock)
+        }
+
+        override fun after() {
+            (targetContext.applicationContext as TimetyApplication).container = original
+        }
+    }
+
     @get:Rule
-    val ruleChain: RuleChain = RuleChain.outerRule(permissionRule).around(composeTestRule)
+    val ruleChain: RuleChain = RuleChain.outerRule(permissionRule).around(clockRule).around(composeTestRule)
 
     private val targetContext get() = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -102,7 +128,7 @@ class ScreenshotTest {
             composeTestRule.waitForIdle()
             checkTappablesAreLabeled(title)
             if (page == StatsPage.MOOD) {
-                // Last month, as the current one is nearly empty on its first days.
+                // Last month, as the current one still misses its last days.
                 composeTestRule.onNodeWithContentDescription(str(R.string.commonLabelPrevious)).performClick()
                 composeTestRule.waitForIdle()
                 takeScreenshot("05_mood_screen")
@@ -221,26 +247,25 @@ class ScreenshotTest {
         container.focusRepository.clearAll()
     }
 
-    
-    private suspend fun seedMockData(container: AppContainer) {
-        val zone = ZoneId.systemDefault()
-        val dayStart = LocalDate.now().atStartOfDay(zone)
-        fun at(days: Long, hours: Long, minutes: Long = 0): Instant =
-            dayStart.plusDays(days).plusHours(hours).plusMinutes(minutes).toInstant()
+    /** The moment [days] from the screenshots' today, at [hours]:[minutes]. */
+    private fun at(days: Long, hours: Long, minutes: Long = 0): Instant =
+        LocalDate.now(clock).atStartOfDay(clock.zone)
+            .plusDays(days).plusHours(hours).plusMinutes(minutes).toInstant()
 
+    private suspend fun seedMockData(container: AppContainer) {
         container.settingsRepository.saveThemePref(ThemeMode.LIGHT)
         container.settingsRepository.saveDailyGoalMins(120)
         container.settingsRepository.saveShowHomeGreeting(true)
 
         // --- Moods ---
-        // Enough days to fill last month as well.
+        // Enough days to fill last month and the one it is compared with.
         val ratings = listOf(3, 2, 3, 1, 2, 3, 3, 2, 1, 3)
-        repeat(62) { daysAgo ->
+        repeat(92) { daysAgo ->
             container.moodCheckInRepository.log(
                 MoodCheckInEntity(
-                    day = LocalDate.now().minusDays(daysAgo.toLong()),
+                    day = LocalDate.now(clock).minusDays(daysAgo.toLong()),
                     rating = ratings[daysAgo % ratings.size],
-                    createdAt = at(-daysAgo.toLong(), 20),
+                    createdAt = at(-daysAgo.toLong(), 14),
                 ),
                 MoodFrequency.END_OF_DAY,
             )
@@ -256,7 +281,7 @@ class ScreenshotTest {
                 frequency = HabitFrequency.DAILY,
                 stackName = "Morning Routine",
                 stackOrder = 1,
-                createdAt = Instant.now(),
+                createdAt = at(-HISTORY_DAYS, 6),
                 colorValue = habitColor,
             )
         )
@@ -267,7 +292,7 @@ class ScreenshotTest {
                 frequency = HabitFrequency.DAILY,
                 stackName = "Morning Routine",
                 stackOrder = 2,
-                createdAt = Instant.now(),
+                createdAt = at(-HISTORY_DAYS, 6),
                 colorValue = habitColor,
             )
         )
@@ -279,9 +304,9 @@ class ScreenshotTest {
                 id = "habit_read",
                 name = "Read 20 Pages",
                 frequency = HabitFrequency.WEEKLY_EXACT,
-                targetWeekdays = setOf(LocalDate.now().dayOfWeek.value),
+                targetWeekdays = READING_DAYS.map { it.value }.toSet(),
                 notes = "Keep the momentum going before lunch.",
-                createdAt = Instant.now(),
+                createdAt = at(-HISTORY_DAYS, 6),
                 colorValue = habitColor,
             )
         )
@@ -291,18 +316,11 @@ class ScreenshotTest {
                 name = "Workout",
                 frequency = HabitFrequency.WEEKLY_FLEXIBLE,
                 targetCount = 3,
-                createdAt = Instant.now(),
+                createdAt = at(-HISTORY_DAYS, 6),
                 colorValue = habitColor,
             )
         )
-        for (daysAgo in 1L..3L) {
-            habits.insertCompletion(
-                HabitCompletionEntity(
-                    habitId = "habit_workout",
-                    completionDate = at(-daysAgo, 18)
-                )
-            )
-        }
+        seedHabitHistory(container)
 
         // --- Tasks ---
         val tasks = container.taskRepository
@@ -332,8 +350,8 @@ class ScreenshotTest {
             TaskEntity(
                 id = "task_client",
                 title = "Reply to client email",
-                description = "Answer the questions from yesterday's review.",
-                dueAt = at(0, 23),
+                description = "Answer the questions from Friday's review.",
+                dueAt = at(0, 18),
                 location = "Inbox",
                 priority = Priority.VERY_HIGH,
                 size = TaskSize.SMALL,
@@ -346,7 +364,7 @@ class ScreenshotTest {
                 id = "task_retro",
                 title = "Prepare sprint retro",
                 description = "Collect highlights and blockers for Friday.",
-                dueAt = at(2, 0),
+                dueAt = at(5, 10),
                 location = "Meeting room",
                 createdAt = at(0, 0),
             )
@@ -363,6 +381,17 @@ class ScreenshotTest {
                 isCompleted = true,
                 completedAt = at(0, -20),
                 createdAt = at(-4, 0),
+            )
+        )
+
+        tasks.insertTask(
+            TaskEntity(
+                id = "task_dentist",
+                title = "Book dentist appointment",
+                dueDay = LocalDate.now(clock).plusDays(2),
+                priority = Priority.LOW,
+                size = TaskSize.SMALL,
+                createdAt = at(-3, 9),
             )
         )
 
@@ -430,11 +459,26 @@ class ScreenshotTest {
         focus.insertSession(
             pastSession("session_2", FocusModeEntity.SYSTEM_FLEXIBLE_ID, at(0, 13, 30), at(0, 14, 10))
         )
-        focus.insertSession(
-            pastSession("session_3", FocusModeEntity.SYSTEM_POMODORO_ID, at(-1, 16), at(-1, 16, 30))
-        )
+        for (daysAgo in 1L..HISTORY_DAYS) {
+            val minutes = FOCUS_MINUTES[(daysAgo % FOCUS_MINUTES.size).toInt()]
+            if (minutes == 0L) continue
+            // Two sessions a day, at hours that shift a little so the patterns page has a spread.
+            val morning = at(-daysAgo, 8 + daysAgo % 3, 30)
+            val afternoon = at(-daysAgo, 14 + daysAgo % 4)
+            focus.insertSession(
+                pastSession(
+                    "session_morning_$daysAgo", FocusModeEntity.SYSTEM_POMODORO_ID,
+                    morning, morning.plusSeconds(minutes * 60 * 3 / 5),
+                )
+            )
+            focus.insertSession(
+                pastSession(
+                    "session_afternoon_$daysAgo", FocusModeEntity.SYSTEM_FLEXIBLE_ID,
+                    afternoon, afternoon.plusSeconds(minutes * 60 * 2 / 5),
+                )
+            )
+        }
 
-        // --- User profile ---
         // --- Tags ---
         val tags = container.tagRepository
         val work = tags.getOrCreateTag(TagEntity("tag_work", "Work", 0xFF2563EB.toInt()))
@@ -446,13 +490,57 @@ class ScreenshotTest {
         tags.setItemTags(TaggedItemType.TASK, "task_client", setOf(communication.id))
         tags.setItemTags(TaggedItemType.TASK, "task_retro", setOf(work.id))
         tags.setItemTags(TaggedItemType.TASK, "task_backup", setOf(personal.id))
-        listOf("session_1", "session_2", "session_3").forEach {
+        listOf("session_1", "session_2").forEach {
             tags.setItemTags(TaggedItemType.SESSION, it, setOf(deepWork.id))
         }
+        for (daysAgo in 1L..HISTORY_DAYS) {
+            if (FOCUS_MINUTES[(daysAgo % FOCUS_MINUTES.size).toInt()] == 0L) continue
+            tags.setItemTags(TaggedItemType.SESSION, "session_morning_$daysAgo", setOf(deepWork.id))
+            tags.setItemTags(TaggedItemType.SESSION, "session_afternoon_$daysAgo", setOf(work.id))
+        }
+        seedDoneTasks(container, listOf(work, communication, personal))
 
         container.userRepository.insertUserProfile(
             UserProfileEntity(name = "Bobert")
         )
+    }
+
+    /** Check-ins before today: kept up well, with a few misses. */
+    private suspend fun seedHabitHistory(container: AppContainer) {
+        suspend fun checkIn(habitId: String, daysAgo: Long, hour: Long) = container.habitRepository
+            .insertCompletion(HabitCompletionEntity(habitId = habitId, completionDate = at(-daysAgo, hour)))
+
+        for (daysAgo in 1L..HISTORY_DAYS) {
+            val weekday = LocalDate.now(clock).minusDays(daysAgo).dayOfWeek
+            if (daysAgo % 9 != 5L) checkIn("habit_water", daysAgo, 7)
+            if (daysAgo % 6 != 4L) checkIn("habit_meditate", daysAgo, 8)
+            if (weekday in READING_DAYS && daysAgo % 8 != 0L) checkIn("habit_read", daysAgo, 11)
+            if (weekday in WORKOUT_DAYS) checkIn("habit_workout", daysAgo, 18)
+        }
+    }
+
+    /** Completed tasks for today and the days before, every fifth one finished a day late. */
+    private suspend fun seedDoneTasks(container: AppContainer, tags: List<TagEntity>) {
+        var count = 0
+        for (daysAgo in 0L..HISTORY_DAYS) {
+            repeat(DONE_TASKS[(daysAgo % DONE_TASKS.size).toInt()]) { nth ->
+                val id = "task_done_$count"
+                val daysLate = if (count % 5 == 4) 1 else 0
+                container.taskRepository.insertTask(
+                    TaskEntity(
+                        id = id,
+                        title = DONE_TITLES[count % DONE_TITLES.size],
+                        dueAt = at(-daysAgo - daysLate, 18),
+                        size = TaskSize.entries[count % TaskSize.entries.size],
+                        isCompleted = true,
+                        completedAt = at(-daysAgo, 10L + nth),
+                        createdAt = at(-daysAgo - 3, 9),
+                    )
+                )
+                container.tagRepository.setItemTags(TaggedItemType.TASK, id, setOf(tags[count % tags.size].id))
+                count++
+            }
+        }
     }
 
     private fun takeScreenshot(name: String) {
@@ -469,4 +557,45 @@ class ScreenshotTest {
         }
         println("Screenshot saved to: ${file.absolutePath}")
     }
+
+    private companion object {
+        /** How far back the seeded focus sessions, tasks and check-ins go: eight weeks. */
+        const val HISTORY_DAYS = 56L
+
+        // Focus minutes and completed tasks by days ago, repeated over the history. The lengths are
+        // no multiple of seven, so the weeks differ from each other. Today's sessions are set apart.
+        val FOCUS_MINUTES = listOf(90L, 110L, 60L, 125L, 95L, 45L, 130L, 75L, 0L, 105L, 50L)
+        val DONE_TASKS = listOf(1, 2, 1, 3, 2, 1, 2, 0, 3)
+
+        val DONE_TITLES = listOf(
+            "Water the plants",
+            "Update the changelog",
+            "Call the landlord",
+            "Review pull request",
+            "Buy groceries",
+            "Send the invoice",
+            "Clean the kitchen",
+            "Plan next week",
+        )
+
+        val READING_DAYS = setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY, DayOfWeek.SUNDAY)
+
+        // Two of the three weekly workouts, so one is still due on the screenshots' Sunday.
+        val WORKOUT_DAYS = setOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY)
+
+        /**
+         * When the screenshots take place: 15:00 on the latest fourth Sunday of a month up to
+         * [realToday]. The week is then complete and most of the month has passed, while the date is
+         * never older than about five weeks.
+         */
+        fun screenshotTime(realToday: LocalDate): Instant {
+            val fourthSunday = TemporalAdjusters.dayOfWeekInMonth(4, DayOfWeek.SUNDAY)
+            val thisMonth = realToday.with(fourthSunday)
+            val day = if (thisMonth.isAfter(realToday)) realToday.minusMonths(1).with(fourthSunday) else thisMonth
+            return day.atTime(15, 0).atZone(ZoneId.systemDefault()).toInstant()
+        }
+    }
 }
+
+/** The app's container [base], at the time of [clock]. */
+private class FixedTimeContainer(base: AppContainer, override val clock: Clock) : AppContainer by base
