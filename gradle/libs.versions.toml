@@ -8,7 +8,7 @@ composeRules = "0.6.10"
 
 coreKtx = "1.19.1"
 lifecycleRuntimeKtx = "2.11.1"
-activityCompose = "1.13.0"
+activityCompose = "1.13.1"
 composeBom = "2026.12.00"
 glance = "1.2.0"
 navigationCompose = "2.10.2"
