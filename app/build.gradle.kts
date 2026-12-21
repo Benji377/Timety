@@ -172,18 +172,6 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// navigation-compose strictly pins kotlinx-serialization 1.7.3, which crashes
-// room-testing's schema parser; force the newer version on the test classpath.
-val kotlinxSerialization = libs.versions.kotlinxSerialization.get()
-configurations.matching { it.name.contains("UnitTest") }.configureEach {
-    resolutionStrategy.force(
-        "org.jetbrains.kotlinx:kotlinx-serialization-core:$kotlinxSerialization",
-        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:$kotlinxSerialization",
-        "org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerialization",
-        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:$kotlinxSerialization",
-    )
-}
-
 detekt {
     // Default rules; per-rule opt-outs and Compose tweaks live in the config file.
     buildUponDefaultConfig = true

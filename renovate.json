@@ -16,6 +16,13 @@
             ],
             "matchCurrentVersion": ">= 1.0.0",
             "automerge": true
+        },
+        {
+            "description": "compose-rules 0.5 and later target detekt 2; detekt 1.23 runs none of their rules. Lift with the detekt 2 move.",
+            "matchPackageNames": [
+                "io.nlopez.compose.rules:detekt"
+            ],
+            "allowedVersions": "<0.5.0"
         }
     ]
 }
