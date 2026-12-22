@@ -27,9 +27,11 @@
 
 Timety is an offline-first productivity and time-management application built with Kotlin for Android. It integrates Task Management, Focus Sessions, and Habit Tracking into one beautiful experience.
 
-<a href="https://youtu.be/MvrEsG_9Sxs">
-  <img src="https://img.shields.io/badge/YouTube-Watch_the_video-FF0000?style=for-the-badge&logo=youtube&logoColor=white&labelColor=555555" alt="Watch the video on YouTube">
-</a>
+<p align="center">
+  <a href="https://youtu.be/MvrEsG_9Sxs">
+    <img src="https://img.shields.io/badge/YouTube-Watch_the_video-FF0000?style=for-the-badge&logo=youtube&logoColor=white&labelColor=555555" alt="Watch the video on YouTube">
+  </a>
+</p>
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_home_screen.png" width="32%" alt="Home Screen">
