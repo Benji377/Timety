@@ -2,6 +2,9 @@
 
 Habits are things you want to do regularly, like reading, stretching or brushing your teeth twice a day. Check them in when you've done them, and Timety keeps track of your streaks.
 
+> [!TIP]
+> New to building habits? [Build a habit that sticks](build-a-habit.md) explains how to start one that lasts.
+
 <p align="center" class="screenshot">
   <img src="../images/habits-list.png" width="300" alt="The Habits tab with the Due Today section, a pinned habit and the Morning and Evening stacks">
 </p>

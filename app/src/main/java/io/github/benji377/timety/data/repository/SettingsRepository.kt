@@ -219,7 +219,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
     val locationApiEndpoint: Setting<String> =
         setting { it[LOCATION_API_ENDPOINT] ?: DEFAULT_LOCATION_API_ENDPOINT }
 
-    // Per-app locale: "system" (follow OS) or one of "en"/"de"/"it"/"lld"/"zh-CN".
+    // Per-app locale: "system" (follow OS) or a language code from the language picker, like "de" or "zh-CN".
     val appLocaleCode: Setting<String> = setting { it[APP_LOCALE_CODE] ?: DEFAULT_APP_LOCALE_CODE }
     val blockScreenCapture: Setting<Boolean> =
         setting { it[BLOCK_SCREEN_CAPTURE] ?: false }

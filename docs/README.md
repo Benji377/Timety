@@ -9,6 +9,10 @@ How to get the most out of Timety: what each feature is for, and the everyday wo
 - **[Getting started](getting-started.md)**<br>The five tabs, your first task, habit and focus session, and where the settings are.
 - **[Customize forms](customize-forms.md)**<br>Choose which inputs the task and habit editors show, and find the ones hidden on a new install.
 
+## Guides
+
+- **[Build a habit that sticks](habits/build-a-habit.md)**<br>Start small, tie a habit to your day, and use streaks, reminders and goals to keep it going.
+
 ## Tasks
 
 - **[Tasks](tasks/index.md)**<br>Due dates, all-day tasks, priority and effort, reminders, checklists, places and pinning.

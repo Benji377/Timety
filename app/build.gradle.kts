@@ -31,7 +31,7 @@ android {
     }
 
     androidResources {
-        localeFilters += setOf("en", "de", "it", "in-rID", "b+lld", "ru", "zh-rCN")
+        localeFilters += setOf("en", "de", "es", "it", "in-rID", "ko", "b+lld", "ru", "zh-rCN")
     }
 
     // Committed Room schemas as assets for MigrationTestHelper, which runs on Robolectric and reads

@@ -61,9 +61,11 @@ internal fun GeneralSettings(
         stringResource(R.string.settingsLabelLanguageSystem) to "system",
         "English" to "en",
         "Deutsch" to "de",
+        "Español" to "es",
         "Bahasa Indonesia" to "id",
         "Italiano" to "it",
         "Ladin" to "lld",
+        "한국어" to "ko",
         "Русский" to "ru",
         "Chinese" to "zh-CN"
     )
@@ -162,8 +164,10 @@ private fun LanguageFlag(localeCode: String) {
     val flagName = when (localeCode) {
         "en" -> "gb"
         "de" -> "de"
+        "es" -> "es"
         "id" -> "id"
         "it" -> "it"
+        "ko" -> "kr"
         "lld" -> "lld"
         "ru" -> "ru"
         "zh-CN" -> "zh"
