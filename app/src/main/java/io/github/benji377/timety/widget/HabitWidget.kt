@@ -43,6 +43,7 @@ import io.github.benji377.timety.ui.navigation.BottomNavItem
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.util.datetime.AppDateUtils
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
 import io.github.benji377.timety.util.inAppLanguage
@@ -82,10 +83,12 @@ internal suspend fun loadHabitWidgetContent(context: Context, appContainer: AppC
     val habits = habitRepository.allHabits.first()
     val completionsByHabit = habitRepository.getCompletionsSince(weekCutoff)
         .groupBy { it.habitId }
+    val pauses = habitRepository.getAllPauses()
     val habitsWithCompletions = habits.map { habit ->
         HabitWithCompletions(
             habit = habit,
-            completions = completionsByHabit[habit.id].orEmpty()
+            completions = completionsByHabit[habit.id].orEmpty(),
+            pauses = HabitPauses.applyingTo(pauses, habit.id),
         )
     }
 

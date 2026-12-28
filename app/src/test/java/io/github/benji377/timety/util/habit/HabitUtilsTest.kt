@@ -3,6 +3,7 @@ package io.github.benji377.timety.util.habit
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -255,6 +256,18 @@ class HabitUtilsTest {
     )
 
     private fun at(day: LocalDate, hour: Int) = day.atTime(hour, 0).atZone(zone)
+
+    @Test
+    fun pausedHabit_isNotDue_andRemindsOnTheFirstDayAfterThePause() {
+        val today = LocalDate.now(clock)
+        // Three weeks: longer than the eight days the search would look at without the jump.
+        val pausedLong = reminding().copy(pauses = listOf(HabitPauseEntity("p", "h1", today, today.plusDays(20))))
+        assertEquals(false, HabitUtils.isHabitDueToday(pausedLong, today))
+        assertEquals(at(today.plusDays(21), 9), HabitUtils.nextReminderAt(pausedLong, noon))
+        // A pause of every habit with no end: no reminder at all.
+        val pausedOpen = reminding().copy(pauses = listOf(HabitPauseEntity("p", null, today.minusDays(3), null)))
+        assertEquals(null, HabitUtils.nextReminderAt(pausedOpen, noon))
+    }
 
     @Test
     fun nextReminder_isTodaysNextTime() {

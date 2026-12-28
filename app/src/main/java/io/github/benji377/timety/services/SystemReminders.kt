@@ -12,6 +12,7 @@ import io.github.benji377.timety.data.repository.RecurringTaskRepository
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.util.datetime.AppDateUtils
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.reminder.MoodSchedule
 import io.github.benji377.timety.util.task.due
@@ -47,7 +48,11 @@ class SystemReminders(
 
     override suspend fun refreshHabit(habitId: String) {
         val habit = habitRepository.getHabitById(habitId) ?: return
-        val hwc = HabitWithCompletions(habit, habitRepository.getCompletionsForHabit(habitId).first())
+        val hwc = HabitWithCompletions(
+            habit,
+            habitRepository.getCompletionsForHabit(habitId).first(),
+            habitRepository.getPausesFor(habitId),
+        )
         val scheduler = scheduler()
         if (HabitUtils.isCompletedOn(hwc, LocalDate.now(clock))) scheduler.dismissHabitNotifications(habitId)
         scheduler.scheduleHabitReminder(hwc)
@@ -117,6 +122,7 @@ class SystemReminders(
             .atStartOfDay(ZoneId.systemDefault()).toInstant()
         val recentCompletions = habitRepository.getCompletionsSince(weekStart).groupBy { it.habitId }
         val habits = habitRepository.allHabits.first()
+        val pauses = habitRepository.getAllPauses()
         if (!settings.isLegacyHabitAlarmsCleared()) {
             habits.forEach { scheduler.cancelLegacyHabitReminders(it.id) }
             settings.saveLegacyHabitAlarmsCleared()
@@ -128,7 +134,11 @@ class SystemReminders(
             .forEach { habit ->
                 armSafely("habit ${habit.id}") {
                     scheduler.scheduleHabitReminder(
-                        HabitWithCompletions(habit, recentCompletions[habit.id].orEmpty())
+                        HabitWithCompletions(
+                            habit,
+                            recentCompletions[habit.id].orEmpty(),
+                            HabitPauses.applyingTo(pauses, habit.id),
+                        )
                     )
                 }
             }

@@ -18,6 +18,7 @@ import io.github.benji377.timety.data.model.goal.GoalEntity
 import io.github.benji377.timety.data.model.goal.GoalEntryEntity
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.model.tag.TagEntity
@@ -105,6 +106,7 @@ class BackupRoundTripTest {
             seeded.habitCompletion.copy(id = 0),
             target.habitRepository.allCompletions.first().single().copy(id = 0),
         )
+        assertEquals("habit pauses", seeded.pauses, target.habitRepository.allPauses.first().sortedBy { it.id })
         assertEquals(
             "quick habit",
             seeded.quickHabit,
@@ -530,6 +532,12 @@ class BackupRoundTripTest {
         val habitCompletion = HabitCompletionEntity(habitId = habit.id, completionDate = now, note = "On the train")
         container.habitRepository.insertHabit(habit)
         container.habitRepository.insertCompletion(habitCompletion)
+        // One pause of the habit, ended, and one of every habit, still open.
+        val pauses = listOf(
+            HabitPauseEntity("pause-1", habit.id, LocalDate.of(2026, 3, 2), LocalDate.of(2026, 3, 8)),
+            HabitPauseEntity("pause-all", null, LocalDate.of(2026, 4, 1), null),
+        )
+        pauses.forEach { container.habitRepository.savePause(it) }
 
         val quickHabit = QuickHabitEntity(
             id = "quick-1",
@@ -660,7 +668,7 @@ class BackupRoundTripTest {
         container.focusRepository.insertDistraction(distraction)
 
         return Seeded(
-            habit, habitCompletion, quickHabit, task, subtask, recurringTask, occurrence,
+            habit, habitCompletion, pauses, quickHabit, task, subtask, recurringTask, occurrence,
             goal, goalEntry, moodCheckIns, profile, mode, phase, session, goalSession,
             distraction,
         )
@@ -669,6 +677,7 @@ class BackupRoundTripTest {
     private data class Seeded(
         val habit: HabitEntity,
         val habitCompletion: HabitCompletionEntity,
+        val pauses: List<HabitPauseEntity>,
         val quickHabit: QuickHabitEntity,
         val task: TaskEntity,
         val subtask: SubtaskEntity,

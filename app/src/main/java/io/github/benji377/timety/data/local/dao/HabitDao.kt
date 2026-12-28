@@ -9,6 +9,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitStackEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
@@ -117,6 +118,33 @@ interface HabitDao {
     fun syncStacks() {
         insertMissingStacks()
         deleteEmptyStacks()
+    }
+
+    // Pauses
+    @Query("SELECT * FROM habit_pauses")
+    fun getAllPauses(): Flow<List<HabitPauseEntity>>
+
+    @Query("SELECT * FROM habit_pauses")
+    fun getPauses(): List<HabitPauseEntity>
+
+    /** The pauses that apply to [habitId]: its own and those of every habit. */
+    @Query("SELECT * FROM habit_pauses WHERE habitId = :habitId OR habitId IS NULL")
+    fun getPausesFor(habitId: String): List<HabitPauseEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertPause(pause: HabitPauseEntity)
+
+    @Query("DELETE FROM habit_pauses WHERE id IN (:ids)")
+    fun deletePauses(ids: List<String>)
+
+    @Query("DELETE FROM habit_pauses")
+    fun clearPauses()
+
+    /** Deletes [replaced] and inserts [pause], as one unit. */
+    @Transaction
+    fun replacePauses(replaced: List<String>, pause: HabitPauseEntity?) {
+        if (replaced.isNotEmpty()) deletePauses(replaced)
+        pause?.let(::insertPause)
     }
 
     /** Renames [oldName] to [newName] on the row and every member habit, and sets [inOrder]. */

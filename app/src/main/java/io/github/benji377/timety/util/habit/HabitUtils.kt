@@ -139,9 +139,11 @@ object HabitUtils {
      * habits check today against their target days, and weekly flexible habits are due as long as
      * this week's target count hasn't already been reached (excluding today's own completion).
      * Monthly flexible habits have no due days, so they never are: they stay off Home, the widget,
-     * reminders, and the habit notifications, and are logged from the Habits screen.
+     * reminders, and the habit notifications, and are logged from the Habits screen. Nor is a habit
+     * on a day it is paused.
      */
     fun isHabitDueToday(hwc: HabitWithCompletions, today: LocalDate): Boolean {
+        if (hwc.isPausedOn(today)) return false
         return when (val schedule = hwc.habit.schedule) {
             HabitSchedule.Daily -> true
             is HabitSchedule.OnWeekdays -> today.dayOfWeek.value in schedule.days
@@ -163,7 +165,8 @@ object HabitUtils {
      * single pending reminder: today's remaining times are skipped once it no longer needs one
      * today, later days ring on every day the habit can be due, and the receiver checks again when
      * one fires (a flexible habit's weekly target can be met in the meantime). Monthly flexible
-     * habits never remind.
+     * habits never remind, nor does a habit on paused days: its next reminder is on the first day
+     * after the pause, however far off, and none while a pause has no end.
      */
     fun nextReminderAt(hwc: HabitWithCompletions, now: ZonedDateTime): ZonedDateTime? {
         val schedule = hwc.habit.schedule
@@ -171,16 +174,26 @@ object HabitUtils {
         val times = parseReminderTimes(hwc.habit.reminderTimes)
         if (times.isEmpty()) return null
         val today = now.toLocalDate()
-        // Eight days, so a weekly habit whose only time today has passed finds next week's.
-        for (offset in 0L..7L) {
-            val day = today.plusDays(offset)
+        var day = today
+        // Eight unpaused days, so a weekly habit whose only time today has passed finds next week's.
+        var unpausedDays = 0
+        while (unpausedDays < 8) {
+            val covering = hwc.pauses.filter { it.covers(day) }
+            if (covering.isNotEmpty()) {
+                // Jump past the pause, or give up when one of them never ends.
+                day = (covering.maxOf { it.lastDay ?: return null }).plusDays(1)
+                continue
+            }
+            unpausedDays++
             val canBeDue = schedule !is HabitSchedule.OnWeekdays || day.dayOfWeek.value in schedule.days
-            if (!canBeDue || (offset == 0L && !needsReminderToday(hwc, today))) continue
-            // The earliest by instant, whatever the stored order or a DST gap does to the times.
-            times.map { day.atTime(it / 60, it % 60).atZone(now.zone) }
-                .filter { it.isAfter(now) }
-                .minOrNull()
-                ?.let { return it }
+            if (canBeDue && (day != today || needsReminderToday(hwc, today))) {
+                // The earliest by instant, whatever the stored order or a DST gap does to the times.
+                times.map { day.atTime(it / 60, it % 60).atZone(now.zone) }
+                    .filter { it.isAfter(now) }
+                    .minOrNull()
+                    ?.let { return it }
+            }
+            day = day.plusDays(1)
         }
         return null
     }

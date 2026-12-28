@@ -3,6 +3,7 @@ package io.github.benji377.timety.util.habit
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -199,5 +200,31 @@ class HabitRatesTest {
             listOf(at(monday, 20), at(monday, 8), at(monday, 22), at(monday.plusDays(1), 8)),
         )
         assertEquals(listOf(at(monday, 20).completionDate), HabitRates.metCheckIns(listOf(twice), zone))
+    }
+
+    // Pauses: paused days aren't expected, unless checked in on anyway.
+
+    private fun pausedRate(habit: HabitEntity, completions: List<LocalDate>, first: Int, last: Int) =
+        HabitRates.of(
+            habit, completions, week, afterwards, zone,
+            listOf(HabitPauseEntity("p", "h", LocalDate.of(2026, 10, first), LocalDate.of(2026, 10, last))),
+        )
+
+    @Test
+    fun pausedDays_areNotExpected_unlessCheckedIn() {
+        val daily = habit(HabitFrequency.DAILY)
+        // Paused Wednesday to Friday: four days expected, a check-in on Thursday makes it five.
+        assertEquals(HabitRate(4, 4), pausedRate(daily, oct(19, 20, 24, 25), 21, 23))
+        assertEquals(HabitRate(5, 5), pausedRate(daily, oct(19, 20, 22, 24, 25), 21, 23))
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
+        assertEquals(HabitRate(1, 1), pausedRate(mondayFriday, oct(19), 21, 23))
+        // Four of seven days active: a target of seven a week expects four.
+        val everyDay = habit(HabitFrequency.WEEKLY_FLEXIBLE, targetCount = 7)
+        assertEquals(HabitRate(2, 4), pausedRate(everyDay, oct(19, 20), 21, 23))
+    }
+
+    @Test
+    fun aRangeThatIsAllPaused_expectsNothing() {
+        assertNull(pausedRate(habit(HabitFrequency.DAILY), emptyList(), 19, 25).percent)
     }
 }

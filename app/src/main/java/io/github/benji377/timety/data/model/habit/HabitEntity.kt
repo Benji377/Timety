@@ -3,6 +3,7 @@ package io.github.benji377.timety.data.model.habit
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
+import androidx.room.Ignore
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import java.time.Instant
@@ -87,7 +88,10 @@ fun HabitEntity.withSchedule(schedule: HabitSchedule): HabitEntity = when (sched
         copy(frequency = HabitFrequency.MONTHLY_FLEXIBLE, targetCount = schedule.target, targetWeekdays = null)
 }
 
-/** A habit paired with all of its completion records, for a Room `@Relation` query. */
+/**
+ * A habit with all of its completion records and the pauses that apply to it: its own and those of
+ * every habit.
+ */
 data class HabitWithCompletions(
     @Embedded
     val habit: HabitEntity,
@@ -95,7 +99,9 @@ data class HabitWithCompletions(
         parentColumn = "id",
         entityColumn = "habitId"
     )
-    val completions: List<HabitCompletionEntity>
+    val completions: List<HabitCompletionEntity>,
+    @Ignore
+    val pauses: List<HabitPauseEntity> = emptyList(),
 )
 
 /**

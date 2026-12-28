@@ -11,6 +11,7 @@ import io.github.benji377.timety.data.repository.HabitRepository
 import io.github.benji377.timety.data.repository.StackRenameResult
 import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.services.Reminders
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.spliceOrder
 import kotlinx.coroutines.CoroutineDispatcher
@@ -50,13 +51,15 @@ class HabitViewModel(
     val habitsWithCompletions: StateFlow<List<HabitWithCompletions>> =
         kotlinx.coroutines.flow.combine(
             habitRepository.allHabits,
-            habitRepository.allCompletions
-        ) { habits, completions ->
+            habitRepository.allCompletions,
+            habitRepository.allPauses,
+        ) { habits, completions, pauses ->
             val completionsByHabit = completions.groupBy { it.habitId }
             habits.map { habit ->
                 HabitWithCompletions(
                     habit = habit,
-                    completions = completionsByHabit[habit.id].orEmpty()
+                    completions = completionsByHabit[habit.id].orEmpty(),
+                    pauses = HabitPauses.applyingTo(pauses, habit.id),
                 )
             }
         }.flowOn(default).stateIn(

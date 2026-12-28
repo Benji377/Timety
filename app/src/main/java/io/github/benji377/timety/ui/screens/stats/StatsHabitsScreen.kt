@@ -94,8 +94,8 @@ fun StatsHabitsScreen(
     val rows = remember(habits, range, today) {
         habits.map { item ->
             val dates = HabitRates.completionDays(item, zone)
-            val (current, best) = HabitStreaks.streaks(item.habit, dates, today)
-            HabitRow(item.habit, HabitRates.of(item.habit, dates, range, today, zone), current, best)
+            val (current, best) = HabitStreaks.streaks(item.habit, dates, today, item.pauses)
+            HabitRow(item.habit, HabitRates.of(item.habit, dates, range, today, zone, item.pauses), current, best)
         }.sortedWith(compareByDescending<HabitRow> { it.rate.percent ?: -1 }.thenBy { it.habit.name.lowercase() })
     }
     val rate = HabitRates.total(rows.map { it.rate })

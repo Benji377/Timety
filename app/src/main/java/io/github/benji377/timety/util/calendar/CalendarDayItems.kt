@@ -9,6 +9,7 @@ import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.habit.isPausedOn
 import io.github.benji377.timety.util.task.due
 import java.time.Instant
 import java.time.LocalDate
@@ -55,9 +56,12 @@ data class CalendarDayItems(
             )
         }
 
-        /** Monthly flexible habits have no due days, so they show only on days they were done. */
+        /**
+         * Monthly flexible habits have no due days, so they show only on days they were done; so
+         * does any habit on a day it was paused.
+         */
         private fun isScheduledOn(hwc: HabitWithCompletions, date: LocalDate): Boolean =
-            when (val schedule = hwc.habit.schedule) {
+            !hwc.isPausedOn(date) && when (val schedule = hwc.habit.schedule) {
                 HabitSchedule.Daily, is HabitSchedule.PerWeek -> true
                 is HabitSchedule.OnWeekdays -> date.dayOfWeek.value in schedule.days
                 is HabitSchedule.PerMonth -> false
