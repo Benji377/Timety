@@ -54,7 +54,8 @@ class SystemReminders(
             habitRepository.getPausesFor(habitId),
         )
         val scheduler = scheduler()
-        if (HabitUtils.isCompletedOn(hwc, LocalDate.now(clock))) scheduler.dismissHabitNotifications(habitId)
+        // A showing reminder goes once there's nothing left to do today, done or paused.
+        if (!HabitUtils.needsReminderToday(hwc, LocalDate.now(clock))) scheduler.dismissHabitNotifications(habitId)
         scheduler.scheduleHabitReminder(hwc)
     }
 

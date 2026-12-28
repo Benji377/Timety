@@ -56,8 +56,8 @@ import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
-import io.github.benji377.timety.ui.prototype.AllPausedBanner
-import io.github.benji377.timety.ui.prototype.PauseMockup
+import io.github.benji377.timety.ui.components.habit.AllPausedBanner
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
@@ -190,11 +190,13 @@ fun HomeScreen(
     val dueRows = buckets.due
     val upcomingRows = buckets.upcoming
 
-    // Today's habits: scheduled for today and not yet at their weekly target (excluding today's own completion).
+    // Today's habits: scheduled for today, not paused, and not yet at their weekly target
+    // (excluding today's own completion).
     val todaysHabits = remember(habitsWithCompletions, todayLocalDate) {
         habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it, todayLocalDate) }
-    }.filter { PauseMockup.pauseOn(it.habit.id, todayLocalDate) == null }
-    val allPaused = PauseMockup.globalOn(todayLocalDate)
+    }
+    val pauses by habitViewModel.pauses.collectAsState()
+    val allPaused = HabitPauses.currentOrNext(pauses, null, todayLocalDate)?.takeIf { it.covers(todayLocalDate) }
 
     // Open pinned tasks of both kinds, oldest pin first; a done one-off task is never pinned.
     val pinnedRows = remember(tasks, recurringItems, upcomingWindowDays) {
@@ -287,11 +289,13 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
+            val hasCardsAbove = showGreeting || focusTargetToday != null || showMoodCard
             if (allPaused != null) {
-                if (!showGreeting && focusTargetToday == null && !showMoodCard) Spacer(modifier = Modifier.height(16.dp))
+                if (!hasCardsAbove) Spacer(modifier = Modifier.height(16.dp))
                 AllPausedBanner(
                     pause = allPaused,
-                    onResume = { PauseMockup.allPaused = null },
+                    today = todayLocalDate,
+                    onResume = { habitViewModel.endPause(allPaused) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppTheme.spaceXLarge),
@@ -300,7 +304,7 @@ fun HomeScreen(
             }
 
             // With nothing above it, the divider would double the top bar's own border.
-            if (showGreeting || focusTargetToday != null || showMoodCard || allPaused != null) HorizontalDivider()
+            if (hasCardsAbove || allPaused != null) HorizontalDivider()
 
             // Tasks and habits list.
             Box(

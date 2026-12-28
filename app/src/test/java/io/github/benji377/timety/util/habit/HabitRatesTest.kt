@@ -227,4 +227,18 @@ class HabitRatesTest {
     fun aRangeThatIsAllPaused_expectsNothing() {
         assertNull(pausedRate(habit(HabitFrequency.DAILY), emptyList(), 19, 25).percent)
     }
+
+    @Test
+    fun afterPauses_ratesTheWeekAfterEachEndedPause() {
+        // Paused Oct 1 to 10, then done four of the seven days after.
+        val hwc = HabitWithCompletions(
+            habit(HabitFrequency.DAILY),
+            oct(11, 12, 14, 16).map { HabitCompletionEntity(habitId = "h", completionDate = it.atStartOfDay(zone).toInstant()) },
+            listOf(HabitPauseEntity("p", "h", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 10))),
+        )
+        val window = LocalDate.of(2026, 9, 1)..LocalDate.of(2026, 10, 31)
+        assertEquals(HabitRate(4, 7), HabitRates.afterPauses(listOf(hwc), window, LocalDate.of(2026, 10, 20), zone))
+        // Less than a week back: nothing to tell yet.
+        assertNull(HabitRates.afterPauses(listOf(hwc), window, LocalDate.of(2026, 10, 16), zone))
+    }
 }

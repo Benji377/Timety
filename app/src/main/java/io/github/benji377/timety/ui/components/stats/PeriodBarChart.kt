@@ -45,9 +45,14 @@ private const val VERY_MANY_BARS = 14
 
 /**
  * One bucket of a [PeriodBarChart]: its [axisLabel], one of [values] per series, and the sentence
- * shown above the chart while it is selected.
+ * shown above the chart while it is selected. A [paused] bucket, all of it paused, is outlined.
  */
-data class PeriodBar(val axisLabel: String, val readout: String, val values: List<Int>)
+data class PeriodBar(
+    val axisLabel: String,
+    val readout: String,
+    val values: List<Int>,
+    val paused: Boolean = false,
+)
 
 /**
  * Bars for a period, with the selected bar's numbers on a fixed line above them. Tapping a bar only
@@ -120,6 +125,8 @@ private fun BarColumn(
             .fillMaxHeight()
             .clip(AppTheme.brMedium)
             .background(if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+            // Outlined like paused days in a habit's history, so it can't pass for the selection.
+            .then(if (bar.paused) Modifier.border(AppTheme.borderHairline, outline, AppTheme.brMedium) else Modifier)
             .clickable(onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = bar.readout

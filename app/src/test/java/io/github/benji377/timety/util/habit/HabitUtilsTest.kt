@@ -67,6 +67,20 @@ class HabitUtilsTest {
     }
 
     @Test
+    fun aPausedStepInTheMiddle_isSkipped_soTheNextOneIsNotBlocked() {
+        val day = LocalDate.of(2026, 11, 21)
+        val paused = step("b", false, day).copy(pauses = listOf(HabitPauseEntity("p", "b", day, null)))
+        val members = listOf(step("a", true, day), paused, step("c", false, day)).mapIndexed { i, hwc ->
+            hwc.copy(habit = hwc.habit.copy(stackName = "Morning", stackOrder = i))
+        }
+        val locks = HabitUtils.stackLocksOn(members, day, inOrder = true)
+        assertEquals(mapOf("a" to StackLock.NONE, "c" to StackLock.NONE), locks)
+        // Done once "c" is: the paused step isn't waited for.
+        val done = members.map { if (it.habit.id == "c") step("c", true, day).copy(habit = it.habit) else it }
+        assertEquals(setOf("Morning"), HabitUtils.finishedStacksOn(done, day))
+    }
+
+    @Test
     fun aStackThatIsNotInOrder_hasNoLocks() {
         val day = LocalDate.of(2026, 11, 21)
         val stack = listOf(step("a", true, day), step("b", true, day), step("c", false, day), step("d", false, day))

@@ -52,4 +52,29 @@ class HabitPausesTest {
         assertEquals(all[2], HabitPauses.currentOrNext(all, null, dec(10)))
         assertEquals(listOf(all[0], all[1], all[2]), HabitPauses.applyingTo(all, "h"))
     }
+
+    @Test
+    fun overlapping_showsStartedPausesThatTouchTheRange_oldestFirst() {
+        val all = listOf(pause("later", 20, null), pause("before", 1, 4), pause("in", 8, 12), pause("planned", 29, 30))
+        // Dec 5 to 25, seen on Dec 28: "before" ends too early, "planned" hasn't started.
+        assertEquals(listOf("in", "later"), HabitPauses.overlapping(all, dec(5)..dec(25), dec(28)).map { it.id })
+    }
+
+    @Test
+    fun lengths_countPlannedDays_andRunToTodayWithoutAnEnd() {
+        assertEquals(7, HabitPauses.lengthInDays(pause("a", 12, 18), dec(13)))
+        assertEquals(9, HabitPauses.lengthInDays(pause("a", 20, null), dec(28)))
+        // Overlapping pauses count a day once.
+        assertEquals(6, HabitPauses.pausedDays(listOf(pause("a", 1, 4), pause("b", 3, 6, habitId = null)), dec(1), dec(10)))
+    }
+
+    @Test
+    fun coversAll_judgesABucketOnlyUpToToday() {
+        val pauses = listOf(pause("a", 7, null))
+        assertEquals(true, HabitPauses.coversAll(pauses, dec(7)..dec(13), dec(10)))
+        assertEquals(false, HabitPauses.coversAll(pauses, dec(6)..dec(12), dec(10)))
+        // Nothing of it has happened yet.
+        assertEquals(false, HabitPauses.coversAll(pauses, dec(14)..dec(20), dec(10)))
+        assertEquals(pauses[0], HabitPauses.coveringOn(pauses + pause("b", 5, 9), dec(8)))
+    }
 }

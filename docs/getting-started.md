@@ -77,6 +77,7 @@ Settings is the last tab at the bottom of the screen.
 A few settings worth a look early on:
 
 - **General**: your name, which Home uses in its greeting, theme, language, date and time format, and your [tags](tags.md).
+- **Habits**: pause all habits at once, for example while you're ill or on holiday, and the note pop-up after a check-in. See [Pause a habit](habits/index.md#pause-a-habit).
 - **Mood**: whether Timety asks how you feel, on which days and when. See [Mood check-ins](#mood-check-ins).
 - **Forms**: which inputs the task and habit editors show. Some are hidden on a new install. See [Customize forms](customize-forms.md).
 - **Notifications**: the times of the morning motivation and the evening checkup. If reminders arrive late, **Background activity** lets Timety run in the background.

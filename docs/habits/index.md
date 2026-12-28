@@ -53,7 +53,7 @@ To see or remove a single check-in, open the habit. Its **Today** card lists tod
 
 ### Add a note
 
-Want to remember how it went, like where you rode or what you drew? Switch on **Note on check-in** in **Settings › Forms**, on the **Habits** tab. It's off unless you switch it on.
+Want to remember how it went, like where you rode or what you drew? Switch on **Note on check-in** in **Settings › Habits**. It's off unless you switch it on.
 
 - When you check in on Home, the Habits tab or the habit's page, Timety asks for a short note. Type it and tap **Save**, or tap **Skip**.
 - Unchecking a habit never asks, and neither do the [widget](../widgets.md), the [calendar](../calendar.md) or filling in a past day.
@@ -89,6 +89,29 @@ A streak counts how many times in a row you've kept a habit up. What counts as a
 Timety uses a "never miss twice" rule: missing one step doesn't break your streak, missing two in a row does. Today never counts as a miss while it's still going.
 
 You'll find each habit's current and best streak in **[Statistics](../stats.md) › Habits**.
+
+## Pause a habit
+
+Ill, on holiday, or taking a planned break? Pause the habit instead of letting it go: paused days don't count as missed, so your streak and your rates are kept.
+
+1. Open the habit and tap **Pause habit** at the bottom of its page.
+2. Pick the first paused day under **From**. It can be in the past, for example if you've been ill since Monday, or in the future, for a holiday you're planning.
+3. Choose **Until a date** and the last paused day, or **Until I resume it**.
+4. Tap **Pause**.
+
+While a habit is paused:
+
+- It leaves Home and the [widget](../widgets.md), and moves into the **Paused** section at the bottom of the Habits tab.
+- It sends no reminders. If you set a last day, the reminders start again the day after.
+- Its **Habit History** shows the paused days with an outline instead of a fill.
+
+If you do the habit on a paused day anyway, add it in **Habit History**: it counts as a normal day.
+
+The card at the top of the habit's page says until when it's paused. Tap the card to change the dates, or tap **Resume** to end the pause. The habit is then back from today. A pause that hasn't started yet has **Cancel** instead.
+
+### Pause all habits
+
+To pause every habit at once, go to **Settings › Habits › Pause all habits** and pick the dates the same way. This also pauses habits you create while it lasts. Home and the Habits tab show a banner until it ends; tap **Resume** on it to end it early.
 
 ## Pin a habit
 

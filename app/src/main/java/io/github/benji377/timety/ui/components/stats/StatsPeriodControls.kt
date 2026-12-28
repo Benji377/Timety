@@ -199,8 +199,10 @@ private fun periodTitle(period: ReportPeriod, start: LocalDate, today: LocalDate
         ReportPeriod.WEEK -> {
             val end = period.endOf(start)
             val dateFormat = LocalDateFormatSettings.current.dateFormatCode
-            // Short dates leave out the year, so older weeks use the full format to stay clear.
-            fun format(day: LocalDate) = if (day.year == today.year) {
+            // Short dates leave out the year, so a week reaching into another year uses the full
+            // format for both of its days: one format per title, never a mix.
+            val short = start.year == today.year && end.year == today.year
+            fun format(day: LocalDate) = if (short) {
                 AppDateFormatUtils.formatShortDate(day)
             } else {
                 AppDateFormatUtils.formatDate(day, dateFormat)

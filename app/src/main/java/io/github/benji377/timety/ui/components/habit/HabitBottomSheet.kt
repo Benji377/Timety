@@ -58,6 +58,7 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.util.habit.HabitRates
+import io.github.benji377.timety.util.habit.isPausedOn
 import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.Instant
 import java.time.LocalDate
@@ -260,6 +261,9 @@ private fun UnifiedCalendarSheetContent(
                                 val isCompleted = date in metDays
                                 val isPartial = !isCompleted && date in checkedInDays
                                 val isFuture = date.isAfter(today)
+                                // Paused days, planned ones included, are outlined and unfilled,
+                                // so a gap in the dots reads as a pause, not as a miss.
+                                val isPaused = habitWithCompletions.isPausedOn(date)
 
                                 Box(
                                     modifier = Modifier
@@ -269,17 +273,20 @@ private fun UnifiedCalendarSheetContent(
                                         // day-cell precedent: a flat neutral surface for a
                                         // clickable/past cell, transparent for a disabled future one.
                                         .background(
-                                            color = if (isFuture) Color.Transparent
+                                            color = if (isFuture || isPaused) Color.Transparent
                                             else MaterialTheme.colorScheme.surfaceContainerHighest,
                                             shape = AppTheme.brNeo,
                                         )
                                         .then(
-                                            if (isToday) Modifier.border(
-                                                2.dp,
-                                                HabitColor,
-                                                AppTheme.brNeo
-                                            )
-                                            else Modifier
+                                            when {
+                                                isToday -> Modifier.border(2.dp, HabitColor, AppTheme.brNeo)
+                                                isPaused -> Modifier.border(
+                                                    AppTheme.borderHairline,
+                                                    MaterialTheme.colorScheme.outline,
+                                                    AppTheme.brNeo,
+                                                )
+                                                else -> Modifier
+                                            }
                                         )
                                         .clickable(enabled = !isFuture) {
                                             if (isCompleted) dateForRemoval = date else dateForAdd =
@@ -293,10 +300,11 @@ private fun UnifiedCalendarSheetContent(
                                         // A dimmed text tint (not a container fill) for the disabled
                                         // future state - the data-vs-chrome exemption for inactive
                                         // text/icon tints applies here, so this alpha stays.
-                                        color = if (isFuture) MaterialTheme.colorScheme.onSurface.copy(
-                                            alpha = 0.3f
-                                        )
-                                        else MaterialTheme.colorScheme.onSurface,
+                                        color = when {
+                                            isFuture -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                                            isPaused -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
                                     )
                                     if (isCompleted) {
                                         Box(

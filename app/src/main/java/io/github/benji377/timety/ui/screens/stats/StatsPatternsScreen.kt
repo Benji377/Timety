@@ -58,6 +58,8 @@ import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.habit.HabitPauses
+import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.DayPart
 import io.github.benji377.timety.util.stats.FocusPatterns
 import io.github.benji377.timety.util.stats.FocusPeak
@@ -67,6 +69,9 @@ import java.time.DayOfWeek
 import java.time.ZoneId
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
+
+/** How far back the paused-days highlight looks. */
+private const val DAYS_PER_YEAR = 365
 
 /**
  * Recurring patterns over a fixed window, led by labelled highlights. Each part hides until there is
@@ -85,6 +90,7 @@ fun StatsPatternsScreen(
     val tasks by taskViewModel.allTasks.collectAsState()
     val recurring by recurringViewModel.allRecurringTasks.collectAsState()
     val habits by habitViewModel.habitsWithCompletions.collectAsState()
+    val pauses by habitViewModel.pauses.collectAsState()
     val showMood by moodViewModel.enabled.collectAsState()
     val moodPercents by moodViewModel.percentByDay.collectAsState()
     val moodCheckIns by moodViewModel.checkInsByDay.collectAsState()
@@ -118,6 +124,14 @@ fun StatsPatternsScreen(
         )
     }.takeIf { parts -> parts.values.sum() >= FocusPatterns.MIN_CHECK_INS }
 
+    val afterPause = remember(habits, window, today) {
+        HabitRates.afterPauses(habits, window, today, zone)
+    }?.percent
+    // A year of its own, longer than the window: pauses are rare.
+    val pausedInYear = remember(pauses, today) {
+        HabitPauses.pausedDays(pauses, today.minusDays(DAYS_PER_YEAR - 1L), today)
+    }.takeIf { it > 0 }
+
     val moodWeekdays = remember(moodPercents, window) {
         FocusPatterns.moodWeekdays(moodPercents.orEmpty(), window)
     }?.takeIf { showMood }
@@ -140,6 +154,11 @@ fun StatsPatternsScreen(
             stringResource(R.string.statsPatternLowestLabel) to it.lowest.getDisplayName(TextStyle.FULL, locale)
         },
         bestMoodPart?.let { stringResource(R.string.statsPatternBestTimeLabel) to dayPartLabel(it) },
+        afterPause?.let { stringResource(R.string.statsPatternAfterPauseLabel) to "$it%" },
+        pausedInYear?.let {
+            stringResource(R.string.statsPatternPausedYearLabel) to
+                stringResource(R.string.statsPatternPausedYearValue, it, DAYS_PER_YEAR)
+        },
     )
 
     if (highlights.isEmpty() && checkInParts == null) {

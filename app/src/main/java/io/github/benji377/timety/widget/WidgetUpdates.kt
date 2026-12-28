@@ -24,7 +24,7 @@ fun AppContainer.keepWidgetsCurrent() {
             settings.upcomingTasksHorizon.flow.drop(1),
         ),
     ) { widgets.refreshTasks() }
-    redrawOn(tableChanges("habits", "habit_completions", "habit_stacks")) { widgets.refreshHabits() }
+    redrawOn(tableChanges("habits", "habit_completions", "habit_stacks", "habit_pauses")) { widgets.refreshHabits() }
 }
 
 private fun AppContainer.redrawOn(changes: Flow<Any>, redraw: suspend () -> Unit) {

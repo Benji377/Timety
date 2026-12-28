@@ -97,6 +97,30 @@ object HabitRates {
     }
 
     /** All [rates] taken together, weighing each check-in equally. */
+    /**
+     * The rate of [habits] in the [AFTER_PAUSE_DAYS] days after each of their pauses that ended in
+     * [window], all combined; null when no pause ended there at least that long before [today].
+     * A pause of every habit counts once for each habit.
+     */
+    fun afterPauses(
+        habits: List<HabitWithCompletions>,
+        window: ClosedRange<LocalDate>,
+        today: LocalDate,
+        zone: ZoneId,
+    ): HabitRate? {
+        val rates = habits.flatMap { item ->
+            val days by lazy { completionDays(item, zone) }
+            item.pauses
+                .mapNotNull { it.lastDay }
+                .filter { it in window && !it.plusDays(AFTER_PAUSE_DAYS).isAfter(today) }
+                .map { end -> of(item.habit, days, end.plusDays(1)..end.plusDays(AFTER_PAUSE_DAYS), today, zone, item.pauses) }
+        }
+        return rates.takeIf { it.isNotEmpty() }?.let(::total)
+    }
+
+    /** The days after a pause that tell whether a habit was picked up again. */
+    const val AFTER_PAUSE_DAYS = 7L
+
     fun total(rates: Collection<HabitRate>): HabitRate =
         HabitRate(rates.sumOf { it.done }, rates.sumOf { it.expected })
 

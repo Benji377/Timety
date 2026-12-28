@@ -7,40 +7,63 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
-import io.github.benji377.timety.ui.prototype.PauseDialog
-import io.github.benji377.timety.ui.prototype.PauseMockup
-import io.github.benji377.timety.ui.prototype.pauseUntilText
+import io.github.benji377.timety.ui.components.habit.HabitPauseDialog
+import io.github.benji377.timety.ui.components.habit.allPausedText
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.HabitColor
-import io.github.benji377.timety.ui.utils.LocalClock
+import io.github.benji377.timety.ui.utils.rememberToday
+import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
+import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import java.time.LocalDate
+import io.github.benji377.timety.util.habit.HabitPauses
 
 /** Habit settings: pausing every habit at once, and the note pop-up after a check-in. */
 @Composable
-internal fun HabitsSettings(settingsViewModel: SettingsViewModel = activityScopedViewModel()) {
+internal fun HabitsSettings(
+    settingsViewModel: SettingsViewModel = activityScopedViewModel(),
+    habitViewModel: HabitViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
     val askHabitCheckInNote by settingsViewModel.askHabitCheckInNote.collectAsState()
-    val today = LocalDate.now(LocalClock.current)
-    val allPaused = PauseMockup.allPaused
+    val pauses by habitViewModel.pauses.collectAsState()
+    val today by rememberToday()
+    // The pause of every habit that is running or still to come; ended ones are history.
+    val allPaused = HabitPauses.currentOrNext(pauses, null, today)
     var showPauseAll by remember { mutableStateOf(false) }
     if (showPauseAll) {
-        PauseDialog(
-            title = "Pause all habits",
+        HabitPauseDialog(
+            habitId = null,
             today = today,
-            onPause = { PauseMockup.allPaused = it; showPauseAll = false },
+            initial = null,
+            onSave = {
+                habitViewModel.savePause(it)
+                showPauseAll = false
+            },
             onDismiss = { showPauseAll = false },
         )
     }
-    NavSettingsItem(
-        title = if (allPaused == null) "Pause all habits" else "Resume all habits",
-        subtitle = if (allPaused == null) "For illness or holidays" else "All habits paused " + pauseUntilText(allPaused),
-        icon = if (allPaused == null) AppIcons.PauseFilled else AppIcons.PlayArrowFilled,
-        iconTint = HabitColor,
-        trailing = if (allPaused == null) SettingsTrailing.CHEVRON else SettingsTrailing.NONE,
-        onClick = { if (allPaused == null) showPauseAll = true else PauseMockup.allPaused = null },
-    )
+    if (allPaused == null) {
+        NavSettingsItem(
+            title = stringResource(R.string.habitPauseAllTitle),
+            subtitle = stringResource(R.string.settingsPauseAllInfo),
+            icon = AppIcons.PauseFilled,
+            iconTint = HabitColor,
+            onClick = { showPauseAll = true },
+        )
+    } else {
+        NavSettingsItem(
+            title = stringResource(
+                if (allPaused.firstDay.isAfter(today)) R.string.settingsCancelPauseAll else R.string.settingsResumeAll
+            ),
+            subtitle = allPausedText(allPaused, today),
+            icon = AppIcons.PlayArrowFilled,
+            iconTint = HabitColor,
+            trailing = SettingsTrailing.NONE,
+            onClick = { habitViewModel.endPause(allPaused) },
+        )
+    }
     SwitchSettingsItem(
         title = stringResource(R.string.settingsFormsCheckInNote),
         subtitle = stringResource(R.string.settingsFormsCheckInNoteInfo),
