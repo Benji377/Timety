@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,6 +155,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** "All habits paused until Jan 3", for a pause of every habit that is running or still to come. */
 @Composable
+@ReadOnlyComposable
 fun allPausedText(pause: HabitPauseEntity, today: LocalDate): String = when {
     pause.firstDay.isAfter(today) -> stringResource(R.string.habitPausedAllStartsOn, shortDate(pause.firstDay))
     pause.lastDay != null -> stringResource(R.string.habitPausedAllUntil, shortDate(pause.lastDay))
