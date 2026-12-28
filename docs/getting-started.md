@@ -71,7 +71,7 @@ Right after, it may ask you to **Enable reliable reminders**. This opens Android
 Settings is the last tab at the bottom of the screen.
 
 <p align="center" class="screenshot">
-  <img src="images/settings-landing.png" width="340" alt="The Settings tab with General, Focus, Tasks, Mood, Forms, Notifications, Data &amp; Backup, Advanced and About">
+  <img src="images/settings-landing.png" width="340" alt="The Settings tab with General, Focus, Tasks, Habits, Mood, Forms, Notifications, Data &amp; Backup and Advanced, and an About button at the top">
 </p>
 
 A few settings worth a look early on:

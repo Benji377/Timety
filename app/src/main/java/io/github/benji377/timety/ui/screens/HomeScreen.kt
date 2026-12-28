@@ -56,6 +56,8 @@ import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
+import io.github.benji377.timety.ui.prototype.AllPausedBanner
+import io.github.benji377.timety.ui.prototype.PauseMockup
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
@@ -191,7 +193,8 @@ fun HomeScreen(
     // Today's habits: scheduled for today and not yet at their weekly target (excluding today's own completion).
     val todaysHabits = remember(habitsWithCompletions, todayLocalDate) {
         habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it, todayLocalDate) }
-    }
+    }.filter { PauseMockup.pauseOn(it.habit.id, todayLocalDate) == null }
+    val allPaused = PauseMockup.globalOn(todayLocalDate)
 
     // Open pinned tasks of both kinds, oldest pin first; a done one-off task is never pinned.
     val pinnedRows = remember(tasks, recurringItems, upcomingWindowDays) {
@@ -284,8 +287,20 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
+            if (allPaused != null) {
+                if (!showGreeting && focusTargetToday == null && !showMoodCard) Spacer(modifier = Modifier.height(16.dp))
+                AllPausedBanner(
+                    pause = allPaused,
+                    onResume = { PauseMockup.allPaused = null },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppTheme.spaceXLarge),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             // With nothing above it, the divider would double the top bar's own border.
-            if (showGreeting || focusTargetToday != null || showMoodCard) HorizontalDivider()
+            if (showGreeting || focusTargetToday != null || showMoodCard || allPaused != null) HorizontalDivider()
 
             // Tasks and habits list.
             Box(

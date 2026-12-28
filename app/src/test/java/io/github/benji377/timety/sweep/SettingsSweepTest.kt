@@ -28,12 +28,13 @@ class SettingsSweepTest : SweepTest() {
     fun settings_everyPageItsDialogsAndTheTags() {
         launch()
         openTab(BottomNavItem.Settings)
+        val landingSummary = str(SettingsPage.GENERAL.summaryRes)
         SettingsPage.entries.forEach { page ->
             openSettingsPage(page)
-            // The summary only exists on the landing page, so its absence proves the page replaced it.
-            expectGone(str(page.summaryRes))
+            // Summaries only exist on the landing page, so their absence proves the page replaced it.
+            expectGone(landingSummary)
             pressBack()
-            expect(str(page.summaryRes), "Back from ${page.name} returns to the landing page")
+            expect(landingSummary, "Back from ${page.name} returns to the landing page")
         }
 
         openSettingsPage(SettingsPage.GENERAL)

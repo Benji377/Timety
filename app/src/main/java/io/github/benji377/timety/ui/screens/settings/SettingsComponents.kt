@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,13 +64,15 @@ import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 internal fun SettingsPageScaffold(
     title: String,
     onNavigateBack: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
         topBar = {
             NeoTopBar(
                 title = title,
-                navigationIcon = { onNavigateBack?.let { BackNavigationIcon(onClick = it) } }
+                navigationIcon = { onNavigateBack?.let { BackNavigationIcon(onClick = it) } },
+                actions = actions,
             )
         }
     ) { paddingValues ->

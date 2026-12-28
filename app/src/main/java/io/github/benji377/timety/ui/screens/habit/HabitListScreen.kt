@@ -47,6 +47,9 @@ import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitListTile
 import io.github.benji377.timety.ui.components.habit.StackSettingsDialog
 import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
+import io.github.benji377.timety.ui.prototype.AllPausedBanner
+import io.github.benji377.timety.ui.prototype.PauseMockup
+import io.github.benji377.timety.ui.prototype.PausedHabitRow
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -200,6 +203,16 @@ fun HabitListScreen(
                     )
                 }
 
+                PauseMockup.globalOn(LocalDate.now(clock))?.let { pause ->
+                    AllPausedBanner(
+                        pause = pause,
+                        onResume = { PauseMockup.allPaused = null },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, top = 8.dp, end = 8.dp),
+                    )
+                }
+
                 // Hidden while reordering: a filtered list can't be reordered.
                 if (!reorderMode) {
                     TagFilterRow(
@@ -223,6 +236,7 @@ fun HabitListScreen(
                     val dueToday = mutableListOf<HabitWithCompletions>()
                     val upcoming = mutableListOf<HabitWithCompletions>()
                     val done = mutableListOf<HabitWithCompletions>()
+                    val paused = mutableListOf<HabitWithCompletions>()
                     // Judged on every habit, so a tag filter can't make a stack look finished.
                     val finishedStacks = HabitUtils.finishedStacksOn(habitsWithCompletions, today)
 
@@ -230,6 +244,7 @@ fun HabitListScreen(
                         val stackName = hwc.habit.stackName
                         val isDone = HabitUtils.isCompletedOn(hwc, today) || HabitUtils.isPeriodGoalMet(hwc, today)
                         when {
+                            PauseMockup.pauseOn(hwc.habit.id, today) != null -> paused.add(hwc)
                             // A done step stays with its stack until the whole stack is done.
                             isDone && (stackName == null || stackName in finishedStacks) -> done.add(hwc)
                             isDone -> dueToday.add(hwc)
@@ -324,6 +339,28 @@ fun HabitListScreen(
                                     expanded = isDoneExpanded,
                                     habits = done,
                                 )
+                            }
+                        }
+                        if (paused.isNotEmpty()) {
+                            item {
+                                var pausedExpanded by rememberSaveable { mutableStateOf(false) }
+                                ExpansionSection(
+                                    title = "Paused (${paused.size})",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    icon = AppIcons.PauseFilled,
+                                    expanded = pausedExpanded,
+                                    onExpandedChange = { pausedExpanded = it },
+                                ) {
+                                    Column {
+                                        paused.forEach { hwc ->
+                                            PausedHabitRow(
+                                                hwc = hwc,
+                                                pause = PauseMockup.pauseOn(hwc.habit.id, today) ?: return@forEach,
+                                                onTap = { onNavigateToHabitDetail(hwc.habit.id) },
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

@@ -86,9 +86,12 @@ abstract class SweepTest : ScreenRobot {
         return intent ?: shadowOf(app).nextStartedActivity
     }
 
-    /** Opens a settings page from the landing page, by its summary: some titles also label bottom tabs. */
+    /**
+     * Opens a settings page from the landing page, by its summary: some titles also label bottom
+     * tabs. A page that isn't on the landing list opens from the top bar button named after it.
+     */
     protected fun openSettingsPage(page: SettingsPage) {
-        tap(str(page.summaryRes))
+        if (page.onLanding) tap(str(page.summaryRes)) else tapDesc(str(page.titleRes))
         expect(str(page.titleRes))
     }
 

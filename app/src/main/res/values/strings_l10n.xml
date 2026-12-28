@@ -593,6 +593,7 @@
     <string name="settingsPageGeneralSummary">Theme, greeting, language, formats and tags</string>
     <string name="settingsPageMoodSummary">Mood check-ins, days and times</string>
     <string name="settingsPageNotificationsSummary">Reminder times and background activity</string>
+    <string name="settingsPageHabitsSummary">Pause all habits and check-in notes</string>
     <string name="settingsPageTasksSummary">Upcoming task window</string>
     <string name="settingsSectionAbout">About</string>
     <string name="settingsSectionAdvanced">Advanced</string>

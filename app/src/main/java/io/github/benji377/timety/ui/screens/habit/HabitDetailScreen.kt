@@ -68,6 +68,10 @@ import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitTodayCard
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
+import io.github.benji377.timety.ui.prototype.HabitPausedCard
+import io.github.benji377.timety.ui.prototype.PauseDialog
+import io.github.benji377.timety.ui.prototype.PauseHabitButton
+import io.github.benji377.timety.ui.prototype.PauseMockup
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
@@ -178,6 +182,11 @@ fun HabitDetailScreen(
     var showColorPicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showPauseDialog by remember { mutableStateOf(false) }
+    val mockToday = java.time.LocalDate.now(clock)
+    val globalPause = PauseMockup.globalOn(mockToday)
+    val ownPause = habitId?.let { PauseMockup.ownPauseFrom(it, mockToday) }
+    val pausedNow = habitId != null && PauseMockup.pauseOn(habitId, mockToday) != null
 
     var stackNameExpanded by remember { mutableStateOf(false) }
     var showNewStackDialog by remember { mutableStateOf(false) }
@@ -291,6 +300,17 @@ fun HabitDetailScreen(
             },
             onDismiss = { showDeleteDialog = false },
         )
+        if (showPauseDialog && habitId != null) {
+            PauseDialog(
+                title = "Pause \"${existingHabit?.name.orEmpty()}\"",
+                today = mockToday,
+                onPause = {
+                    PauseMockup.habitPauses[habitId] = it
+                    showPauseDialog = false
+                },
+                onDismiss = { showPauseDialog = false },
+            )
+        }
 
         LazyColumn(
             modifier = Modifier
@@ -298,6 +318,18 @@ fun HabitDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
+            val shownPause = globalPause ?: ownPause
+            if (!isEditing && habitId != null && shownPause != null) item {
+                HabitPausedCard(
+                    pause = shownPause,
+                    isGlobal = globalPause != null,
+                    today = mockToday,
+                    onResume = {
+                        if (globalPause != null) PauseMockup.allPaused = null
+                        else PauseMockup.habitPauses.remove(habitId)
+                    },
+                )
+            }
             // The basics: name, tags, notes, then the stack, which fewer people use.
             item {
                 FormSectionHeader(stringResource(R.string.habitDetailSectionInfo), AppIcons.Info, HabitColor)
@@ -517,7 +549,7 @@ fun HabitDetailScreen(
                     )
                 }
                 // Logging, not editing the habit, so it lives in view mode only.
-                if (!isEditing && existingWithCompletions != null && existingWithCompletions.habit.timesPerDay > 1) {
+                if (!isEditing && !pausedNow && existingWithCompletions != null && existingWithCompletions.habit.timesPerDay > 1) {
                     Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
                     HabitTodayCard(
                         habitWithCompletions = existingWithCompletions,
@@ -560,6 +592,10 @@ fun HabitDetailScreen(
                     presets = emptyList(),
                     customLabel = stringResource(R.string.habitDetailReminderAddTime),
                 )
+            }
+            if (!isEditing && habitId != null && shownPause == null) item {
+                Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
+                PauseHabitButton(onClick = { showPauseDialog = true })
             }
             item { Spacer(modifier = Modifier.height(AppTheme.space3XLarge)) }
         }
