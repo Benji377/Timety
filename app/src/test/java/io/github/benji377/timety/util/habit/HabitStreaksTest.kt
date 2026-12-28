@@ -195,4 +195,20 @@ class HabitStreaksTest {
         // A paused week whose target was met counts.
         assertEquals(3 to 3, HabitStreaks.streaks(twice, done + oct(19, 20), today, pause))
     }
+
+    @Test
+    fun monthlyFlexible_aMonthPausedAtItsEdgeIsSkippedUnlessMet() {
+        // Three times a month: met in July and October; paused Aug 25 to Sep 10 and short in both.
+        val monthly = habit(HabitFrequency.MONTHLY_FLEXIBLE, targetCount = 3)
+        val done = listOf(
+            LocalDate.of(2026, 7, 2), LocalDate.of(2026, 7, 9), LocalDate.of(2026, 7, 16),
+            LocalDate.of(2026, 8, 3),
+            LocalDate.of(2026, 9, 20),
+            LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 8), LocalDate.of(2026, 10, 15),
+        )
+        val pause = paused(LocalDate.of(2026, 8, 25), LocalDate.of(2026, 9, 10))
+        assertEquals(2 to 2, HabitStreaks.streaks(monthly, done, today, pause))
+        // Without the pause, August and September are two misses in a row.
+        assertEquals(1 to 1, HabitStreaks.streaks(monthly, done, today))
+    }
 }

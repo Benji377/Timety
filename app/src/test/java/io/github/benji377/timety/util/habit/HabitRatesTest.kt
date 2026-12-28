@@ -241,4 +241,14 @@ class HabitRatesTest {
         // Less than a week back: nothing to tell yet.
         assertNull(HabitRates.afterPauses(listOf(hwc), window, LocalDate.of(2026, 10, 16), zone))
     }
+
+    @Test
+    fun monthlyFlexible_expectsLessInAMonthWithPausedDays() {
+        // Three a month, October half paused (16 of 31 days active): 3 * 16 / 31 ≈ 1.55 expected.
+        val monthly = habit(HabitFrequency.MONTHLY_FLEXIBLE, targetCount = 3)
+        val october = LocalDate.of(2026, 10, 1)..LocalDate.of(2026, 10, 31)
+        val pause = listOf(HabitPauseEntity("p", "h", LocalDate.of(2026, 10, 17), LocalDate.of(2026, 11, 5)))
+        val rate = HabitRates.of(monthly, oct(2, 9), october, afterwards, zone, pause)
+        assertEquals(100, rate.percent)
+    }
 }
