@@ -293,6 +293,12 @@
     <string name="taskFocusLogTitle">집중 시간 기록</string>
     <string name="taskFocusLogSkip">건너뛰기</string>
     <string name="taskCompletedSnackbar">완료: %1$s</string>
+    <string name="taskWontDo">안 하기</string>
+    <string name="taskWontDoInstead">대신 안 하기로 표시</string>
+    <string name="taskWontDoSnackbar">안 하기: %1$s</string>
+    <string name="taskWontDoClosedOn">%1$s에 닫음</string>
+    <string name="taskReopen">다시 열기</string>
+    <string name="taskReopenDescription">%1$s 다시 열기</string>
     <string name="taskDetailsLabelDescription">설명</string>
     <string name="taskDetailsLabelAllDay">종일</string>
     <string name="taskDetailsLabelDueDateSet">마감일 설정</string>
@@ -358,6 +364,7 @@
     <string name="taskStatsCalibrationTitle">예상 시간 보정</string>
     <string name="taskStatsCompleted">완료</string>
     <string name="taskStatsCreated">생성</string>
+    <string name="taskStatsWontDo">안 하기: %1$d</string>
     <string name="taskStatsEmpty">아직 표시할 데이터가 없어요</string>
     <string name="calendarHeaderFri">금</string>
     <string name="calendarHeaderMon">월</string>
@@ -576,6 +583,7 @@
     <string name="settingsPageGeneralSummary">테마, 인사말, 언어, 형식, 태그</string>
     <string name="settingsPageMoodSummary">기분 체크인, 요일, 시간</string>
     <string name="settingsPageNotificationsSummary">알림 시간 및 백그라운드 활동</string>
+    <string name="settingsPageHabitsSummary">모든 습관 일시정지 및 체크인 메모</string>
     <string name="settingsPageTasksSummary">예정된 할 일 기간</string>
     <string name="settingsSectionAbout">정보</string>
     <string name="settingsSectionAdvanced">고급</string>
@@ -854,4 +862,44 @@
     <plurals name="quickHabitEveryMinutes">
         <item quantity="other">%d분마다</item>
     </plurals>
+    <string name="habitPauseTitle">습관 일시정지</string>
+    <string name="habitPauseAllTitle">모든 습관 일시정지</string>
+    <string name="habitPauseFrom">시작</string>
+    <string name="habitPauseUntilDate">특정 날짜까지</string>
+    <string name="habitPauseLastDay">일시정지 마지막 날</string>
+    <string name="habitPauseUntilResumed">직접 재개할 때까지</string>
+    <string name="habitPauseEndBeforeStart">종료일은 시작일보다 빠를 수 없어요</string>
+    <string name="habitPauseInfo">연속 기록은 유지되고 알림은 멈춰요.</string>
+    <string name="habitPauseAction">일시정지</string>
+    <string name="habitPauseResume">재개</string>
+    <string name="habitPausedHeadline">일시정지됨</string>
+    <string name="habitPausedStartsOn">%1$s부터 일시정지돼요</string>
+    <string name="habitPausedAllHeadline">모든 습관이 일시정지됐어요</string>
+    <string name="habitPausedBackOn">%1$s에 재개</string>
+    <string name="habitPausedNoEnd">직접 재개할 때까지</string>
+    <string name="habitPausedUntil">%1$s까지</string>
+    <string name="habitPausedNoEndDate">종료일 없음</string>
+    <string name="habitPausedAllUntil">%1$s까지 모든 습관 일시정지</string>
+    <string name="habitPausedAllNoEndDate">종료일 없이 모든 습관 일시정지</string>
+    <string name="habitPausedAllStartsOn">%1$s부터 모든 습관 일시정지</string>
+    <string name="habitListSectionPaused">일시정지됨</string>
+    <string name="settingsPauseAllInfo">아프거나 휴가일 때</string>
+    <string name="settingsResumeAll">모든 습관 재개</string>
+    <string name="settingsCancelPauseAll">모든 습관의 일시정지 취소</string>
+    <plurals name="statsPausedDays">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <string name="statsHabitPausedRange">일시정지 %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">%1$s부터 일시정지 · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="other">%1$d회 일시정지 · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">모든 습관 일시정지 %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">%1$s부터 모든 습관 일시정지 · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="other">모든 습관 %1$d회 일시정지 · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">일시정지 후 첫 주</string>
+    <string name="statsPatternPausedYearLabel">지난 1년간 일시정지</string>
+    <string name="statsPatternPausedYearValue">%2$d일 중 %1$d일</string>
 </resources>
