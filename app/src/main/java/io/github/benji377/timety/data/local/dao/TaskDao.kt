@@ -29,7 +29,7 @@ interface TaskDao {
     fun observeTaskWithSubtasks(id: String): Flow<TaskWithSubtasks?>
 
     /** Open tasks due before [deadline], or on a day before [beforeDay] for date-only ones. */
-    @Query("SELECT * FROM tasks WHERE isCompleted = 0 AND (dueAt < :deadline OR dueDay < :beforeDay)")
+    @Query("SELECT * FROM tasks WHERE status = 'OPEN' AND (dueAt < :deadline OR dueDay < :beforeDay)")
     fun getOpenTasksDueBefore(deadline: Instant, beforeDay: LocalDate): List<TaskEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

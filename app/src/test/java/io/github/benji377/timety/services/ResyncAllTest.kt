@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Intent
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.testutil.CappedAlarmManager
 import io.github.benji377.timety.testutil.Fixtures
 import io.github.benji377.timety.testutil.TestApplicationRule
@@ -63,7 +64,7 @@ class ResyncAllTest {
     fun everyLiveItemGetsItsAlarmBack_andFinishedOnesStayQuiet() {
         val live = Fixtures.task(dueDate = Fixtures.inHours(3), reminders = listOf(Fixtures.inHours(1)))
         val dueOnly = Fixtures.task(dueDate = Fixtures.inHours(2))
-        val done = Fixtures.task(dueDate = Fixtures.inHours(3), reminders = listOf(Fixtures.inHours(1)), isCompleted = true)
+        val done = Fixtures.task(dueDate = Fixtures.inHours(3), reminders = listOf(Fixtures.inHours(1)), status = TaskStatus.DONE)
         val past = Fixtures.task(dueDate = Fixtures.inHours(-3), reminders = listOf(Fixtures.inHours(-4)))
         val recurring = Fixtures.recurring(dueDate = Fixtures.inHours(5))
         val habit = Fixtures.habit(reminderMinutes = listOf(Fixtures.minuteOfDay(reminderTime)))

@@ -35,6 +35,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -71,9 +72,10 @@ internal fun CalendarGrid(
     val today = LocalDate.now(clock)
 
     // Pre-compute sets of dates with activity for O(1) lookup during grid generation.
-    // Recurring tasks mark their next due day and every completed occurrence's day.
+    // Recurring tasks mark their next due day and every completed occurrence's day; a one-off task
+    // closed as "Won't do" marks none.
     val taskDates = remember(tasks, recurringItems) {
-        val taskDays = tasks.mapNotNull { it.task.due?.date(zone) }
+        val taskDays = tasks.filter { it.task.status != TaskStatus.WONT_DO }.mapNotNull { it.task.due?.date(zone) }
         val recurringDays = recurringItems.flatMap { item ->
             item.completed.map { it.completedAt } + item.task.dueDate
         }.map { it.atZone(zone).toLocalDate() }

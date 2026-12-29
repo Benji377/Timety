@@ -43,7 +43,7 @@ object EveningSummaryBuilder {
         val endOfToday = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
         val openTasks = tasks.mapNotNull { task ->
             task.due?.at
-                ?.takeIf { !task.isCompleted && it.isBefore(endOfToday) }
+                ?.takeIf { task.isOpen && it.isBefore(endOfToday) }
                 ?.let { it to task.title }
         }
         val openRecurring = recurringTasks

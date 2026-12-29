@@ -29,6 +29,15 @@ enum class TaskSortOption {
     ALPHABETICAL
 }
 
+/** Where a one-off task stands. */
+enum class TaskStatus {
+    OPEN,
+    DONE,
+
+    /** Closed on purpose without doing it: kept in the history, never counted as done. */
+    WONT_DO,
+}
+
 /** A single task with its scheduling and completion state. */
 @Entity(tableName = "tasks")
 data class TaskEntity(
@@ -46,7 +55,8 @@ data class TaskEntity(
     val location: String = "",
     val priority: Priority = Priority.MEDIUM,
     val size: TaskSize = TaskSize.MEDIUM,
-    val isCompleted: Boolean = false,
+    val status: TaskStatus = TaskStatus.OPEN,
+    /** When the task was closed, as done or as "Won't do"; null while it's open. */
     val completedAt: Instant? = null,
     val createdAt: Instant,
     val reminders: List<Instant> = emptyList(),
@@ -54,10 +64,25 @@ data class TaskEntity(
     val place: TaskPlace? = null,
     /**
      * When the user pinned it, to keep it at the top of Home and the Tasks list; null = not
-     * pinned, and completing the task unpins it. Several pinned tasks show oldest pin first.
+     * pinned, and closing the task unpins it. Several pinned tasks show oldest pin first.
      */
     val pinnedAt: Instant? = null,
-)
+) {
+    /** Still to do: shown in the active lists, reminded, offered as a focus target. */
+    val isOpen: Boolean get() = status == TaskStatus.OPEN
+
+    /** Completed; a "Won't do" task is closed but not done. */
+    val isDone: Boolean get() = status == TaskStatus.DONE
+
+    /**
+     * This task moved to [newStatus] at [now]. Closing it, as done or "Won't do", records when and
+     * unpins it; reopening clears the time and doesn't pin it again.
+     */
+    fun withStatus(newStatus: TaskStatus, now: Instant): TaskEntity = when (newStatus) {
+        TaskStatus.OPEN -> copy(status = newStatus, completedAt = null)
+        else -> copy(status = newStatus, completedAt = now, pinnedAt = null)
+    }
+}
 
 /** A task paired with its subtasks, for a Room `@Relation` query. */
 data class TaskWithSubtasks(

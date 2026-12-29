@@ -1,4 +1,4 @@
-package io.github.benji377.timety.ui.prototype
+package io.github.benji377.timety.ui.components.task
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,67 +32,23 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
-// UI mockup for #337: "Won't do" lives in memory only and resets when the app restarts. Delete this
-// file and its call sites once the real task status replaces it.
-
-/** Tasks closed as "Won't do", by task ID, with the time they were closed. */
-object WontDoMockup {
-    val closed = mutableStateMapOf<String, Instant>()
-
-    fun isWontDo(taskId: String) = taskId in closed
-
-    fun close(taskId: String, at: Instant) {
-        closed[taskId] = at
-    }
-
-    fun reopen(taskId: String) {
-        closed.remove(taskId)
-    }
-
-    /** How many tasks were closed as "Won't do" on a day in [range]. */
-    fun countIn(range: ClosedRange<LocalDate>, zone: ZoneId): Int =
-        closed.values.count { it.atZone(zone).toLocalDate() in range }
-}
-
-/** The muted mark that replaces a task's checkbox once it's closed as "Won't do"; a tap reopens it. */
+/** The muted mark in place of the checkbox of a task closed as "Won't do"; a tap reopens it. */
 @Composable
-fun WontDoMark(onReopen: () -> Unit) {
+fun WontDoMark(title: String, onReopen: () -> Unit) {
     IconButton(onClick = onReopen) {
         Icon(
             AppIcons.DoNotDisturbOnFilled,
-            contentDescription = "Reopen",
+            contentDescription = stringResource(R.string.taskReopenDescription, title),
             tint = MaterialTheme.colorScheme.outline,
-        )
-    }
-}
-
-/** Small "Won't do" label under a task's title in the Done section. */
-@Composable
-fun WontDoLabel() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            AppIcons.DoNotDisturbOnFilled,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            "Won't do",
-            fontSize = AppTheme.fsLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = AppTheme.fwMedium,
         )
     }
 }
 
 /** Card at the top of a task's page once it's closed as "Won't do", with a way back. */
 @Composable
-fun WontDoCard(closedAt: Instant, onReopen: () -> Unit) {
-    val day = AppDateFormatUtils.formatShortDate(closedAt.atZone(ZoneId.systemDefault()).toLocalDate())
+fun WontDoCard(closedAt: Instant?, onReopen: () -> Unit) {
     NeoCard(modifier = Modifier.fillMaxWidth(), borderColor = MaterialTheme.colorScheme.outline) {
         Row(
             modifier = Modifier
@@ -104,14 +59,17 @@ fun WontDoCard(closedAt: Instant, onReopen: () -> Unit) {
             Icon(AppIcons.DoNotDisturbOnFilled, null, tint = MaterialTheme.colorScheme.outline)
             Spacer(Modifier.width(AppTheme.spaceMedium))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Won't do", fontWeight = AppTheme.fwBold)
-                Text(
-                    "Closed on $day",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(stringResource(R.string.taskWontDo), fontWeight = AppTheme.fwBold)
+                if (closedAt != null) {
+                    val day = closedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+                    Text(
+                        stringResource(R.string.taskWontDoClosedOn, AppDateFormatUtils.formatShortDate(day)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            NeoTextButton(onClick = onReopen, text = "Reopen", color = TaskColor)
+            NeoTextButton(onClick = onReopen, text = stringResource(R.string.taskReopen), color = TaskColor)
         }
     }
 }
@@ -129,20 +87,19 @@ fun WontDoButton(onClick: () -> Unit) {
     ) {
         Icon(AppIcons.DoNotDisturbOnFilled, null, tint = TaskColor)
         Spacer(Modifier.width(AppTheme.spaceSmall))
-        Text("Won't do")
+        Text(stringResource(R.string.taskWontDo))
     }
 }
 
 /**
- * The task page's delete pop-up. While the task is open it also offers "Won't do instead", which
- * keeps the record, as a full-width button above Cancel and Delete; three buttons in a row don't fit.
+ * The task page's delete pop-up. With [onWontDo] it also offers "Won't do instead", which keeps
+ * the record, as a full-width button above Cancel and Delete: three buttons don't fit in a row.
  */
 @Composable
 fun DeleteTaskDialog(
-    offerWontDo: Boolean,
-    onWontDo: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
+    onWontDo: (() -> Unit)?,
 ) {
     NeoDialog(onDismissRequest = onDismiss) {
         Text(stringResource(R.string.taskDeleteTitle), fontSize = AppTheme.fsHeadingSmall, fontWeight = FontWeight.Bold)
@@ -153,7 +110,7 @@ fun DeleteTaskDialog(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(AppTheme.spaceLarge))
-        if (offerWontDo) {
+        if (onWontDo != null) {
             NeoButton(
                 onClick = onWontDo,
                 modifier = Modifier.fillMaxWidth(),
@@ -164,7 +121,7 @@ fun DeleteTaskDialog(
             ) {
                 Icon(AppIcons.DoNotDisturbOnFilled, null, tint = TaskColor)
                 Spacer(Modifier.width(AppTheme.spaceSmall))
-                Text("Won't do instead")
+                Text(stringResource(R.string.taskWontDoInstead))
             }
             Spacer(Modifier.height(AppTheme.spaceMedium))
         }
@@ -181,10 +138,9 @@ fun DeleteTaskDialog(
     }
 }
 
-/** "Won't do: 4" under the task stats chart; hidden when there are none. */
+/** "Won't do: 4" under the task statistics chart. */
 @Composable
 fun WontDoStatsLine(count: Int) {
-    if (count == 0) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             AppIcons.DoNotDisturbOnFilled,
@@ -194,7 +150,7 @@ fun WontDoStatsLine(count: Int) {
         )
         Spacer(Modifier.width(AppTheme.spaceSmall))
         Text(
-            "Won't do: $count",
+            stringResource(R.string.taskStatsWontDo, count),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

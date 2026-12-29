@@ -170,7 +170,7 @@ internal fun TasksAccordion(
                 val task = taskWithSubtasks.task
                 DayTaskRow(
                     title = task.title,
-                    isCompleted = task.isCompleted,
+                    isCompleted = task.isDone,
                     onToggle = { onToggle(taskWithSubtasks) },
                     onClick = { onTaskClick(taskWithSubtasks) },
                     priority = task.priority,

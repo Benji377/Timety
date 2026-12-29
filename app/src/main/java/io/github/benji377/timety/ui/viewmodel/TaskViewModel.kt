@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.data.repository.TaskRepository
@@ -57,14 +58,14 @@ class TaskViewModel(
         }
     }
 
-    fun toggleTaskCompletion(task: TaskEntity) {
+    /** Checks an open task off; a done or "Won't do" one opens again. */
+    fun toggleTaskCompletion(task: TaskEntity) =
+        setStatus(task, if (task.isOpen) TaskStatus.DONE else TaskStatus.OPEN)
+
+    /** Moves [task] to [status] and re-syncs its reminders; see [TaskEntity.withStatus]. */
+    fun setStatus(task: TaskEntity, status: TaskStatus) {
         viewModelScope.launch {
-            val updatedTask = task.copy(
-                isCompleted = !task.isCompleted,
-                completedAt = if (!task.isCompleted) clock.instant() else null,
-                // Done means it no longer needs the top spot; reopening it doesn't pin it again.
-                pinnedAt = if (!task.isCompleted) null else task.pinnedAt,
-            )
+            val updatedTask = task.withStatus(status, clock.instant())
             taskRepository.updateTask(updatedTask)
             reminders.scheduleTask(updatedTask)
         }

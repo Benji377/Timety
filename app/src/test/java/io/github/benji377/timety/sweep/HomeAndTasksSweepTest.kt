@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.DailyFocusTarget
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.testutil.SampleData
 import io.github.benji377.timety.testutil.drive
@@ -80,13 +81,38 @@ class HomeAndTasksSweepTest : SweepTest() {
         checkOff(SampleData.TASK_OVERDUE)
         expect(str(R.string.taskFocusLogTitle), "checking a task off offers to log focus")
         tap(str(R.string.taskFocusLogSkip))
-        assertTrue(taskTitled(SampleData.TASK_OVERDUE)!!.task.isCompleted)
+        assertTrue(taskTitled(SampleData.TASK_OVERDUE)!!.task.isDone)
 
         typeInto(str(R.string.taskListSearchHint), "groceries")
         expect(SampleData.TASK_TODAY)
         expectGone(SampleData.TASK_UPCOMING)
         typeInto("groceries", "zzz")
         expect(str(R.string.taskListFilterNoMatch), "a search without results says so")
+    }
+
+    @Test
+    fun wontDo_fromThePageWithUndo_fromTheDeletePopUp_thenReopenedFromDone() {
+        launch()
+        openTab(BottomNavItem.Tasks)
+        tap(SampleData.TASK_UPCOMING)
+        tap(str(R.string.taskWontDo))
+        expect(str(R.string.taskWontDoSnackbar, SampleData.TASK_UPCOMING), "closing it offers Undo")
+        assertEquals(TaskStatus.WONT_DO, taskTitled(SampleData.TASK_UPCOMING)!!.task.status)
+        expect(str(R.string.taskReopen), "the page says it's closed")
+        tap(str(R.string.commonLabelUndo))
+        assertTrue(taskTitled(SampleData.TASK_UPCOMING)!!.task.isOpen)
+        pressBack()
+
+        tap(SampleData.TASK_TODAY)
+        tapDesc(str(R.string.commonLabelDelete))
+        tap(str(R.string.taskWontDoInstead))
+        assertEquals("the task is kept", TaskStatus.WONT_DO, taskTitled(SampleData.TASK_TODAY)!!.task.status)
+        expect(str(R.string.taskReopen))
+        pressBack()
+
+        tap(str(R.string.taskListSectionDone), substring = true)
+        tapDesc(str(R.string.taskReopenDescription, SampleData.TASK_TODAY))
+        assertTrue("its mark in Done reopens it", taskTitled(SampleData.TASK_TODAY)!!.task.isOpen)
     }
 
     @Test

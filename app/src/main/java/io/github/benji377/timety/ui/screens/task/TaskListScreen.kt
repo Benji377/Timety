@@ -52,7 +52,6 @@ import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagFilterRow
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
-import io.github.benji377.timety.ui.prototype.WontDoMockup
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
@@ -296,9 +295,8 @@ fun TaskListScreen(
                         )
                     }
                 } else {
-                    // Group tasks into overdue, due-today, upcoming, and completed buckets.
-                    val wontDoIds = WontDoMockup.closed.keys.toSet()
-                    val buckets = remember(processedTasks, wontDoIds) { TaskBuckets.of(processedTasks, clock.instant()) }
+                    // Group tasks into overdue, due-today, upcoming, and closed buckets.
+                    val buckets = remember(processedTasks) { TaskBuckets.of(processedTasks, clock.instant()) }
 
                     val pinnedTitle = "${stringResource(R.string.commonLabelPinned)} (${buckets.pinned.size})"
                     val overdueTitle = "${stringResource(R.string.taskListSectionOverdue)} (${buckets.overdue.size})"
@@ -398,7 +396,7 @@ private fun sortOptionLabel(option: TaskSortOption): String = when (option) {
 }
 
 /**
- * The task list's sections; completed tasks go to [done] whatever their due date, and open pinned
+ * The task list's sections; closed tasks, done or "Won't do", go to [done] whatever their due date, and open pinned
  * tasks to [pinned] (oldest pin first) whatever theirs.
  */
 private data class TaskBuckets(
@@ -420,7 +418,7 @@ private data class TaskBuckets(
             tasks.forEach { item ->
                 val task = item.task
                 when {
-                    task.isCompleted || WontDoMockup.isWontDo(task.id) -> done.add(item)
+                    !task.isOpen -> done.add(item)
                     task.pinnedAt != null -> pinned.add(item)
                     task.due?.isOverdue(now, zone) == true -> overdue.add(item)
                     task.due?.date(zone) == today -> dueToday.add(item)

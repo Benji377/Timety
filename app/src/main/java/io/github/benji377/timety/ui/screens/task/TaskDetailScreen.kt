@@ -28,6 +28,7 @@ import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.DetailTopBarActions
@@ -37,10 +38,9 @@ import io.github.benji377.timety.ui.components.common.NeoDatePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
-import io.github.benji377.timety.ui.prototype.DeleteTaskDialog
-import io.github.benji377.timety.ui.prototype.WontDoButton
-import io.github.benji377.timety.ui.prototype.WontDoCard
-import io.github.benji377.timety.ui.prototype.WontDoMockup
+import io.github.benji377.timety.ui.components.task.DeleteTaskDialog
+import io.github.benji377.timety.ui.components.task.WontDoButton
+import io.github.benji377.timety.ui.components.task.WontDoCard
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.TaskColor
@@ -145,23 +145,19 @@ fun TaskDetailScreen(
     val reminderInPastMsg = stringResource(R.string.reminderCustomInPast)
     val remindersShiftedMsg = stringResource(R.string.reminderShifted)
 
-    // Mockup for #337: closing as "Won't do" unpins the task, and Undo restores the pin.
-    val wontDoAt = taskId?.let { WontDoMockup.closed[it] }
-    val isOpen = existingTask != null && !existingTask.isCompleted && wontDoAt == null
+    val wontDoMsg = stringResource(R.string.taskWontDoSnackbar)
+    val undoLabel = stringResource(R.string.commonLabelUndo)
+
+    // Closing it as "Won't do" stays on the page; Undo writes the task back as it was, pin included.
     fun closeAsWontDo(task: TaskEntity) {
-        val wasPinned = task.pinnedAt != null
-        WontDoMockup.close(task.id, clock.instant())
-        if (wasPinned) taskViewModel.setPinned(task.id, false)
+        taskViewModel.setStatus(task, TaskStatus.WONT_DO)
         scope.launch {
             val result = snackbarHostState.showSnackbar(
-                "Closed as \"Won't do\"",
-                actionLabel = "Undo",
+                wontDoMsg.format(task.title),
+                actionLabel = undoLabel,
                 withDismissAction = true,
             )
-            if (result == SnackbarResult.ActionPerformed) {
-                WontDoMockup.reopen(task.id)
-                if (wasPinned) taskViewModel.setPinned(task.id, true)
-            }
+            if (result == SnackbarResult.ActionPerformed) taskViewModel.updateTask(task)
         }
     }
 
@@ -208,7 +204,7 @@ fun TaskDetailScreen(
                         onDelete = { showDeleteConfirm = true },
                         onEdit = { isEditing = true },
                         // A done task has nothing to stay on top for.
-                        isPinned = existingTask?.takeIf { !it.isCompleted && wontDoAt == null }?.let { it.pinnedAt != null },
+                        isPinned = existingTask?.takeIf { it.isOpen }?.let { it.pinnedAt != null },
                         onTogglePin = {
                             existingTask?.let { taskViewModel.setPinned(it.id, it.pinnedAt == null) }
                         },
@@ -227,7 +223,7 @@ fun TaskDetailScreen(
                                 priority = priority,
                                 size = size,
                                 reminders = reminders,
-                                isCompleted = existingTask?.isCompleted ?: false,
+                                status = existingTask?.status ?: TaskStatus.OPEN,
                                 completedAt = existingTask?.completedAt,
                                 createdAt = existingTask?.createdAt ?: clock.instant(),
                                 pinnedAt = existingTask?.pinnedAt,
@@ -253,8 +249,11 @@ fun TaskDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
-            if (!isEditing && wontDoAt != null) item {
-                WontDoCard(closedAt = wontDoAt, onReopen = { taskId?.let(WontDoMockup::reopen) })
+            if (!isEditing && existingTask?.status == TaskStatus.WONT_DO) item {
+                WontDoCard(
+                    closedAt = existingTask.completedAt,
+                    onReopen = { taskViewModel.setStatus(existingTask, TaskStatus.OPEN) },
+                )
                 Spacer(Modifier.height(AppTheme.spaceMedium))
             }
 
@@ -416,7 +415,7 @@ fun TaskDetailScreen(
                 }
             }
             // An open task can be closed without doing it, at the end of its page.
-            if (!isEditing && isOpen && existingTask != null) item {
+            if (!isEditing && existingTask?.isOpen == true) item {
                 Spacer(Modifier.height(AppTheme.spaceXLarge))
                 WontDoButton(onClick = { closeAsWontDo(existingTask) })
             }
@@ -427,10 +426,11 @@ fun TaskDetailScreen(
     // Delete confirmation dialog; an open task gets "Won't do instead" too.
     if (showDeleteConfirm) {
         DeleteTaskDialog(
-            offerWontDo = isOpen,
-            onWontDo = {
-                existingTask?.let(::closeAsWontDo)
-                showDeleteConfirm = false
+            onWontDo = existingTask?.takeIf { it.isOpen }?.let { task ->
+                {
+                    closeAsWontDo(task)
+                    showDeleteConfirm = false
+                }
             },
             onDelete = {
                 existingTask?.let { taskViewModel.deleteTask(it) }

@@ -16,7 +16,7 @@ The **Tasks** tab lists your tasks in sections:
 - **Overdue**: tasks past their due date or time.
 - **Due Today**: tasks due later today.
 - **To Do**: tasks due later, and tasks without a due date.
-- **Done**: tasks you've checked off.
+- **Done**: tasks you've checked off or closed as **Won't do**.
 
 Tap a section's title to collapse or expand it. Timety remembers which ones you've collapsed.
 
@@ -95,11 +95,28 @@ If **Ask to log focus time** is on in **Settings › Focus**, which it is by def
 
 To reopen a task, uncheck it in the **Done** section.
 
+## Close a task as "Won't do"
+
+Sometimes you decide not to do a task: the concert is sold out, or someone else took care of it. Close it as **Won't do** instead of deleting it, so the record stays.
+
+Open the task and tap **Won't do** at the end of the page. A message with **Undo** appears. When you tap **Delete**, the pop-up also offers **Won't do instead**.
+
+A task closed as Won't do:
+
+- leaves Home, the widget, the evening checkup and the calendar, and sends no more reminders.
+- moves to **Done**, with a grey minus sign instead of a checkbox.
+- never counts as completed in [Statistics](../stats.md). It has its own line there.
+- keeps its checklist and the focus time you logged for it.
+
+To reopen it, tap the grey minus sign in **Done**, or **Reopen** on the task's page.
+
+Use **Delete** for duplicates and typos, and change the due date for "not this week". A recurring task has **Skip** for a single round; see [Recurring tasks](recurring-tasks.md).
+
 ## Pin a task
 
 Pin a task to keep it at the top of Home and the Tasks list, whatever its due date. Open the task and tap **Pin** at the top. Tap it again to unpin.
 
-When you complete a pinned task, it unpins itself. **Undo** pins it again.
+When you complete a pinned task or close it as Won't do, it unpins itself. **Undo** pins it again.
 
 ## Tags
 

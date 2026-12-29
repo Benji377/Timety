@@ -6,6 +6,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.task.Priority
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.services.NotificationService
 import io.github.benji377.timety.testutil.Fixtures
 import io.github.benji377.timety.testutil.ReminderCall
@@ -50,12 +51,13 @@ class WidgetDataTest {
         val today = Fixtures.task(title = "Today", dueDate = Fixtures.startOfDay(0), hasDueTime = false)
         val soon = Fixtures.task(title = "Soon", dueDate = Fixtures.startOfDay(3), hasDueTime = false)
         val far = Fixtures.task(title = "Far", dueDate = Fixtures.inDays(30))
-        val done = Fixtures.task(title = "Done", dueDate = Fixtures.startOfDay(0), isCompleted = true)
+        val done = Fixtures.task(title = "Done", dueDate = Fixtures.startOfDay(0), status = TaskStatus.DONE)
+        val dropped = Fixtures.task(title = "Dropped", dueDate = Fixtures.inDays(-1), status = TaskStatus.WONT_DO)
         val undated = Fixtures.task(title = "Undated")
         val recurringToday = Fixtures.recurring(title = "Plants", dueDate = Fixtures.startOfDay(0), hasDueTime = false)
         val recurringLater = Fixtures.recurring(title = "Rent", dueDate = Fixtures.startOfDay(5), hasDueTime = false)
         drive {
-            listOf(overdue, today, soon, far, done, undated).forEach { container.taskRepository.insertTask(it) }
+            listOf(overdue, today, soon, far, done, dropped, undated).forEach { container.taskRepository.insertTask(it) }
             container.recurringTaskRepository.insertTask(recurringToday)
             container.recurringTaskRepository.insertTask(recurringLater)
         }
@@ -139,7 +141,7 @@ class WidgetDataTest {
 
         drive { CompleteTaskAction().onAction(app, glanceId, actionParametersOf(TaskIdKey to task.id)) }
 
-        assertTrue(drive { container.taskRepository.getTaskById(task.id) }!!.isCompleted)
+        assertTrue(drive { container.taskRepository.getTaskById(task.id) }!!.isDone)
         assertEquals(listOf(ReminderCall(ReminderOp.SCHEDULE_TASK, task.id)), container.recordedReminders.calls)
         assertEquals(refreshesBefore + 1, container.recordedWidgets.taskRefreshes)
         drive { CompleteTaskAction().onAction(app, glanceId, actionParametersOf()) }

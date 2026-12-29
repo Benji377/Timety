@@ -2,6 +2,7 @@ package io.github.benji377.timety.util.stats
 
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.util.task.due
 import java.time.Duration
 import java.time.Instant
@@ -18,8 +19,17 @@ data class DueDateRate(val onTime: Int, val total: Int) {
 object TaskTiming {
     /** When tasks got done: each completed one-off task and each logged recurring completion. */
     fun completions(tasks: List<TaskEntity>, recurring: List<RecurringTaskWithOccurrences>): List<Instant> =
-        tasks.mapNotNull { task -> task.completedAt.takeIf { task.isCompleted } } +
+        tasks.mapNotNull { task -> task.completedAt.takeIf { task.isDone } } +
             recurring.flatMap { item -> item.completed.map { it.completedAt } }
+
+    /**
+     * How many one-off tasks were closed as "Won't do" on a day in [range]. They never count as
+     * completions; this is their own line in the statistics.
+     */
+    fun wontDoCount(tasks: List<TaskEntity>, range: ClosedRange<LocalDate>, zone: ZoneId): Int =
+        tasks.count { task ->
+            task.status == TaskStatus.WONT_DO && task.completedAt?.atZone(zone)?.toLocalDate()?.let { it in range } == true
+        }
 
     /** How many [completions] fall on each day. */
     fun countByDay(completions: List<Instant>, zone: ZoneId): Map<LocalDate, Int> =
@@ -38,7 +48,7 @@ object TaskTiming {
         zone: ZoneId,
     ): DueDateRate {
         val taskPairs = tasks.mapNotNull { task ->
-            val completedAt = task.completedAt.takeIf { task.isCompleted }
+            val completedAt = task.completedAt.takeIf { task.isDone }
             val due = task.due?.at
             if (completedAt != null && due != null) completedAt to due else null
         }
@@ -61,7 +71,7 @@ object TaskTiming {
         zone: ZoneId,
     ): Double? {
         val days = tasks.mapNotNull { task ->
-            val completedAt: Instant = task.completedAt.takeIf { task.isCompleted } ?: return@mapNotNull null
+            val completedAt: Instant = task.completedAt.takeIf { task.isDone } ?: return@mapNotNull null
             if (completedAt.atZone(zone).toLocalDate() !in range) return@mapNotNull null
             // A task completed with a backdated time can read as finished before it was created.
             Duration.between(task.createdAt, completedAt).seconds.coerceAtLeast(0) / SECONDS_PER_DAY

@@ -46,8 +46,7 @@ import io.github.benji377.timety.ui.components.stats.bucketAxisLabel
 import io.github.benji377.timety.ui.components.stats.comparisonText
 import io.github.benji377.timety.ui.components.stats.currentBucketIndex
 import io.github.benji377.timety.ui.components.stats.rememberStatsPeriodState
-import io.github.benji377.timety.ui.prototype.WontDoMockup
-import io.github.benji377.timety.ui.prototype.WontDoStatsLine
+import io.github.benji377.timety.ui.components.task.WontDoStatsLine
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
@@ -135,10 +134,11 @@ fun StatsTasksScreen(
     }
     val dueRate = remember(tasks, recurring, range) { TaskTiming.dueDateRate(tasks, recurring, range, zone) }
     val medianDays = remember(tasks, range) { TaskTiming.medianDaysToFinish(tasks, range, zone) }
+    val wontDo = remember(tasks, range) { TaskTiming.wontDoCount(tasks, range, zone) }
     val tagCounts = remember(tasks, recurring, tagsById, range) {
         val completedIds = tasks
             .filter { task ->
-                task.isCompleted && task.completedAt?.let { it.atZone(zone).toLocalDate() in range } == true
+                task.isDone && task.completedAt?.let { it.atZone(zone).toLocalDate() in range } == true
             }
             .map { it.id } +
             recurring.flatMap { item ->
@@ -191,8 +191,7 @@ fun StatsTasksScreen(
                     LegendLabel(SuccessColor, stringResource(R.string.taskStatsCompleted))
                     LegendLabel(WarningColor, stringResource(R.string.taskStatsCreated))
                 }
-                // Mockup for #337.
-                val wontDo = WontDoMockup.countIn(range, zone)
+                // No rate or comparison: dropping a task is a decision, not a failure.
                 if (wontDo > 0) {
                     Spacer(Modifier.height(AppTheme.spaceMedium))
                     WontDoStatsLine(wontDo)
@@ -255,7 +254,7 @@ private fun EstimationCalibrationCard(
     sessions: List<FocusSessionEntity>,
 ) {
     val buckets = remember(tasks, sessions) {
-        EstimationCalibrator.buckets(tasks.filter { it.isCompleted }, sessions)
+        EstimationCalibrator.buckets(tasks.filter { it.isDone }, sessions)
     }
 
     Column {

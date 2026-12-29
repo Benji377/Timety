@@ -12,6 +12,7 @@ import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskPlace
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.util.habit.QuickHabitScheduling.MINUTES_PER_DAY
@@ -35,7 +36,9 @@ internal fun TaskWithSubtasks.toBackupJson(): JSONObject = JSONObject().apply {
     put("place", orNull(task.place?.toJson()))
     put("priority", task.priority.name)
     put("size", task.size.name)
-    put("isCompleted", task.isCompleted)
+    // Older versions read only isCompleted, and show a "Won't do" task as open.
+    put("isCompleted", task.isDone)
+    put("status", task.status.name)
     put("completedAt", orNull(task.completedAt?.toString()))
     put("createdAt", task.createdAt.toString())
     put("reminders", JSONArray(task.reminders.map { it.toString() }))
@@ -48,6 +51,8 @@ internal fun TaskWithSubtasks.toBackupJson(): JSONObject = JSONObject().apply {
 
 internal fun taskFromBackup(json: JSONObject, now: Instant): TaskWithSubtasks {
     val id = json.stringOrNull("id") ?: newId()
+    // Backups from before "Won't do" have only isCompleted.
+    val status = json.enumOr("status", if (json.optBoolean("isCompleted", false)) TaskStatus.DONE else TaskStatus.OPEN)
     val task = TaskEntity(
         id = id,
         title = json.stringOrNull("title") ?: "",
@@ -60,12 +65,12 @@ internal fun taskFromBackup(json: JSONObject, now: Instant): TaskWithSubtasks {
         place = json.optJSONObject("place")?.let { TaskPlace.fromJson(it) },
         priority = json.enumOr("priority", Priority.MEDIUM),
         size = json.enumOr("size", TaskSize.MEDIUM),
-        isCompleted = json.optBoolean("isCompleted", false),
+        status = status,
         completedAt = json.instantOrNull("completedAt"),
         createdAt = json.instantOrNull("createdAt") ?: now,
         reminders = json.instantList("reminders"),
-        // A done task is never pinned; older backups restore unpinned.
-        pinnedAt = json.instantOrNull("pinnedAt")?.takeIf { !json.optBoolean("isCompleted", false) },
+        // A closed task is never pinned; older backups restore unpinned.
+        pinnedAt = json.instantOrNull("pinnedAt")?.takeIf { status == TaskStatus.OPEN },
     )
     val subtasks = json.objects("subtasks").mapIndexed { index, subtask ->
         SubtaskEntity(

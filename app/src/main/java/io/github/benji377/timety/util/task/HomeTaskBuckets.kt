@@ -25,7 +25,7 @@ sealed interface HomeTaskItem<out T> {
 data class HomeTaskBuckets<T>(val due: List<HomeTaskItem<T>>, val upcoming: List<HomeTaskItem<T>>) {
     companion object {
         /**
-         * Buckets [oneOff], read through [task], and [recurring] at [now]. Done tasks and tasks
+         * Buckets [oneOff], read through [task], and [recurring] at [now]. Closed tasks and tasks
          * without a due date are in neither list, and so are recurring tasks whose window is still
          * closed.
          */
@@ -43,7 +43,7 @@ data class HomeTaskBuckets<T>(val due: List<HomeTaskItem<T>>, val upcoming: List
             val upcoming = mutableListOf<HomeTaskItem<T>>()
             for (item in oneOff) {
                 val entity = task(item)
-                val taskDue = entity.due?.takeUnless { entity.isCompleted } ?: continue
+                val taskDue = entity.due?.takeIf { entity.isOpen } ?: continue
                 val day = taskDue.date(zone)
                 when {
                     !day.isAfter(today) -> due += HomeTaskItem.OneOff(item, taskDue.at)

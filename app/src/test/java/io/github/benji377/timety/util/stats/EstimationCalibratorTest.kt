@@ -4,6 +4,7 @@ import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.focus.FocusTargetType
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.task.TaskStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,7 +13,7 @@ import java.time.Instant
 
 class EstimationCalibratorTest {
     private fun task(id: String, size: TaskSize): TaskEntity =
-        TaskEntity(id = id, title = id, size = size, isCompleted = true, createdAt = CREATED)
+        TaskEntity(id = id, title = id, size = size, status = TaskStatus.DONE, createdAt = CREATED)
 
     private fun session(taskId: String, minutes: Int): FocusSessionEntity =
         FocusSessionEntity(

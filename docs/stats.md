@@ -40,6 +40,8 @@ Tasks completed and created over the period, plus:
 - **Typical time to finish**: how many days tasks usually take from creating them to checking them off.
 - Average focus time by task size (**Effort**). This only counts tasks that were a focus target, and covers all time.
 
+Tasks closed as **Won't do** never count as completed, so they don't change these numbers. They still count as created, and a line under the chart says how many you closed this way, for example **Won't do: 4**. It's hidden when there are none.
+
 ## Habits
 
 The share of expected check-ins you made in the period, and under **Your habits**, one row per habit with its rate, current streak and best streak. See [Streaks](habits/index.md#streaks) for how streaks are counted.

@@ -543,7 +543,7 @@ class FocusAutoCompleteTest {
     }
 
     private fun isTaskCompleted(id: String): Boolean =
-        drive { container.taskRepository.getTaskById(id)!!.isCompleted }
+        drive { container.taskRepository.getTaskById(id)!!.isDone }
 
     private companion object {
         const val PHASE_MINUTES = 25

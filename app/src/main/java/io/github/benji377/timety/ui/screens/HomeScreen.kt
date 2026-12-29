@@ -54,7 +54,6 @@ import io.github.benji377.timety.ui.components.task.RecurringTaskListTile
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
-import io.github.benji377.timety.ui.prototype.WontDoMockup
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
@@ -104,9 +103,7 @@ fun HomeScreen(
     onOpenNameSetting: () -> Unit = {},
 ) {
     val clock = LocalClock.current
-    val allTasks by taskViewModel.allTasks.collectAsState()
-    // Mockup for #337: "Won't do" tasks leave Home.
-    val tasks = allTasks.filter { !WontDoMockup.isWontDo(it.task.id) }
+    val tasks by taskViewModel.allTasks.collectAsState()
     val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
     val unorderedStacks by habitViewModel.unorderedStacks.collectAsState()
     val userProfile by userViewModel.userProfile.collectAsState()
@@ -201,10 +198,10 @@ fun HomeScreen(
     val pauses by habitViewModel.pauses.collectAsState()
     val allPaused = HabitPauses.currentOrNext(pauses, null, todayLocalDate)?.takeIf { it.covers(todayLocalDate) }
 
-    // Open pinned tasks of both kinds, oldest pin first; a done one-off task is never pinned.
+    // Open pinned tasks of both kinds, oldest pin first; a closed one-off task is never pinned.
     val pinnedRows = remember(tasks, recurringItems, upcomingWindowDays) {
         val now = clock.instant()
-        val oneOff = tasks.filter { !it.task.isCompleted }
+        val oneOff = tasks.filter { it.task.isOpen }
             .mapNotNull { task -> task.task.pinnedAt?.let { HomeTaskItem.OneOff(task, it) } }
         val recurring = recurringItems.map { it.task }.filter { it.pinnedAt != null }
             .map { HomeTaskItem.Recurring(it, RecurrenceUtils.statusOf(it, now, upcomingWindowDays)) }

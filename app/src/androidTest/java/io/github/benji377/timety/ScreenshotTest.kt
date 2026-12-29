@@ -34,6 +34,7 @@ import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.data.model.user.UserProfileEntity
@@ -378,7 +379,7 @@ class ScreenshotTest {
                 location = "Laptop",
                 priority = Priority.LOW,
                 size = TaskSize.SMALL,
-                isCompleted = true,
+                status = TaskStatus.DONE,
                 completedAt = at(0, -20),
                 createdAt = at(-4, 0),
             )
@@ -532,7 +533,7 @@ class ScreenshotTest {
                         title = DONE_TITLES[count % DONE_TITLES.size],
                         dueAt = at(-daysAgo - daysLate, 18),
                         size = TaskSize.entries[count % TaskSize.entries.size],
-                        isCompleted = true,
+                        status = TaskStatus.DONE,
                         completedAt = at(-daysAgo, 10L + nth),
                         createdAt = at(-daysAgo - 3, 9),
                     )

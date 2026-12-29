@@ -6,6 +6,7 @@ import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.repository.HabitRepository
 import io.github.benji377.timety.data.repository.RecurringTaskRepository
 import io.github.benji377.timety.data.repository.TaskRepository
@@ -30,15 +31,15 @@ class CompletionActions(
     /**
      * Marks the task complete and unpins it, re-syncs its reminders and refreshes the task widget.
      * Reads the task from the DB rather than a UI snapshot, which may not have caught up yet.
-     * Returns false, changing nothing, when the task is missing or already complete.
+     * Returns false, changing nothing, when the task is missing or already closed.
      */
     suspend fun completeTask(
         taskRepository: TaskRepository,
         taskId: String,
     ): Boolean {
         val task = taskRepository.getTaskById(taskId) ?: return false
-        if (task.isCompleted) return false
-        val updated = task.copy(isCompleted = true, completedAt = clock.instant(), pinnedAt = null)
+        if (!task.isOpen) return false
+        val updated = task.withStatus(TaskStatus.DONE, clock.instant())
         taskRepository.updateTask(updated)
         reminders.scheduleTask(updated)
         return true
