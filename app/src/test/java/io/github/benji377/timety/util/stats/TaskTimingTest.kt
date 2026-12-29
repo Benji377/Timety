@@ -5,6 +5,7 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,7 +28,7 @@ class TaskTimingTest {
         id = "t",
         title = "t",
         dueAt = due,
-        isCompleted = completedAt != null,
+        status = if (completedAt != null) TaskStatus.DONE else TaskStatus.OPEN,
         completedAt = completedAt,
         createdAt = createdAt,
     )
@@ -126,12 +127,29 @@ class TaskTimingTest {
     fun completions_listsCompletedTasksAndRecurringOccurrencesOnly() {
         val done = at(monday)
         val logged = at(monday.plusDays(1))
-        val reopened = task(completedAt = at(monday)).copy(isCompleted = false)
+        val reopened = task(completedAt = at(monday)).copy(status = TaskStatus.OPEN)
         val result = TaskTiming.completions(
             listOf(task(done), task(completedAt = null), reopened),
             listOf(recurring(logged to null)),
         )
         assertEquals(listOf(done, logged), result)
+    }
+
+    @Test
+    fun wontDo_countsOnlyTowardsItsOwnLine() {
+        // The plan's example: 10 created this week, 6 completed, 2 closed as "Won't do", 2 still open.
+        val created = at(monday)
+        val closed = at(monday.plusDays(2))
+        val tasks = List(6) { task(closed, due = at(monday.plusDays(1)), createdAt = created) } +
+            List(2) { task(closed, due = at(monday.plusDays(1)), createdAt = created).copy(status = TaskStatus.WONT_DO) } +
+            List(2) { task(null, createdAt = created) }
+
+        assertEquals(6, TaskTiming.completions(tasks, emptyList()).size)
+        assertEquals(2, TaskTiming.wontDoCount(tasks, week, zone))
+        // Done by due date and time to finish look at the 6 completed tasks only, all a day late.
+        assertEquals(DueDateRate(onTime = 0, total = 6), TaskTiming.dueDateRate(tasks, emptyList(), week, zone))
+        assertEquals(2.0, TaskTiming.medianDaysToFinish(tasks, week, zone)!!, 0.001)
+        assertEquals(0, TaskTiming.wontDoCount(tasks, week.endInclusive.plusDays(1)..week.endInclusive.plusDays(7), zone))
     }
 
     @Test

@@ -301,6 +301,12 @@
     <string name="taskFocusLogTitle">Log Focus Time</string>
     <string name="taskFocusLogSkip">Skip</string>
     <string name="taskCompletedSnackbar">Done: %1$s</string>
+    <string name="taskWontDo">Won\'t do</string>
+    <string name="taskWontDoInstead">Won\'t do instead</string>
+    <string name="taskWontDoSnackbar">Won\'t do: %1$s</string>
+    <string name="taskWontDoClosedOn">Closed on %1$s</string>
+    <string name="taskReopen">Reopen</string>
+    <string name="taskReopenDescription">Reopen %1$s</string>
     <string name="taskDetailsLabelDescription">Description</string>
     <string name="taskDetailsLabelAllDay">All day</string>
     <string name="taskDetailsLabelDueDateSet">Set Due Date</string>
@@ -366,6 +372,7 @@
     <string name="taskStatsCalibrationTitle">Estimation Calibration</string>
     <string name="taskStatsCompleted">Completed</string>
     <string name="taskStatsCreated">Created</string>
+    <string name="taskStatsWontDo">Won\'t do: %1$d</string>
     <string name="taskStatsEmpty">No data to display yet</string>
     <string name="calendarHeaderFri">F</string>
     <string name="calendarHeaderMon">M</string>

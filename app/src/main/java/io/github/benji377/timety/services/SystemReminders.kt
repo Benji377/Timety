@@ -92,9 +92,9 @@ class SystemReminders(
         armSafely("midnight widget refresh") { MidnightWidgetRefresh.schedule(context, clock) }
 
         val now = clock.instant()
-        // Only items with something ahead: completed or past ones were cancelled when they
+        // Only items with something ahead: closed or past ones were cancelled when they
         // changed, and re-cancelling each of them costs a dozen system calls on every start.
-        fun hasReminderAhead(task: TaskEntity) = !task.isCompleted &&
+        fun hasReminderAhead(task: TaskEntity) = task.isOpen &&
             (task.reminders.any { it.isAfter(now) } || task.due?.at?.isAfter(now) == true)
         taskRepository.allTasks.first()
             .map { it.task }

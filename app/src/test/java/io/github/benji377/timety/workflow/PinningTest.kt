@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.services.CompletionActions
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
@@ -26,7 +27,7 @@ import org.junit.runner.RunWith
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-/** Completing a one-off task unpins it for good; a recurring task stays pinned across rounds. */
+/** Closing a one-off task unpins it for good; a recurring task stays pinned across rounds. */
 @RunWith(AndroidJUnit4::class)
 class PinningTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -61,13 +62,39 @@ class PinningTest {
 
         taskViewModel.toggleTaskCompletion(storedTask())
         idle()
-        assertTrue(storedTask().isCompleted)
+        assertTrue(storedTask().isDone)
         assertNull("a done task has nothing to stay on top for", storedTask().pinnedAt)
 
         taskViewModel.toggleTaskCompletion(storedTask())
         idle()
-        assertTrue(!storedTask().isCompleted)
+        assertTrue(!storedTask().isDone)
         assertNull("reopening the task leaves it unpinned", storedTask().pinnedAt)
+    }
+
+    @Test
+    fun closingAsWontDo_unpinsIt_untilUndone() = drive {
+        val before = pinnedTask()
+        container.taskRepository.insertTask(before)
+        val taskViewModel = viewModels.get<TaskViewModel>()
+
+        taskViewModel.setStatus(before, TaskStatus.WONT_DO)
+        idle()
+        assertEquals(TaskStatus.WONT_DO, storedTask().status)
+        assertEquals(clock.instant(), storedTask().completedAt)
+        assertNull(storedTask().pinnedAt)
+
+        taskViewModel.updateTask(before)
+        idle()
+        assertEquals(before, storedTask())
+
+        // Reopening it later, from the list or its page, leaves it unpinned like a done task.
+        taskViewModel.setStatus(storedTask(), TaskStatus.WONT_DO)
+        idle()
+        taskViewModel.toggleTaskCompletion(storedTask())
+        idle()
+        assertTrue(storedTask().isOpen)
+        assertNull(storedTask().completedAt)
+        assertNull(storedTask().pinnedAt)
     }
 
     @Test
@@ -78,12 +105,12 @@ class PinningTest {
 
         taskViewModel.toggleTaskCompletion(before)
         idle()
-        assertTrue(storedTask().isCompleted)
+        assertTrue(storedTask().isDone)
         // The snackbar's Undo writes back the task as it was before the check.
         taskViewModel.updateTask(before)
 
         idle()
-        assertTrue(!storedTask().isCompleted)
+        assertTrue(!storedTask().isDone)
         assertEquals(pinnedAt, storedTask().pinnedAt)
     }
 
@@ -93,7 +120,7 @@ class PinningTest {
 
         CompletionActions(container.reminders, container.clock).completeTask(container.taskRepository, "t1")
 
-        assertTrue(storedTask().isCompleted)
+        assertTrue(storedTask().isDone)
         assertNull(storedTask().pinnedAt)
     }
 

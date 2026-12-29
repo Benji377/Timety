@@ -47,6 +47,7 @@ import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.NeoTabRow
 import io.github.benji377.timety.ui.components.common.TagDot
@@ -204,7 +205,16 @@ fun TargetSelectorBottomSheet(
                             { showCreateTag = true },
                         )
 
-                        TargetTab.TASKS -> TaskTab(recurringTasks, tasks, taskTags, selected, select)
+                        TargetTab.TASKS -> TaskTab(
+                            recurringTasks,
+                            // A "Won't do" task isn't offered again, unless it's the current target.
+                            tasks.filter {
+                                it.task.status != TaskStatus.WONT_DO || selected.isTarget(FocusTargetType.TASK, it.task.id)
+                            },
+                            taskTags,
+                            selected,
+                            select,
+                        )
                         TargetTab.HABITS -> HabitTab(habitsWithCompletions, unorderedStacks, selected) {
                             select(FocusTargetSelection.of(FocusTargetType.HABIT, it.id, it.name))
                         }
@@ -357,22 +367,22 @@ private fun TaskTab(
             ListItem(
                 leadingContent = {
                     Icon(
-                        if (task.isCompleted) AppIcons.CheckCircleFilled else AppIcons.TaskAlt,
+                        if (task.isDone) AppIcons.CheckCircleFilled else AppIcons.TaskAlt,
                         contentDescription = null,
-                        tint = if (task.isCompleted) SuccessColor else TaskColor,
+                        tint = if (task.isDone) SuccessColor else TaskColor,
                     )
                 },
                 content = {
                     Text(
                         task.title,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null,
+                        textDecoration = if (task.isDone) TextDecoration.LineThrough else null,
                     )
                 },
                 supportingContent = {
                     Text(
                         taskTags[task.id].orEmpty().joinToString(", ") { it.name }.ifBlank {
-                            if (task.isCompleted) stringResource(R.string.taskLabelCompleted) else stringResource(
+                            if (task.isDone) stringResource(R.string.taskLabelCompleted) else stringResource(
                                 R.string.globalLabelTask
                             )
                         },

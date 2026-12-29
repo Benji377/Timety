@@ -183,7 +183,7 @@ class ViewModelLogicTest {
         assertTrue(drive { container.taskRepository.getTaskById(task.id) }!!.pinnedAt != null)
         vm.toggleTaskCompletion(drive { container.taskRepository.getTaskById(task.id) }!!)
         idle()
-        assertTrue("checking it off unpins it", drive { container.taskRepository.getTaskById(task.id) }!!.let { it.isCompleted && it.pinnedAt == null })
+        assertTrue("checking it off unpins it", drive { container.taskRepository.getTaskById(task.id) }!!.let { it.isDone && it.pinnedAt == null })
     }
 
     private fun subtasksOf(taskId: String) =

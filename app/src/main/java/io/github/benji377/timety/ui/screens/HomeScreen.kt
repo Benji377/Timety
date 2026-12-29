@@ -44,6 +44,7 @@ import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
+import io.github.benji377.timety.ui.components.habit.AllPausedBanner
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
 import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitListTile
@@ -56,8 +57,6 @@ import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
-import io.github.benji377.timety.ui.components.habit.AllPausedBanner
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
@@ -72,6 +71,7 @@ import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.task.HomeTaskBuckets
 import io.github.benji377.timety.util.task.HomeTaskItem
@@ -198,10 +198,10 @@ fun HomeScreen(
     val pauses by habitViewModel.pauses.collectAsState()
     val allPaused = HabitPauses.currentOrNext(pauses, null, todayLocalDate)?.takeIf { it.covers(todayLocalDate) }
 
-    // Open pinned tasks of both kinds, oldest pin first; a done one-off task is never pinned.
+    // Open pinned tasks of both kinds, oldest pin first; a closed one-off task is never pinned.
     val pinnedRows = remember(tasks, recurringItems, upcomingWindowDays) {
         val now = clock.instant()
-        val oneOff = tasks.filter { !it.task.isCompleted }
+        val oneOff = tasks.filter { it.task.isOpen }
             .mapNotNull { task -> task.task.pinnedAt?.let { HomeTaskItem.OneOff(task, it) } }
         val recurring = recurringItems.map { it.task }.filter { it.pinnedAt != null }
             .map { HomeTaskItem.Recurring(it, RecurrenceUtils.statusOf(it, now, upcomingWindowDays)) }

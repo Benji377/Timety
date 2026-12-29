@@ -7,6 +7,7 @@ import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.isPausedOn
@@ -42,7 +43,8 @@ data class CalendarDayItems(
         ): CalendarDayItems {
             fun Instant.isOnDay() = atZone(zone).toLocalDate() == day
             return CalendarDayItems(
-                tasks = tasks.filter { it.task.due?.date(zone) == day }
+                // A task closed as "Won't do" was neither done nor is it still due.
+                tasks = tasks.filter { it.task.status != TaskStatus.WONT_DO && it.task.due?.date(zone) == day }
                     .sortedByDescending { it.task.priority.ordinal },
                 recurringDue = recurring.map { it.task }
                     .filter { it.dueDate.isOnDay() }

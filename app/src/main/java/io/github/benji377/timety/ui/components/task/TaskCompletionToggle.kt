@@ -25,7 +25,7 @@ import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
  * [taskViewModel] and, when the task was just checked off and the "ask to log focus time" setting
  * is on, offers to attach a focus session covering the time that went into it.
  *
- * Only completing a task prompts; unchecking one never does.
+ * Only completing a task prompts; reopening a done or "Won't do" one never does.
  */
 @Composable
 fun rememberTaskCompletionToggle(
@@ -74,7 +74,7 @@ fun rememberTaskCompletionToggle(
         { task ->
             taskViewModel.toggleTaskCompletion(task)
             when {
-                task.isCompleted -> Unit
+                !task.isOpen -> Unit
                 promptEnabled.value -> pendingTask = task
                 else -> offerUndo(task)
             }

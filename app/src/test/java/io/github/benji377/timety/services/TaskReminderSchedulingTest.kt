@@ -5,6 +5,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.testutil.Fixtures
 import io.github.benji377.timety.testutil.TestApplicationRule
 import io.github.benji377.timety.testutil.TestViewModels
@@ -126,7 +127,7 @@ class TaskReminderSchedulingTest {
     fun aTaskWithNothingAhead_armsNothing() {
         val noDue = Fixtures.task()
         val overdue = Fixtures.task(dueDate = Fixtures.inHours(-2))
-        val done = Fixtures.task(dueDate = Fixtures.inHours(2), reminders = listOf(Fixtures.inHours(1)), isCompleted = true)
+        val done = Fixtures.task(dueDate = Fixtures.inHours(2), reminders = listOf(Fixtures.inHours(1)), status = TaskStatus.DONE)
 
         listOf(noDue, overdue, done).forEach { scheduler().scheduleTaskReminders(it) }
 
@@ -166,9 +167,23 @@ class TaskReminderSchedulingTest {
         idle()
         assertTrue("checking it off cancels it", app.armedReminder(first) == null)
 
-        vm.toggleTaskCompletion(task.copy(reminders = listOf(moved), isCompleted = true))
+        vm.toggleTaskCompletion(task.copy(reminders = listOf(moved), status = TaskStatus.DONE))
         idle()
         assertTrue("unchecking brings it back", app.armedReminder(first)?.triggerAt == moved)
+
+        val open = task.copy(reminders = listOf(moved))
+        vm.setStatus(open, TaskStatus.WONT_DO)
+        idle()
+        assertTrue("closing it as Won't do cancels it", app.armedReminder(first) == null)
+        assertTrue(
+            "a Won't do task can't be completed from a notification",
+            !drive { CompletionActions(appRule.container.reminders, appRule.container.clock).completeTask(appRule.container.taskRepository, task.id) },
+        )
+
+        // The snackbar's Undo writes the task back as it was.
+        vm.updateTask(open)
+        idle()
+        assertTrue("undoing it brings it back", app.armedReminder(first)?.triggerAt == moved)
 
         vm.deleteTask(task)
         idle()
@@ -186,7 +201,7 @@ class TaskReminderSchedulingTest {
 
         assertTrue(completed)
         assertNull(app.armedReminder(taskSlot(task.id, 0)))
-        assertTrue(drive { repository.getTaskById(task.id)!!.isCompleted })
+        assertTrue(drive { repository.getTaskById(task.id)!!.isDone })
         assertTrue("a second completion changes nothing", !drive { CompletionActions(appRule.container.reminders, appRule.container.clock).completeTask(repository, task.id) })
     }
 

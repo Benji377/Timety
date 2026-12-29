@@ -31,6 +31,7 @@ import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskPlace
 import io.github.benji377.timety.data.model.task.TaskSize
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.UserProfileEntity
@@ -341,6 +342,29 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun backupThenRestore_keepsWontDo_andABackupWithoutStatusReadsTheDoneFlag() = drive {
+        val seeded = seedOneOfEverything(source)
+        val dropped = seeded.task.copy(id = "task-2", title = "Sort old photos", status = TaskStatus.WONT_DO)
+        source.taskRepository.insertTask(dropped)
+        val full = JSONObject(exportFrom(source).readText())
+
+        val written = full.getJSONArray("tasks").let { tasks -> (0 until tasks.length()).map(tasks::getJSONObject) }
+            .single { it.getString("id") == dropped.id }
+        assertEquals("WONT_DO", written.getString("status"))
+        assertTrue("older versions see it as not done", !written.getBoolean("isCompleted"))
+
+        target.backupService.importFromJson(full).getOrThrow()
+        assertEquals(dropped, target.taskRepository.getTaskById(dropped.id))
+
+        // A backup from before "Won't do" has only the done flag.
+        val tasks = full.getJSONArray("tasks")
+        (0 until tasks.length()).forEach { tasks.getJSONObject(it).remove("status") }
+        target.backupService.importFromJson(full).getOrThrow()
+        assertEquals(TaskStatus.DONE, target.taskRepository.getTaskById(seeded.task.id)!!.status)
+        assertEquals(TaskStatus.OPEN, target.taskRepository.getTaskById(dropped.id)!!.status)
+    }
+
+    @Test
     fun restoreBackupWithoutNotes_restoresEmptyNotes() = drive {
         seedOneOfEverything(source)
         val full = JSONObject(exportFrom(source).readText())
@@ -566,7 +590,7 @@ class BackupRoundTripTest {
             ),
             priority = Priority.VERY_HIGH,
             size = TaskSize.LARGE,
-            isCompleted = true,
+            status = TaskStatus.DONE,
             completedAt = now,
             createdAt = now,
             reminders = listOf(now.plus(1, ChronoUnit.DAYS)),

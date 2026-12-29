@@ -295,7 +295,7 @@ fun TaskListScreen(
                         )
                     }
                 } else {
-                    // Group tasks into overdue, due-today, upcoming, and completed buckets.
+                    // Group tasks into overdue, due-today, upcoming, and closed buckets.
                     val buckets = remember(processedTasks) { TaskBuckets.of(processedTasks, clock.instant()) }
 
                     val pinnedTitle = "${stringResource(R.string.commonLabelPinned)} (${buckets.pinned.size})"
@@ -396,7 +396,7 @@ private fun sortOptionLabel(option: TaskSortOption): String = when (option) {
 }
 
 /**
- * The task list's sections; completed tasks go to [done] whatever their due date, and open pinned
+ * The task list's sections; closed tasks, done or "Won't do", go to [done] whatever their due date, and open pinned
  * tasks to [pinned] (oldest pin first) whatever theirs.
  */
 private data class TaskBuckets(
@@ -418,7 +418,7 @@ private data class TaskBuckets(
             tasks.forEach { item ->
                 val task = item.task
                 when {
-                    task.isCompleted -> done.add(item)
+                    !task.isOpen -> done.add(item)
                     task.pinnedAt != null -> pinned.add(item)
                     task.due?.isOverdue(now, zone) == true -> overdue.add(item)
                     task.due?.date(zone) == today -> dueToday.add(item)

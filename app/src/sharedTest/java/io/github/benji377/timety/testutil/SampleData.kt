@@ -14,6 +14,7 @@ import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.SubtaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.user.DayRating
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
@@ -66,7 +67,7 @@ data class SampleData(val tag: TagEntity?) {
                 today,
                 Fixtures.task(TASK_OVERDUE, dueDate = Fixtures.inDays(-2)),
                 Fixtures.task(TASK_UPCOMING, dueDate = Fixtures.startOfDay(3), hasDueTime = false),
-                Fixtures.task(TASK_DONE, dueDate = Fixtures.inDays(-1), isCompleted = true),
+                Fixtures.task(TASK_DONE, dueDate = Fixtures.inDays(-1), status = TaskStatus.DONE),
             ).forEach { container.taskRepository.insertTask(it) }
             container.taskRepository.insertSubtask(SubtaskEntity(Fixtures.id(), today.id, SUBTASK))
             container.tagRepository.setItemTags(TaggedItemType.TASK, today.id, setOf(tag.id))

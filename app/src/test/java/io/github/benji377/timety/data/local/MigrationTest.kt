@@ -466,7 +466,7 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate9To10_addsAnEmptyPauseTable_whosePausesGoWithTheirHabit() {
+    fun migrate9To10_addsAnEmptyPauseTable_andTurnsTheTaskDoneFlagIntoAStatus() {
         val dbName = "migration-test-9-10"
 
         helper.createDatabase(dbName, 9).apply {
@@ -474,10 +474,36 @@ class MigrationTest {
                 "INSERT INTO habits (id, name, frequency, timesPerDay, createdAt, colorValue, sortOrder) " +
                     "VALUES ('bike', 'Bike ride', 'DAILY', 1, 0, 0, 0)"
             )
+            execSQL(
+                "INSERT INTO tasks (id, title, description, dueDay, location, priority, size, isCompleted, " +
+                    "completedAt, createdAt, reminders, pinnedAt) VALUES " +
+                    "('open', 'Call mum', '', 20000, '', 'HIGH', 'SMALL', 0, NULL, 5, '[]', 7), " +
+                    "('done', 'Pay rent', '', NULL, '', 'MEDIUM', 'MEDIUM', 1, 900, 6, '[]', NULL)"
+            )
+            execSQL("INSERT INTO subtasks (id, taskId, title, isCompleted, sortOrder) VALUES ('s1', 'open', 'Dial', 1, 0)")
+            execSQL("INSERT INTO tags (id, name, colorValue) VALUES ('home', 'Home', 0)")
+            execSQL("INSERT INTO task_tags (taskId, tagId) VALUES ('done', 'home')")
             close()
         }
 
         val db = helper.runMigrationsAndValidate(dbName, 10, true, MIGRATION_9_10)
+
+        db.query("SELECT id, status, completedAt, dueDay, priority, pinnedAt FROM tasks ORDER BY id").use { cursor ->
+            val rows = buildList {
+                while (cursor.moveToNext()) {
+                    add(listOf(cursor.getString(0), cursor.getString(1), cursor.getLongOrNull(2), cursor.getLongOrNull(3), cursor.getString(4), cursor.getLongOrNull(5)))
+                }
+            }
+            assertEquals(
+                listOf(
+                    listOf("done", "DONE", 900L, null, "MEDIUM", null),
+                    listOf("open", "OPEN", null, 20000L, "HIGH", 7L),
+                ),
+                rows,
+            )
+        }
+        db.query("SELECT taskId, isCompleted FROM subtasks").use { assertTrue(it.moveToFirst()); assertEquals("open", it.getString(0)); assertEquals(1, it.getInt(1)) }
+        db.query("SELECT taskId FROM task_tags").use { assertTrue(it.moveToFirst()); assertEquals("done", it.getString(0)) }
 
         db.query("SELECT COUNT(*) FROM habit_pauses").use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
         db.execSQL("PRAGMA foreign_keys = ON")

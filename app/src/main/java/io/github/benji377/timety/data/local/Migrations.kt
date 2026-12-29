@@ -3,6 +3,7 @@ package io.github.benji377.timety.data.local
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.benji377.timety.data.model.focus.FocusTargetType
+import io.github.benji377.timety.data.model.task.TaskStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -529,9 +530,13 @@ private fun goalDeadlinesToDays(db: SupportSQLiteDatabase) {
     }
 }
 
-/** Pausing habits (#336): a table of paused day ranges, one habit's or every habit's. None yet. */
+/**
+ * Pausing habits (#336): a table of paused day ranges, one habit's or every habit's. None yet.
+ * Closing a task as "Won't do" (#337): a task's done flag becomes a status, open or done.
+ */
 val MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
+        taskDoneFlagToStatus(db)
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `habit_pauses` (`id` TEXT NOT NULL, `habitId` TEXT, " +
                     "`firstDay` INTEGER NOT NULL, `lastDay` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`habitId`) " +
@@ -539,6 +544,25 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_pauses_habitId` ON `habit_pauses` (`habitId`)")
     }
+}
+
+/** Replaces the tasks' `isCompleted` flag with a `status` column; every task is open or done. */
+private fun taskDoneFlagToStatus(db: SupportSQLiteDatabase) {
+    rebuildTable(
+        db,
+        table = "tasks",
+        children = listOf("subtasks", "task_tags"),
+        definition = "`id` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT NOT NULL, " +
+                "`dueAt` INTEGER, `dueDay` INTEGER, `location` TEXT NOT NULL, `priority` TEXT NOT NULL, " +
+                "`size` TEXT NOT NULL, `status` TEXT NOT NULL, `completedAt` INTEGER, " +
+                "`createdAt` INTEGER NOT NULL, `reminders` TEXT NOT NULL, `place` TEXT, `pinnedAt` INTEGER, " +
+                "PRIMARY KEY(`id`)",
+        columns = "`id`, `title`, `description`, `dueAt`, `dueDay`, `location`, `priority`, `size`, " +
+                "`status`, `completedAt`, `createdAt`, `reminders`, `place`, `pinnedAt`",
+        select = "`id`, `title`, `description`, `dueAt`, `dueDay`, `location`, `priority`, `size`, " +
+                "CASE WHEN `isCompleted` = 1 THEN '${TaskStatus.DONE.name}' ELSE '${TaskStatus.OPEN.name}' END, " +
+                "`completedAt`, `createdAt`, `reminders`, `place`, `pinnedAt`",
+    )
 }
 
 /** All migrations, in order, to register on the Room builder. */

@@ -6,6 +6,7 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
@@ -27,7 +28,7 @@ class PeriodSummaryTest {
         id = id,
         title = id,
         dueAt = due,
-        isCompleted = completedAt != null,
+        status = if (completedAt != null) TaskStatus.DONE else TaskStatus.OPEN,
         completedAt = completedAt,
         createdAt = at(monday.minusDays(30), 9),
     )
@@ -71,6 +72,8 @@ class PeriodSummaryTest {
                 task("late", at(monday.minusDays(3), 10), completedAt = at(monday, 12)),
                 task("next-week", at(sunday.plusDays(1), 10)),
                 task("no-due-done", null, completedAt = at(monday.plusDays(2), 8)),
+                // Closed as "Won't do": neither due any more nor completed.
+                task("dropped", at(monday, 11), completedAt = at(monday, 9)).copy(status = TaskStatus.WONT_DO),
             )
         )
         assertEquals(2, summary.tasksDue)

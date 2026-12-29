@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.common.PinnedMarker
@@ -48,7 +49,7 @@ import java.time.LocalDate
 /**
  * Card row for a single task: checkbox, title/description, optional subtask progress, priority and
  * effort chips and tags, with the due date and time in the top-right corner. Border color reflects
- * completion, overdue, and due-today state. When [enableDismissible] and [onDelete] are set,
+ * completion (muted for "Won't do"), overdue, and due-today state. When [enableDismissible] and [onDelete] are set,
  * swiping end-to-start asks for confirmation before deleting.
  */
 @Composable
@@ -68,7 +69,8 @@ fun TaskListTile(
     dateFormatCode: String = LocalDateFormatSettings.current.dateFormatCode,
     margin: PaddingValues = AppTheme.listTileScreenMargin,
 ) {
-    val borderColor = getBorderColor(task, isOverdue, LocalDate.now(LocalClock.current))
+    val borderColor =
+        getBorderColor(task, isOverdue, LocalDate.now(LocalClock.current), MaterialTheme.colorScheme.outline)
 
     val card = @Composable {
         NeoListTile(
@@ -87,8 +89,9 @@ fun TaskListTile(
                     .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Checkbox(
-                    checked = task.isCompleted,
+                // A "Won't do" task gets a muted mark instead; tapping either reopens a closed task.
+                if (task.status == TaskStatus.WONT_DO) WontDoMark(task.title, onToggleCompleted) else Checkbox(
+                    checked = task.isDone,
                     onCheckedChange = { onToggleCompleted() },
                     // Material3's Checkbox takes no content description, so the title is set here.
                     modifier = Modifier.semantics { contentDescription = task.title },
@@ -104,8 +107,8 @@ fun TaskListTile(
                         Text(
                             text = task.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null,
-                                color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                textDecoration = if (task.isDone) TextDecoration.LineThrough else null,
+                                color = if (!task.isOpen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = AppTheme.fwBold,
                             ),
                             modifier = Modifier.weight(1f, fill = false),
@@ -126,7 +129,7 @@ fun TaskListTile(
                         size = task.size,
                         subtasksCompleted = subtasksCompleted,
                         subtasksTotal = subtasksTotal,
-                        barColor = if (task.isCompleted) SuccessColor else borderColor,
+                        barColor = if (task.isDone) SuccessColor else borderColor,
                     )
 
                     if (tags.isNotEmpty()) {
@@ -205,8 +208,10 @@ internal fun SubtaskCount(completed: Int, total: Int) {
     }
 }
 
-private fun getBorderColor(task: TaskEntity, isOverdue: Boolean, today: LocalDate): Color {
-    if (task.isCompleted) return SuccessColor
+/** [mutedColor] is for a task closed as "Won't do". */
+private fun getBorderColor(task: TaskEntity, isOverdue: Boolean, today: LocalDate, mutedColor: Color): Color {
+    if (task.isDone) return SuccessColor
+    if (task.status == TaskStatus.WONT_DO) return mutedColor
     if (isOverdue) return ErrorColor
     return if (task.due?.date() == today) WarningColor else TaskColor
 }

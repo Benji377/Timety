@@ -5,6 +5,7 @@ import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +21,7 @@ class EveningSummaryTest {
         id = title,
         title = title,
         dueAt = due,
-        isCompleted = done,
+        status = if (done) TaskStatus.DONE else TaskStatus.OPEN,
         createdAt = Instant.EPOCH,
     )
 
@@ -41,6 +42,7 @@ class EveningSummaryTest {
             habits = listOf(habit("Read", done = true)),
             tasks = listOf(
                 task("Done", now.minus(1, ChronoUnit.DAYS), done = true),
+                task("Dropped", now.minus(1, ChronoUnit.DAYS)).copy(status = TaskStatus.WONT_DO),
                 task("Later", now.plus(1, ChronoUnit.DAYS)),
                 task("Undated", null),
             ),

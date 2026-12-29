@@ -3,6 +3,7 @@ package io.github.benji377.timety.util.stats
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.task.due
 import java.time.Instant
@@ -150,9 +151,10 @@ data class PeriodSummary(
                 .values.sum()
 
             return PeriodSummary(
-                tasksDue = tasks.count { task -> task.due?.let { inRange(it.at) } == true } +
+                // A task closed as "Won't do" is no longer due.
+                tasksDue = tasks.count { task -> task.status != TaskStatus.WONT_DO && task.due?.let { inRange(it.at) } == true } +
                     recurring.count { inRange(it.task.dueDate) },
-                tasksCompleted = tasks.count { it.isCompleted && it.completedAt != null && inRange(it.completedAt) } +
+                tasksCompleted = tasks.count { it.isDone && it.completedAt != null && inRange(it.completedAt) } +
                     recurring.sumOf { item -> item.completed.count { inRange(it.completedAt) } },
                 habitCheckIns = habitCompletions.count { inRange(it) },
                 focusSessions = sessions.count { inRange(it.startTime) },

@@ -8,6 +8,7 @@ import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.withDue
@@ -32,15 +33,15 @@ object Fixtures {
         dueDate: Instant? = null,
         hasDueTime: Boolean = true,
         reminders: List<Instant> = emptyList(),
-        isCompleted: Boolean = false,
+        status: TaskStatus = TaskStatus.OPEN,
         description: String = "",
     ) = TaskEntity(
         id = id(),
         title = title,
         description = description,
         reminders = reminders,
-        isCompleted = isCompleted,
-        completedAt = if (isCompleted) clock.instant() else null,
+        status = status,
+        completedAt = if (status == TaskStatus.OPEN) null else clock.instant(),
         createdAt = clock.instant(),
     ).withDue(dueDate?.let { Due(it, hasDueTime) })
 

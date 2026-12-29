@@ -11,6 +11,7 @@ import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -52,13 +53,15 @@ class CalendarDayItemsTest {
     ) = CalendarDayItems.of(day, tasks, recurring, habits, emptyList(), zone)
 
     @Test
-    fun tasks_dueThatDay_highestPriorityFirst() {
+    fun tasks_dueThatDay_highestPriorityFirst_leavingOutWontDo() {
+        val dropped = task("dropped", monday, Priority.VERY_HIGH)
         val items = itemsOn(
             monday,
             tasks = listOf(
                 task("low", monday, Priority.LOW),
                 task("tomorrow", monday.plusDays(1), Priority.VERY_HIGH),
                 task("high", monday, Priority.HIGH),
+                dropped.copy(task = dropped.task.copy(status = TaskStatus.WONT_DO)),
             ),
         )
         assertEquals(listOf("high", "low"), items.tasks.map { it.task.id })

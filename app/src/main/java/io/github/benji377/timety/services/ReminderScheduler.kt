@@ -26,7 +26,7 @@ class ReminderScheduler private constructor(private val context: Context, privat
 
     /** Re-arms [task]'s reminders; one already showing stays, so a resync can't swallow it. */
     fun scheduleTaskReminders(task: TaskEntity) {
-        if (task.isCompleted) {
+        if (!task.isOpen) {
             cancelTaskReminders(task.id)
             return
         }
