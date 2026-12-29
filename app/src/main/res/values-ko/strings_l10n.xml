@@ -576,6 +576,7 @@
     <string name="settingsPageGeneralSummary">테마, 인사말, 언어, 형식, 태그</string>
     <string name="settingsPageMoodSummary">기분 체크인, 요일, 시간</string>
     <string name="settingsPageNotificationsSummary">알림 시간 및 백그라운드 활동</string>
+    <string name="settingsPageHabitsSummary">Pause all habits and check-in notes</string>
     <string name="settingsPageTasksSummary">예정된 할 일 기간</string>
     <string name="settingsSectionAbout">정보</string>
     <string name="settingsSectionAdvanced">고급</string>
@@ -854,4 +855,44 @@
     <plurals name="quickHabitEveryMinutes">
         <item quantity="other">%d분마다</item>
     </plurals>
+    <string name="habitPauseTitle">Pause habit</string>
+    <string name="habitPauseAllTitle">Pause all habits</string>
+    <string name="habitPauseFrom">From</string>
+    <string name="habitPauseUntilDate">Until a date</string>
+    <string name="habitPauseLastDay">Last paused day</string>
+    <string name="habitPauseUntilResumed">Until I resume it</string>
+    <string name="habitPauseEndBeforeStart">Can\'t end before it starts</string>
+    <string name="habitPauseInfo">Streaks are kept, and reminders stop.</string>
+    <string name="habitPauseAction">Pause</string>
+    <string name="habitPauseResume">Resume</string>
+    <string name="habitPausedHeadline">Paused</string>
+    <string name="habitPausedStartsOn">Pause starts on %1$s</string>
+    <string name="habitPausedAllHeadline">All habits are paused</string>
+    <string name="habitPausedBackOn">Back on %1$s</string>
+    <string name="habitPausedNoEnd">Until you resume it</string>
+    <string name="habitPausedUntil">until %1$s</string>
+    <string name="habitPausedNoEndDate">No end date</string>
+    <string name="habitPausedAllUntil">All habits paused until %1$s</string>
+    <string name="habitPausedAllNoEndDate">All habits paused with no end date</string>
+    <string name="habitPausedAllStartsOn">All habits paused from %1$s</string>
+    <string name="habitListSectionPaused">Paused</string>
+    <string name="settingsPauseAllInfo">For illness or holidays</string>
+    <string name="settingsResumeAll">Resume all habits</string>
+    <string name="settingsCancelPauseAll">Cancel the pause of all habits</string>
+    <plurals name="statsPausedDays">
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="statsHabitPausedRange">Paused %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">Paused since %1$s · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="other">Paused %1$d times · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">All habits paused %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">All habits paused since %1$s · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="other">All habits paused %1$d times · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">First week after a pause</string>
+    <string name="statsPatternPausedYearLabel">Paused in the past year</string>
+    <string name="statsPatternPausedYearValue">%1$d of %2$d days</string>
 </resources>
