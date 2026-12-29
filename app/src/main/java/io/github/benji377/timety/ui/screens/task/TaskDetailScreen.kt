@@ -9,6 +9,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,7 +30,6 @@ import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskSize
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
-import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.DetailTopBarActions
 import io.github.benji377.timety.ui.components.common.DraggableReorderColumn
 import io.github.benji377.timety.ui.components.common.FormSectionHeader
@@ -37,9 +37,12 @@ import io.github.benji377.timety.ui.components.common.NeoDatePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.prototype.DeleteTaskDialog
+import io.github.benji377.timety.ui.prototype.WontDoButton
+import io.github.benji377.timety.ui.prototype.WontDoCard
+import io.github.benji377.timety.ui.prototype.WontDoMockup
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
-import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.rememberFormSource
@@ -142,6 +145,26 @@ fun TaskDetailScreen(
     val reminderInPastMsg = stringResource(R.string.reminderCustomInPast)
     val remindersShiftedMsg = stringResource(R.string.reminderShifted)
 
+    // Mockup for #337: closing as "Won't do" unpins the task, and Undo restores the pin.
+    val wontDoAt = taskId?.let { WontDoMockup.closed[it] }
+    val isOpen = existingTask != null && !existingTask.isCompleted && wontDoAt == null
+    fun closeAsWontDo(task: TaskEntity) {
+        val wasPinned = task.pinnedAt != null
+        WontDoMockup.close(task.id, clock.instant())
+        if (wasPinned) taskViewModel.setPinned(task.id, false)
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                "Closed as \"Won't do\"",
+                actionLabel = "Undo",
+                withDismissAction = true,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                WontDoMockup.reopen(task.id)
+                if (wasPinned) taskViewModel.setPinned(task.id, true)
+            }
+        }
+    }
+
     // A non-null target keeps its picker dialog open.
     var pickerTarget by remember { mutableStateOf<PickerTarget?>(null) }
 
@@ -185,7 +208,7 @@ fun TaskDetailScreen(
                         onDelete = { showDeleteConfirm = true },
                         onEdit = { isEditing = true },
                         // A done task has nothing to stay on top for.
-                        isPinned = existingTask?.takeIf { !it.isCompleted }?.let { it.pinnedAt != null },
+                        isPinned = existingTask?.takeIf { !it.isCompleted && wontDoAt == null }?.let { it.pinnedAt != null },
                         onTogglePin = {
                             existingTask?.let { taskViewModel.setPinned(it.id, it.pinnedAt == null) }
                         },
@@ -230,6 +253,11 @@ fun TaskDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
+            if (!isEditing && wontDoAt != null) item {
+                WontDoCard(closedAt = wontDoAt, onReopen = { taskId?.let(WontDoMockup::reopen) })
+                Spacer(Modifier.height(AppTheme.spaceMedium))
+            }
+
             // The basics: title, tags, description.
             item {
                 FormSectionHeader(
@@ -387,24 +415,31 @@ fun TaskDetailScreen(
                     })
                 }
             }
+            // An open task can be closed without doing it, at the end of its page.
+            if (!isEditing && isOpen && existingTask != null) item {
+                Spacer(Modifier.height(AppTheme.spaceXLarge))
+                WontDoButton(onClick = { closeAsWontDo(existingTask) })
+            }
             item { Spacer(Modifier.height(AppTheme.space3XLarge)) }
         }
     }
 
-    // Delete confirmation dialog.
-    ConfirmationDialog(
-        visible = showDeleteConfirm,
-        title = stringResource(R.string.taskDeleteTitle),
-        content = stringResource(R.string.taskDeleteContent),
-        confirmLabel = stringResource(R.string.commonLabelDelete),
-        confirmColor = ErrorColor,
-        onConfirm = {
-            existingTask?.let { taskViewModel.deleteTask(it) }
-            showDeleteConfirm = false
-            onNavigateBack()
-        },
-        onDismiss = { showDeleteConfirm = false }
-    )
+    // Delete confirmation dialog; an open task gets "Won't do instead" too.
+    if (showDeleteConfirm) {
+        DeleteTaskDialog(
+            offerWontDo = isOpen,
+            onWontDo = {
+                existingTask?.let(::closeAsWontDo)
+                showDeleteConfirm = false
+            },
+            onDelete = {
+                existingTask?.let { taskViewModel.deleteTask(it) }
+                showDeleteConfirm = false
+                onNavigateBack()
+            },
+            onDismiss = { showDeleteConfirm = false },
+        )
+    }
 
     // Date, time, and custom reminder pickers.
     pickerTarget?.let { target ->

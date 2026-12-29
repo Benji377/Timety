@@ -46,6 +46,8 @@ import io.github.benji377.timety.ui.components.stats.bucketAxisLabel
 import io.github.benji377.timety.ui.components.stats.comparisonText
 import io.github.benji377.timety.ui.components.stats.currentBucketIndex
 import io.github.benji377.timety.ui.components.stats.rememberStatsPeriodState
+import io.github.benji377.timety.ui.prototype.WontDoMockup
+import io.github.benji377.timety.ui.prototype.WontDoStatsLine
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.SuccessColor
@@ -54,6 +56,7 @@ import io.github.benji377.timety.ui.theme.WarningAccent
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.AppUtils
+import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
@@ -71,7 +74,6 @@ import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.TagStats
 import io.github.benji377.timety.util.stats.TaskTiming
 import io.github.benji377.timety.util.tag.TagFilter
-import io.github.benji377.timety.ui.utils.LocalClock
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -188,6 +190,12 @@ fun StatsTasksScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceLarge)) {
                     LegendLabel(SuccessColor, stringResource(R.string.taskStatsCompleted))
                     LegendLabel(WarningColor, stringResource(R.string.taskStatsCreated))
+                }
+                // Mockup for #337.
+                val wontDo = WontDoMockup.countIn(range, zone)
+                if (wontDo > 0) {
+                    Spacer(Modifier.height(AppTheme.spaceMedium))
+                    WontDoStatsLine(wontDo)
                 }
             }
         }

@@ -44,6 +44,7 @@ import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
+import io.github.benji377.timety.ui.components.habit.AllPausedBanner
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
 import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitListTile
@@ -53,11 +54,10 @@ import io.github.benji377.timety.ui.components.task.RecurringTaskListTile
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
+import io.github.benji377.timety.ui.prototype.WontDoMockup
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
-import io.github.benji377.timety.ui.components.habit.AllPausedBanner
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
@@ -72,6 +72,7 @@ import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.task.HomeTaskBuckets
 import io.github.benji377.timety.util.task.HomeTaskItem
@@ -103,7 +104,9 @@ fun HomeScreen(
     onOpenNameSetting: () -> Unit = {},
 ) {
     val clock = LocalClock.current
-    val tasks by taskViewModel.allTasks.collectAsState()
+    val allTasks by taskViewModel.allTasks.collectAsState()
+    // Mockup for #337: "Won't do" tasks leave Home.
+    val tasks = allTasks.filter { !WontDoMockup.isWontDo(it.task.id) }
     val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
     val unorderedStacks by habitViewModel.unorderedStacks.collectAsState()
     val userProfile by userViewModel.userProfile.collectAsState()

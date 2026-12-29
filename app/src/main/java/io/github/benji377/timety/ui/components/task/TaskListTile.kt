@@ -34,6 +34,9 @@ import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.ui.components.common.SwipeToDeleteBox
 import io.github.benji377.timety.ui.components.common.TagChips
+import io.github.benji377.timety.ui.prototype.WontDoLabel
+import io.github.benji377.timety.ui.prototype.WontDoMark
+import io.github.benji377.timety.ui.prototype.WontDoMockup
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
@@ -68,7 +71,14 @@ fun TaskListTile(
     dateFormatCode: String = LocalDateFormatSettings.current.dateFormatCode,
     margin: PaddingValues = AppTheme.listTileScreenMargin,
 ) {
-    val borderColor = getBorderColor(task, isOverdue, LocalDate.now(LocalClock.current))
+    // Mockup for #337: a "Won't do" task is muted, with a mark in place of the checkbox.
+    val isWontDo = WontDoMockup.isWontDo(task.id)
+    val borderColor = if (isWontDo) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        getBorderColor(task, isOverdue, LocalDate.now(LocalClock.current))
+    }
+    val isClosed = task.isCompleted || isWontDo
 
     val card = @Composable {
         NeoListTile(
@@ -87,7 +97,7 @@ fun TaskListTile(
                     .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Checkbox(
+                if (isWontDo) WontDoMark(onReopen = { WontDoMockup.reopen(task.id) }) else Checkbox(
                     checked = task.isCompleted,
                     onCheckedChange = { onToggleCompleted() },
                     // Material3's Checkbox takes no content description, so the title is set here.
@@ -105,13 +115,14 @@ fun TaskListTile(
                             text = task.title,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null,
-                                color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                color = if (isClosed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = AppTheme.fwBold,
                             ),
                             modifier = Modifier.weight(1f, fill = false),
                         )
                         if (task.pinnedAt != null) PinnedMarker()
                     }
+                    if (isWontDo) WontDoLabel()
                     if (showDescription && task.description.isNotEmpty()) {
                         Text(
                             text = task.description,
@@ -126,7 +137,7 @@ fun TaskListTile(
                         size = task.size,
                         subtasksCompleted = subtasksCompleted,
                         subtasksTotal = subtasksTotal,
-                        barColor = if (task.isCompleted) SuccessColor else borderColor,
+                        barColor = if (task.isCompleted && !isWontDo) SuccessColor else borderColor,
                     )
 
                     if (tags.isNotEmpty()) {
