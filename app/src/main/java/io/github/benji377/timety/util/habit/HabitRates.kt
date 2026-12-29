@@ -1,6 +1,7 @@
 package io.github.benji377.timety.util.habit
 
 import io.github.benji377.timety.data.model.habit.HabitEntity
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.schedule
@@ -20,6 +21,7 @@ data class HabitRate(val done: Int, val expected: Int) {
 /**
  * How well habits kept to their schedule in a date range. Only days up to today and from the
  * habit's first day count, so a running period or a new habit isn't judged on days it never had.
+ * Paused days aren't expected either, unless the habit was checked in on them anyway.
  */
 object HabitRates {
     private const val DAYS_PER_WEEK = 7
@@ -55,15 +57,16 @@ object HabitRates {
         range: ClosedRange<LocalDate>,
         today: LocalDate,
         zone: ZoneId,
-    ): HabitRate = total(habits.map { of(it.habit, completionDays(it, zone), range, today, zone) })
+    ): HabitRate = total(habits.map { of(it.habit, completionDays(it, zone), range, today, zone, it.pauses) })
 
-    /** The rate of [habit] in [range], given the days in [completions]. */
+    /** The rate of [habit] in [range], given the days in [completions] and the [pauses] that apply to it. */
     fun of(
         habit: HabitEntity,
         completions: List<LocalDate>,
         range: ClosedRange<LocalDate>,
         today: LocalDate,
         zone: ZoneId,
+        pauses: List<HabitPauseEntity> = emptyList(),
     ): HabitRate {
         val createdOn = habit.createdAt.atZone(zone).toLocalDate()
         val firstDay = minOf(createdOn, completions.minOrNull() ?: createdOn)
@@ -72,19 +75,21 @@ object HabitRates {
         if (from.isAfter(to)) return HabitRate(0, 0)
 
         val doneDays = completions.filterTo(HashSet()) { it in from..to }
+        // A day checked in on anyway counts as a normal day.
+        val paused: (LocalDate) -> Boolean = { day -> day !in doneDays && pauses.any { it.covers(day) } }
         return when (val schedule = habit.schedule) {
-            HabitSchedule.Daily -> HabitRate(doneDays.size, daysBetween(from, to))
+            HabitSchedule.Daily -> HabitRate(doneDays.size, daysIn(from, to).count { !paused(it) })
             // All seven days for a broken row without any, so it expects something.
             is HabitSchedule.OnWeekdays ->
-                exactWeekdays(schedule.days.ifEmpty { (1..DAYS_PER_WEEK).toSet() }, doneDays, from, to)
+                exactWeekdays(schedule.days.ifEmpty { (1..DAYS_PER_WEEK).toSet() }, doneDays, from, to, paused)
             is HabitSchedule.PerWeek -> flexible(
-                schedule.target, doneDays, from, to,
+                schedule.target, doneDays, from, to, paused,
                 periodStart = AppDateUtils::startOfWeekMonday,
                 periodEnd = { it.plusDays(DAYS_PER_WEEK - 1L) },
             )
 
             is HabitSchedule.PerMonth -> flexible(
-                schedule.target, doneDays, from, to,
+                schedule.target, doneDays, from, to, paused,
                 periodStart = { it.withDayOfMonth(1) },
                 periodEnd = { it.plusMonths(1).minusDays(1) },
             )
@@ -92,6 +97,30 @@ object HabitRates {
     }
 
     /** All [rates] taken together, weighing each check-in equally. */
+    /**
+     * The rate of [habits] in the [AFTER_PAUSE_DAYS] days after each of their pauses that ended in
+     * [window], all combined; null when no pause ended there at least that long before [today].
+     * A pause of every habit counts once for each habit.
+     */
+    fun afterPauses(
+        habits: List<HabitWithCompletions>,
+        window: ClosedRange<LocalDate>,
+        today: LocalDate,
+        zone: ZoneId,
+    ): HabitRate? {
+        val rates = habits.flatMap { item ->
+            val days by lazy { completionDays(item, zone) }
+            item.pauses
+                .mapNotNull { it.lastDay }
+                .filter { it in window && !it.plusDays(AFTER_PAUSE_DAYS).isAfter(today) }
+                .map { end -> of(item.habit, days, end.plusDays(1)..end.plusDays(AFTER_PAUSE_DAYS), today, zone, item.pauses) }
+        }
+        return rates.takeIf { it.isNotEmpty() }?.let(::total)
+    }
+
+    /** The days after a pause that tell whether a habit was picked up again. */
+    const val AFTER_PAUSE_DAYS = 7L
+
     fun total(rates: Collection<HabitRate>): HabitRate =
         HabitRate(rates.sumOf { it.done }, rates.sumOf { it.expected })
 
@@ -100,20 +129,21 @@ object HabitRates {
         doneDays: Set<LocalDate>,
         from: LocalDate,
         to: LocalDate,
+        paused: (LocalDate) -> Boolean,
     ): HabitRate {
-        val expected = generateSequence(from) { it.plusDays(1) }
-            .takeWhile { !it.isAfter(to) }
-            .count { it.dayOfWeek.value in weekdays }
+        val expected = daysIn(from, to).count { it.dayOfWeek.value in weekdays && !paused(it) }
         return HabitRate(doneDays.count { it.dayOfWeek.value in weekdays }, expected)
     }
 
-    // Each week or month expects its target in proportion to the days of it in the range, which
-    // also covers a week split by a month's edge. Early check-ins never read above 100%.
+    // Each week or month expects its target in proportion to the days of it in the range that
+    // aren't paused, which also covers a week split by a month's edge. Early check-ins never read
+    // above 100%.
     private fun flexible(
         target: Int,
         doneDays: Set<LocalDate>,
         from: LocalDate,
         to: LocalDate,
+        paused: (LocalDate) -> Boolean,
         periodStart: (LocalDate) -> LocalDate,
         periodEnd: (LocalDate) -> LocalDate,
     ): HabitRate {
@@ -124,12 +154,16 @@ object HabitRates {
             val end = periodEnd(start)
             val overlapFrom = maxOf(start, from)
             val overlapTo = minOf(end, to)
-            expected += target.toDouble() * daysBetween(overlapFrom, overlapTo) / daysBetween(start, end)
+            val activeDays = daysIn(overlapFrom, overlapTo).count { !paused(it) }
+            expected += target.toDouble() * activeDays / daysBetween(start, end)
             done += minOf(doneDays.count { it in overlapFrom..overlapTo }, target)
             start = end.plusDays(1)
         }
         return HabitRate(done, maxOf(ceil(expected - ROUNDING_TOLERANCE).toInt(), done))
     }
+
+    private fun daysIn(from: LocalDate, to: LocalDate): Sequence<LocalDate> =
+        generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
 
     private fun daysBetween(from: LocalDate, to: LocalDate): Int =
         ChronoUnit.DAYS.between(from, to).toInt() + 1

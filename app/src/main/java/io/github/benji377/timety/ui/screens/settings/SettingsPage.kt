@@ -12,7 +12,8 @@ import io.github.benji377.timety.ui.theme.WarningAccent
 
 /**
  * A settings subpage. The landing list and the nav graph are both built from [entries], so a new
- * page needs only an entry here and a branch in [SettingsPageScreen].
+ * page needs only an entry here and a branch in [SettingsPageScreen]. A page that isn't [onLanding]
+ * is opened another way, such as About from the landing page's top bar.
  */
 enum class SettingsPage(
     private val routeSegment: String,
@@ -20,6 +21,7 @@ enum class SettingsPage(
     @param:StringRes val summaryRes: Int,
     @param:DrawableRes val iconRes: Int,
     val iconTint: Color,
+    val onLanding: Boolean = true,
 ) {
     GENERAL(
         "general",
@@ -41,6 +43,13 @@ enum class SettingsPage(
         R.string.settingsPageTasksSummary,
         R.drawable.ic_task_alt,
         TaskColor,
+    ),
+    HABITS(
+        "habits",
+        R.string.globalLabelHabits,
+        R.string.settingsPageHabitsSummary,
+        R.drawable.ic_alarm,
+        HabitColor,
     ),
     MOOD(
         "mood",
@@ -83,6 +92,7 @@ enum class SettingsPage(
         R.string.settingsPageAboutSummary,
         R.drawable.ic_info,
         FocusColor,
+        onLanding = false,
     );
 
     /** Nav route of this page, nested under [AppRoute.SETTINGS]. */

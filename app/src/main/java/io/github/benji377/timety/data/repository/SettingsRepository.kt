@@ -82,6 +82,7 @@ enum class AccordionKey(val storageKey: String, val defaultExpanded: Boolean) {
     HABITS_DUE_TODAY("habits_due_today", true),
     HABITS_UPCOMING("habits_upcoming", false),
     HABITS_DONE("habits_done", false),
+    HABITS_PAUSED("habits_paused", false),
 }
 
 /** Repository for user preferences backed by DataStore, covering theme, formatting, and reminder-timing settings. */

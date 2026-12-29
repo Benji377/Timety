@@ -42,6 +42,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.form.HabitInput
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.withSchedule
 import io.github.benji377.timety.ui.components.common.AppearanceFields
@@ -65,7 +66,10 @@ import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
 import io.github.benji377.timety.ui.components.common.rememberAutoFocus
 import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
+import io.github.benji377.timety.ui.components.habit.HabitPauseDialog
+import io.github.benji377.timety.ui.components.habit.HabitPausedCard
 import io.github.benji377.timety.ui.components.habit.HabitTodayCard
+import io.github.benji377.timety.ui.components.habit.PauseHabitButton
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -79,14 +83,17 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.utils.rememberFormSource
 import io.github.benji377.timety.ui.utils.rememberInputsWithValue
+import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitPlacement
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.habit.isPausedOn
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.util.UUID
@@ -178,6 +185,16 @@ fun HabitDetailScreen(
     var showColorPicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    // The pause dialog's own state: shown, and the pause it changes (null for a new one).
+    var showPauseDialog by remember { mutableStateOf(false) }
+    var editedPause by remember { mutableStateOf<HabitPauseEntity?>(null) }
+    val pauses by habitViewModel.pauses.collectAsState()
+    val today by rememberToday()
+    // A pause of every habit shows while it runs; the habit's own also while still to come.
+    val globalPause = HabitPauses.currentOrNext(pauses, null, today)?.takeIf { it.covers(today) }
+    val ownPause = habitId?.let { HabitPauses.currentOrNext(pauses, it, today) }
+    val shownPause = globalPause ?: ownPause
+    val pausedNow = existingWithCompletions?.isPausedOn(today) == true
 
     var stackNameExpanded by remember { mutableStateOf(false) }
     var showNewStackDialog by remember { mutableStateOf(false) }
@@ -291,6 +308,18 @@ fun HabitDetailScreen(
             },
             onDismiss = { showDeleteDialog = false },
         )
+        if (showPauseDialog && habitId != null) {
+            HabitPauseDialog(
+                habitId = habitId,
+                today = today,
+                initial = editedPause,
+                onSave = {
+                    habitViewModel.savePause(it)
+                    showPauseDialog = false
+                },
+                onDismiss = { showPauseDialog = false },
+            )
+        }
 
         LazyColumn(
             modifier = Modifier
@@ -298,6 +327,19 @@ fun HabitDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
+            if (!isEditing && shownPause != null) item {
+                HabitPausedCard(
+                    pause = shownPause,
+                    today = today,
+                    onResume = { habitViewModel.endPause(shownPause) },
+                    onEdit = if (shownPause.habitId == null) null else {
+                        {
+                            editedPause = shownPause
+                            showPauseDialog = true
+                        }
+                    },
+                )
+            }
             // The basics: name, tags, notes, then the stack, which fewer people use.
             item {
                 FormSectionHeader(stringResource(R.string.habitDetailSectionInfo), AppIcons.Info, HabitColor)
@@ -517,10 +559,11 @@ fun HabitDetailScreen(
                     )
                 }
                 // Logging, not editing the habit, so it lives in view mode only.
-                if (!isEditing && existingWithCompletions != null && existingWithCompletions.habit.timesPerDay > 1) {
+                val loggable = existingWithCompletions?.takeIf { !isEditing && !pausedNow }
+                if (loggable != null && loggable.habit.timesPerDay > 1) {
                     Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
                     HabitTodayCard(
-                        habitWithCompletions = existingWithCompletions,
+                        habitWithCompletions = loggable,
                         color = selectedColor,
                         viewModel = habitViewModel,
                         settingsViewModel = settingsViewModel,
@@ -560,6 +603,13 @@ fun HabitDetailScreen(
                     presets = emptyList(),
                     customLabel = stringResource(R.string.habitDetailReminderAddTime),
                 )
+            }
+            if (!isEditing && habitId != null && shownPause == null) item {
+                Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
+                PauseHabitButton(onClick = {
+                    editedPause = null
+                    showPauseDialog = true
+                })
             }
             item { Spacer(modifier = Modifier.height(AppTheme.space3XLarge)) }
         }

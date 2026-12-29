@@ -32,6 +32,8 @@ A reminder helps you remember in the first weeks. When you notice that you've al
 
 Missing one day doesn't undo your progress, so in Timety it doesn't break your [streak](index.md#streaks) either. Just make sure you're back the next time. If you keep missing a habit, make it smaller instead of trying harder.
 
+Know you'll be away or ill for a while? [Pause the habit](index.md#pause-a-habit) instead. Paused days don't count as missed, and the first week back is the one that matters: **Statistics › Patterns** shows how well you pick habits up again.
+
 ## 6. Give it time
 
 Forget the 21 days. In studies, it typically took about two months until a habit felt automatic, and for some people much longer. Check your progress in **[Statistics](../stats.md) › Habits**, and compare months rather than days.

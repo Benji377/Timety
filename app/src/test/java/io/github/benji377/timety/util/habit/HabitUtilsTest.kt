@@ -3,6 +3,7 @@ package io.github.benji377.timety.util.habit
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,6 +64,20 @@ class HabitUtilsTest {
             listOf(StackLock.LATER_STEP_DONE, StackLock.NONE, StackLock.NONE, StackLock.WAITING_FOR_PREVIOUS),
             HabitUtils.stackLocks(stack, day, inOrder = true),
         )
+    }
+
+    @Test
+    fun aPausedStepInTheMiddle_isSkipped_soTheNextOneIsNotBlocked() {
+        val day = LocalDate.of(2026, 11, 21)
+        val paused = step("b", false, day).copy(pauses = listOf(HabitPauseEntity("p", "b", day, null)))
+        val members = listOf(step("a", true, day), paused, step("c", false, day)).mapIndexed { i, hwc ->
+            hwc.copy(habit = hwc.habit.copy(stackName = "Morning", stackOrder = i))
+        }
+        val locks = HabitUtils.stackLocksOn(members, day, inOrder = true)
+        assertEquals(mapOf("a" to StackLock.NONE, "c" to StackLock.NONE), locks)
+        // Done once "c" is: the paused step isn't waited for.
+        val done = members.map { if (it.habit.id == "c") step("c", true, day).copy(habit = it.habit) else it }
+        assertEquals(setOf("Morning"), HabitUtils.finishedStacksOn(done, day))
     }
 
     @Test
@@ -255,6 +270,18 @@ class HabitUtilsTest {
     )
 
     private fun at(day: LocalDate, hour: Int) = day.atTime(hour, 0).atZone(zone)
+
+    @Test
+    fun pausedHabit_isNotDue_andRemindsOnTheFirstDayAfterThePause() {
+        val today = LocalDate.now(clock)
+        // Three weeks: longer than the eight days the search would look at without the jump.
+        val pausedLong = reminding().copy(pauses = listOf(HabitPauseEntity("p", "h1", today, today.plusDays(20))))
+        assertEquals(false, HabitUtils.isHabitDueToday(pausedLong, today))
+        assertEquals(at(today.plusDays(21), 9), HabitUtils.nextReminderAt(pausedLong, noon))
+        // A pause of every habit with no end: no reminder at all.
+        val pausedOpen = reminding().copy(pauses = listOf(HabitPauseEntity("p", null, today.minusDays(3), null)))
+        assertEquals(null, HabitUtils.nextReminderAt(pausedOpen, noon))
+    }
 
     @Test
     fun nextReminder_isTodaysNextTime() {

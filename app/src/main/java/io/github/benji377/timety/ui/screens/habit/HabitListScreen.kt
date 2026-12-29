@@ -41,10 +41,12 @@ import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.TagFilterRow
+import io.github.benji377.timety.ui.components.habit.AllPausedBanner
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
 import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitListTile
+import io.github.benji377.timety.ui.components.habit.PausedHabitRow
 import io.github.benji377.timety.ui.components.habit.StackSettingsDialog
 import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -59,8 +61,10 @@ import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
+import io.github.benji377.timety.util.habit.isPausedOn
 import io.github.benji377.timety.util.tag.TagFilter
 import java.time.LocalDate
 import java.time.LocalTime
@@ -88,6 +92,9 @@ fun HabitListScreen(
         .collectAsState()
     val isDoneExpanded by settingsViewModel.accordionExpanded(AccordionKey.HABITS_DONE)
         .collectAsState()
+    val isPausedExpanded by settingsViewModel.accordionExpanded(AccordionKey.HABITS_PAUSED)
+        .collectAsState()
+    val pauses by viewModel.pauses.collectAsState()
     var historySheetFor by remember { mutableStateOf<HabitWithCompletions?>(null) }
     // Remembered once for the screen: a habit that finishes its day moves to the Done section, and
     // a per-row scope would leave with the row and take the Undo snackbar along.
@@ -200,6 +207,18 @@ fun HabitListScreen(
                     )
                 }
 
+                val bannerDay = LocalDate.now(clock)
+                HabitPauses.currentOrNext(pauses, null, bannerDay)?.takeIf { it.covers(bannerDay) }?.let { pause ->
+                    AllPausedBanner(
+                        pause = pause,
+                        today = bannerDay,
+                        onResume = { viewModel.endPause(pause) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, top = 8.dp, end = 8.dp),
+                    )
+                }
+
                 // Hidden while reordering: a filtered list can't be reordered.
                 if (!reorderMode) {
                     TagFilterRow(
@@ -223,6 +242,7 @@ fun HabitListScreen(
                     val dueToday = mutableListOf<HabitWithCompletions>()
                     val upcoming = mutableListOf<HabitWithCompletions>()
                     val done = mutableListOf<HabitWithCompletions>()
+                    val paused = mutableListOf<HabitWithCompletions>()
                     // Judged on every habit, so a tag filter can't make a stack look finished.
                     val finishedStacks = HabitUtils.finishedStacksOn(habitsWithCompletions, today)
 
@@ -230,6 +250,7 @@ fun HabitListScreen(
                         val stackName = hwc.habit.stackName
                         val isDone = HabitUtils.isCompletedOn(hwc, today) || HabitUtils.isPeriodGoalMet(hwc, today)
                         when {
+                            hwc.isPausedOn(today) -> paused.add(hwc)
                             // A done step stays with its stack until the whole stack is done.
                             isDone && (stackName == null || stackName in finishedStacks) -> done.add(hwc)
                             isDone -> dueToday.add(hwc)
@@ -324,6 +345,29 @@ fun HabitListScreen(
                                     expanded = isDoneExpanded,
                                     habits = done,
                                 )
+                            }
+                        }
+                        if (paused.isNotEmpty()) {
+                            item {
+                                ExpansionSection(
+                                    title = "${stringResource(R.string.habitListSectionPaused)} (${paused.size})",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    icon = AppIcons.PauseFilled,
+                                    expanded = isPausedExpanded,
+                                    onExpandedChange = {
+                                        settingsViewModel.setAccordionExpanded(AccordionKey.HABITS_PAUSED, it)
+                                    },
+                                ) {
+                                    Column {
+                                        paused.forEach { hwc ->
+                                            PausedHabitRow(
+                                                hwc = hwc,
+                                                pause = HabitPauses.coveringOn(hwc.pauses, today) ?: return@forEach,
+                                                onTap = { onNavigateToHabitDetail(hwc.habit.id) },
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

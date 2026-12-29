@@ -3,12 +3,14 @@ package io.github.benji377.timety.services.backup
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitStackEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.data.model.habit.withSchedule
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import org.json.JSONArray
 import org.json.JSONObject
@@ -88,6 +90,32 @@ internal fun HabitStackEntity.toBackupJson(): JSONObject = JSONObject().apply {
 internal fun habitStackFromBackup(json: JSONObject): HabitStackEntity? {
     val name = json.stringOrNull("name")?.trim()?.ifEmpty { null } ?: return null
     return HabitStackEntity(name = name, inOrder = json.optBoolean("inOrder", true))
+}
+
+internal fun HabitPauseEntity.toBackupJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("habitId", orNull(habitId))
+    put("firstDay", firstDay.toString())
+    put("lastDay", orNull(lastDay?.toString()))
+}
+
+/**
+ * The pauses in [entries] that can be restored: with a first day, not ending before it, and of
+ * every habit or one in [habitIds]. Overlapping pauses of one scope are joined, as the app would.
+ */
+internal fun habitPausesFromBackup(entries: List<JSONObject>, habitIds: Set<String>): List<HabitPauseEntity> {
+    val pauses = mutableListOf<HabitPauseEntity>()
+    entries.forEach { json ->
+        val firstDay = json.localDateOrNull("firstDay") ?: return@forEach
+        val lastDay = json.localDateOrNull("lastDay")
+        val habitId = json.stringOrNull("habitId")
+        if (lastDay?.isBefore(firstDay) == true || (habitId != null && habitId !in habitIds)) return@forEach
+        val pause = HabitPauseEntity(json.stringOrNull("id") ?: newId(), habitId, firstDay, lastDay)
+        val (replaced, merged) = HabitPauses.merge(pause, pauses)
+        pauses.removeAll { it.id in replaced }
+        pauses += merged
+    }
+    return pauses
 }
 
 internal fun QuickHabitEntity.toBackupJson(): JSONObject = JSONObject().apply {

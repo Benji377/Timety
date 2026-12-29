@@ -20,6 +20,7 @@ import io.github.benji377.timety.data.model.goal.GoalEntity
 import io.github.benji377.timety.data.model.goal.GoalEntryEntity
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitStackEntity
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.model.tag.GoalTagEntity
@@ -50,6 +51,7 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
         HabitEntity::class,
         HabitCompletionEntity::class,
         HabitStackEntity::class,
+        HabitPauseEntity::class,
         QuickHabitEntity::class,
         GoalEntity::class,
         GoalEntryEntity::class,
@@ -62,7 +64,7 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
         GoalTagEntity::class,
         SessionTagEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 /** Room database for Timety, exposing DAOs for tasks, habits, focus sessions, and the user profile. */

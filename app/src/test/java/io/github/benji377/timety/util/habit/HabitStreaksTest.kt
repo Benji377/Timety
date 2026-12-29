@@ -2,6 +2,7 @@ package io.github.benji377.timety.util.habit
 
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
@@ -144,5 +145,70 @@ class HabitStreaksTest {
             LocalDate.of(2026, 8, 3),
         ) + oct(1, 2)
         assertEquals(1 to 1, HabitStreaks.streaks(twiceAMonth, dates, today))
+    }
+
+    // Pauses: paused steps are left out, as if they didn't exist.
+
+    private fun paused(first: LocalDate, last: LocalDate?) = listOf(HabitPauseEntity("p", "h1", first, last))
+
+    @Test
+    fun daily_aPauseKeepsTheStreak_duringAndAfterIt() {
+        // Done Oct 1 to 10, paused 11 to 24, done again on the 25th.
+        val done = (1..10).map { LocalDate.of(2026, 10, it) }
+        val pause = paused(LocalDate.of(2026, 10, 11), LocalDate.of(2026, 10, 24))
+        val daily = habit(HabitFrequency.DAILY)
+        assertEquals(10 to 10, HabitStreaks.streaks(daily, done, LocalDate.of(2026, 10, 20), pause))
+        assertEquals(11 to 11, HabitStreaks.streaks(daily, done + oct(25), LocalDate.of(2026, 10, 25), pause))
+        // Without the pause, the gap ends it.
+        assertEquals(1 to 10, HabitStreaks.streaks(daily, done + oct(25), LocalDate.of(2026, 10, 25)))
+    }
+
+    @Test
+    fun daily_missesRightBeforeAndAfterAPauseStillCount() {
+        // Done 1 to 5, missed 6, paused 7 to 9, missed 10: two misses in a row once the pause is gone.
+        val done = (1..5).map { LocalDate.of(2026, 10, it) } + oct(11)
+        val pause = paused(LocalDate.of(2026, 10, 7), LocalDate.of(2026, 10, 9))
+        assertEquals(1 to 5, HabitStreaks.streaks(habit(HabitFrequency.DAILY), done, LocalDate.of(2026, 10, 11), pause))
+    }
+
+    @Test
+    fun daily_aCheckInOnAPausedDayCounts() {
+        val pause = paused(LocalDate.of(2026, 10, 24), null)
+        assertEquals(3 to 3, HabitStreaks.streaks(habit(HabitFrequency.DAILY), oct(23, 24, 25), today, pause))
+    }
+
+    @Test
+    fun weeklyExact_skipsOnlyPausedScheduledDays() {
+        // Mondays and Fridays; Friday 16 and Monday 19 are paused.
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
+        val pause = paused(LocalDate.of(2026, 10, 15), LocalDate.of(2026, 10, 20))
+        assertEquals(4 to 4, HabitStreaks.streaks(mondayFriday, oct(9, 12, 23, 26), today, pause))
+    }
+
+    @Test
+    fun weeklyFlexible_aPausedWeekCountsIfMet_andIsSkippedIfNot() {
+        // Twice a week: met the weeks of Oct 5 and Oct 26, short in the paused weeks between.
+        val twice = habit(HabitFrequency.WEEKLY_FLEXIBLE, targetCount = 2)
+        val done = oct(5, 6, 13, 26, 27)
+        val pause = paused(LocalDate.of(2026, 10, 14), LocalDate.of(2026, 10, 23))
+        assertEquals(2 to 2, HabitStreaks.streaks(twice, done, today, pause))
+        // A paused week whose target was met counts.
+        assertEquals(3 to 3, HabitStreaks.streaks(twice, done + oct(19, 20), today, pause))
+    }
+
+    @Test
+    fun monthlyFlexible_aMonthPausedAtItsEdgeIsSkippedUnlessMet() {
+        // Three times a month: met in July and October; paused Aug 25 to Sep 10 and short in both.
+        val monthly = habit(HabitFrequency.MONTHLY_FLEXIBLE, targetCount = 3)
+        val done = listOf(
+            LocalDate.of(2026, 7, 2), LocalDate.of(2026, 7, 9), LocalDate.of(2026, 7, 16),
+            LocalDate.of(2026, 8, 3),
+            LocalDate.of(2026, 9, 20),
+            LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 8), LocalDate.of(2026, 10, 15),
+        )
+        val pause = paused(LocalDate.of(2026, 8, 25), LocalDate.of(2026, 9, 10))
+        assertEquals(2 to 2, HabitStreaks.streaks(monthly, done, today, pause))
+        // Without the pause, August and September are two misses in a row.
+        assertEquals(1 to 1, HabitStreaks.streaks(monthly, done, today))
     }
 }

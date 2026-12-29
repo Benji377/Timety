@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.repository.CheckInChange
@@ -11,6 +12,7 @@ import io.github.benji377.timety.data.repository.HabitRepository
 import io.github.benji377.timety.data.repository.StackRenameResult
 import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.services.Reminders
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.spliceOrder
 import kotlinx.coroutines.CoroutineDispatcher
@@ -50,13 +52,15 @@ class HabitViewModel(
     val habitsWithCompletions: StateFlow<List<HabitWithCompletions>> =
         kotlinx.coroutines.flow.combine(
             habitRepository.allHabits,
-            habitRepository.allCompletions
-        ) { habits, completions ->
+            habitRepository.allCompletions,
+            habitRepository.allPauses,
+        ) { habits, completions, pauses ->
             val completionsByHabit = completions.groupBy { it.habitId }
             habits.map { habit ->
                 HabitWithCompletions(
                     habit = habit,
-                    completions = completionsByHabit[habit.id].orEmpty()
+                    completions = completionsByHabit[habit.id].orEmpty(),
+                    pauses = HabitPauses.applyingTo(pauses, habit.id),
                 )
             }
         }.flowOn(default).stateIn(
@@ -64,6 +68,36 @@ class HabitViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    /** Every pause, of one habit or of all of them. */
+    val pauses: StateFlow<List<HabitPauseEntity>> = habitRepository.allPauses
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    /** Adds or edits [pause], then re-arms the reminders of the habits it applies to. */
+    fun savePause(pause: HabitPauseEntity) {
+        launchToCompletion {
+            habitRepository.savePause(pause)
+            refreshRemindersOf(pause.habitId)
+        }
+    }
+
+    /** Ends [pause] so today is a normal day again, or removes it if it hadn't started. */
+    fun endPause(pause: HabitPauseEntity) {
+        launchToCompletion {
+            habitRepository.endPause(pause, LocalDate.now(clock))
+            refreshRemindersOf(pause.habitId)
+        }
+    }
+
+    // A pause of every habit (null) touches each one's reminder.
+    private suspend fun refreshRemindersOf(habitId: String?) {
+        val ids = habitId?.let(::listOf) ?: habitRepository.allHabits.first().map { it.id }
+        ids.forEach { reminders.refreshHabit(it) }
+    }
 
     fun addHabit(habit: HabitEntity, tagIds: Set<String> = emptySet()) {
         launchToCompletion {

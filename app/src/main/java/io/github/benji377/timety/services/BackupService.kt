@@ -13,6 +13,7 @@ import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.services.backup.goalFromBackup
 import io.github.benji377.timety.services.backup.habitFromBackup
+import io.github.benji377.timety.services.backup.habitPausesFromBackup
 import io.github.benji377.timety.services.backup.habitStackFromBackup
 import io.github.benji377.timety.services.backup.modeFromBackup
 import io.github.benji377.timety.services.backup.modeToBackupJson
@@ -199,6 +200,7 @@ class BackupService(
                     .withTagIds(habitTags, it.id)
             }))
             put("habitStacks", JSONArray(habitDao.getStacks().map { it.toBackupJson() }))
+            put("habitPauses", JSONArray(habitDao.getPauses().map { it.toBackupJson() }))
             put("quickHabits", JSONArray(quickHabitDao.getAll().first().map { it.toBackupJson() }))
             val goalTags = tagIdsByItem(TaggedItemType.GOAL)
             put("goals", JSONArray(goalDao.getAllGoalsWithEntries().first().map {
@@ -318,8 +320,9 @@ class BackupService(
         return sessionJson
     }
 
-    /** Replaces the habits, their check-ins and stack settings; returns each habit's JSON by id. */
+    /** Replaces the habits, their check-ins, stack settings and pauses; returns each habit's JSON by id. */
     private fun restoreHabits(json: JSONObject, now: Instant): Map<String, JSONObject> {
+        habitDao.clearPauses() // pauses of every habit have no habit to go with
         habitDao.clearAll()
         habitDao.syncStacks() // drops the old stack rows along with their habits
         val habitJson = LinkedHashMap<String, JSONObject>()
@@ -332,6 +335,8 @@ class BackupService(
         // Older backups have no stack rows: every stack then gets one, in order, as before.
         json.objects("habitStacks").mapNotNull(::habitStackFromBackup).forEach(habitDao::upsertStack)
         habitDao.syncStacks()
+        // Older backups have no pauses.
+        habitPausesFromBackup(json.objects("habitPauses"), habitJson.keys).forEach(habitDao::insertPause)
         return habitJson
     }
 

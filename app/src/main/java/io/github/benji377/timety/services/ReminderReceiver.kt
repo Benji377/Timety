@@ -8,6 +8,7 @@ import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.inAppLanguage
 import io.github.benji377.timety.util.reminder.EveningSummary
@@ -165,11 +166,21 @@ class ReminderReceiver : BroadcastReceiver() {
     private suspend fun todaysCheckIns(container: AppContainer): List<MoodCheckInEntity> =
         container.moodCheckInRepository.getForDay(LocalDate.now(container.clock))
 
-    /** [habitId] with its completions, or null if the habit no longer exists. */
+    /** [habitId] with its completions and pauses, or null if the habit no longer exists. */
     private suspend fun storedHabit(context: Context, habitId: String): HabitWithCompletions? {
         val repository = context.appContainer.habitRepository
         val habit = repository.getHabitById(habitId) ?: return null
-        return HabitWithCompletions(habit, repository.getCompletionsForHabit(habitId).first())
+        return HabitWithCompletions(habit, repository.getCompletionsForHabit(habitId).first(), repository.getPausesFor(habitId))
+    }
+
+    /** Every habit with its completions and pauses. */
+    private suspend fun storedHabits(container: AppContainer): List<HabitWithCompletions> {
+        val repository = container.habitRepository
+        val completionsByHabit = repository.allCompletions.first().groupBy { it.habitId }
+        val pauses = repository.getAllPauses()
+        return repository.allHabits.first().map {
+            HabitWithCompletions(it, completionsByHabit[it.id].orEmpty(), HabitPauses.applyingTo(pauses, it.id))
+        }
     }
 
     private suspend fun asksForMood(context: Context): Boolean {
@@ -181,11 +192,8 @@ class ReminderReceiver : BroadcastReceiver() {
     /** What is still open today. */
     private suspend fun eveningSummary(context: Context): EveningSummary {
         val container = context.appContainer
-        val completionsByHabit = container.habitRepository.allCompletions.first()
-            .groupBy { it.habitId }
         return EveningSummaryBuilder.build(
-            habits = container.habitRepository.allHabits.first()
-                .map { HabitWithCompletions(it, completionsByHabit[it.id].orEmpty()) },
+            habits = storedHabits(container),
             tasks = container.taskRepository.allTasks.first().map { it.task },
             recurringTasks = container.recurringTaskRepository.allRecurringTasks.first()
                 .map { it.task },
@@ -205,13 +213,10 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     private suspend fun todaysHabitsSuffix(container: AppContainer, context: Context): String {
-        val habits = container.habitRepository.allHabits.first()
+        val habits = storedHabits(container)
         if (habits.isEmpty()) return ""
-        val completions = container.habitRepository.allCompletions.first()
-        val completionsByHabit = completions.groupBy { it.habitId }
 
         val todaysHabits = habits
-            .map { HabitWithCompletions(it, completionsByHabit[it.id].orEmpty()) }
             .filter { HabitUtils.needsReminderToday(it, LocalDate.now(container.clock)) }
             .map { it.habit.name }
         if (todaysHabits.isEmpty()) return ""

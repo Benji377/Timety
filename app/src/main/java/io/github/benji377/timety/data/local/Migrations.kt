@@ -529,8 +529,20 @@ private fun goalDeadlinesToDays(db: SupportSQLiteDatabase) {
     }
 }
 
+/** Pausing habits (#336): a table of paused day ranges, one habit's or every habit's. None yet. */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `habit_pauses` (`id` TEXT NOT NULL, `habitId` TEXT, " +
+                    "`firstDay` INTEGER NOT NULL, `lastDay` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`habitId`) " +
+                    "REFERENCES `habits`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_pauses_habitId` ON `habit_pauses` (`habitId`)")
+    }
+}
+
 /** All migrations, in order, to register on the Room builder. */
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
-    MIGRATION_8_9
+    MIGRATION_8_9, MIGRATION_9_10
 )

@@ -44,6 +44,11 @@ Tasks completed and created over the period, plus:
 
 The share of expected check-ins you made in the period, and under **Your habits**, one row per habit with its rate, current streak and best streak. See [Streaks](habits/index.md#streaks) for how streaks are counted.
 
+[Paused](habits/index.md#pause-a-habit) days aren't expected, so they don't lower a rate or break a streak. To see when you paused:
+
+- A habit's row says when it was paused in the period and for how long, for example "Paused Oct 12 – Oct 18 · 7 days".
+- When all habits were paused, a line under the total says so, and the chart greys out the paused days.
+
 ## Goals
 
 How many goals are **Active**, **Behind** and **Completed**. Each active goal has a bar with a mark showing where a steady pace would put you today, and when you'll finish at your current pace. Completed goals show how early or late you finished. Tag pills filter this page too. See [Goals](goals.md).
@@ -71,6 +76,8 @@ Patterns look at the last 12 weeks to show your habits over time, once there's e
 - **When you focus**: a grid of weekdays and times of day. A stronger color means more minutes.
 - **By weekday**: your average focus time per weekday.
 - **When you check in habits**: what time of day you usually do them.
+- **First week after a pause**: how well you kept your habits in the 7 days after a [pause](habits/index.md#pause-a-habit) ended.
+- **Paused in the past year**: on how many of the last 365 days at least one habit was paused. Unlike the rest, this looks back a full year.
 
 <details>
 <summary>Can I get my raw data?</summary>

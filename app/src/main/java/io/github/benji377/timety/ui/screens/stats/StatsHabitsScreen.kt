@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitEntity
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
@@ -47,11 +48,14 @@ import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitRate
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.habit.HabitStreaks
 import io.github.benji377.timety.util.stats.PeriodBuckets
 import io.github.benji377.timety.util.tag.TagFilter
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** One habit in the period: its rate there, and its streaks, which are always all-time. */
@@ -60,6 +64,8 @@ private data class HabitRow(
     val rate: HabitRate,
     val currentStreak: Int,
     val bestStreak: Int,
+    /** The habit's own pauses in the shown period. */
+    val pauses: List<HabitPauseEntity>,
 )
 
 /**
@@ -73,6 +79,7 @@ fun StatsHabitsScreen(
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
     val allHabits by habitViewModel.habitsWithCompletions.collectAsState()
+    val pauses by habitViewModel.pauses.collectAsState()
     val habitTags by tagViewModel.habitTags.collectAsState()
     val today by rememberToday()
     val state = rememberStatsPeriodState(today)
@@ -94,8 +101,14 @@ fun StatsHabitsScreen(
     val rows = remember(habits, range, today) {
         habits.map { item ->
             val dates = HabitRates.completionDays(item, zone)
-            val (current, best) = HabitStreaks.streaks(item.habit, dates, today)
-            HabitRow(item.habit, HabitRates.of(item.habit, dates, range, today, zone), current, best)
+            val (current, best) = HabitStreaks.streaks(item.habit, dates, today, item.pauses)
+            HabitRow(
+                item.habit,
+                HabitRates.of(item.habit, dates, range, today, zone, item.pauses),
+                current,
+                best,
+                HabitPauses.overlapping(item.pauses.filter { it.habitId != null }, range, today),
+            )
         }.sortedWith(compareByDescending<HabitRow> { it.rate.percent ?: -1 }.thenBy { it.habit.name.lowercase() })
     }
     val rate = HabitRates.total(rows.map { it.rate })
@@ -103,6 +116,9 @@ fun StatsHabitsScreen(
         val previous = state.period.comparisonRange(state.start, today)
         HabitRates.total(habits, previous, previous.endInclusive, zone)
     }
+    // Pauses of every habit: told above the chart, and their days greyed out in it.
+    val allPauses = remember(pauses) { pauses.filter { it.habitId == null } }
+    val shownAllPauses = HabitPauses.overlapping(allPauses, range, today)
     val buckets = remember(state.period, state.start) { PeriodBuckets.of(state.period, state.start) }
     val bucketCheckIns = remember(buckets, habits) {
         PeriodBuckets.count(buckets, HabitRates.metCheckIns(habits, zone), zone)
@@ -117,6 +133,7 @@ fun StatsHabitsScreen(
                 pluralStringResource(R.plurals.statsCheckIns, count, count),
             ),
             values = listOf(count),
+            paused = HabitPauses.coversAll(allPauses, buckets[index], today),
         )
     }
     val currentPercent = rate.percent
@@ -141,6 +158,14 @@ fun StatsHabitsScreen(
                         null
                     },
                 )
+                pauseSummary(shownAllPauses, today, ofAllHabits = true)?.let {
+                    Spacer(Modifier.height(AppTheme.spaceSmall))
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(Modifier.height(AppTheme.spaceLarge))
                 PeriodBarChart(
                     bars = bars,
@@ -155,14 +180,14 @@ fun StatsHabitsScreen(
             Spacer(Modifier.height(AppTheme.spaceSmall))
         }
         items(rows, key = { it.habit.id }) { row ->
-            HabitStatsRow(row, onClick = { onOpenHabit(row.habit.id) })
+            HabitStatsRow(row, today, onClick = { onOpenHabit(row.habit.id) })
             HorizontalDivider()
         }
     }
 }
 
 @Composable
-private fun HabitStatsRow(row: HabitRow, onClick: () -> Unit) {
+private fun HabitStatsRow(row: HabitRow, today: LocalDate, onClick: () -> Unit) {
     val percent = row.rate.percent
     val streak = streakText(row.habit, row.currentStreak)
     StatsNavRow(onClick) {
@@ -197,7 +222,47 @@ private fun HabitStatsRow(row: HabitRow, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            pauseSummary(row.pauses, today, ofAllHabits = false)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
+    }
+}
+
+/**
+ * When and how long [pauses], all in the shown period, lasted: "Paused Oct 12 – Oct 18 · 7 days",
+ * "Paused since Dec 20 · 9 days", or how often and how long in all for more than one. Null when
+ * there were none.
+ */
+@Composable
+@ReadOnlyComposable
+private fun pauseSummary(pauses: List<HabitPauseEntity>, today: LocalDate, ofAllHabits: Boolean): String? {
+    val single = pauses.singleOrNull()
+    val days = pauses.sumOf { HabitPauses.lengthInDays(it, today) }
+    val daysText = pluralStringResource(R.plurals.statsPausedDays, days, days)
+    return when {
+        pauses.isEmpty() -> null
+        single?.lastDay != null -> stringResource(
+            if (ofAllHabits) R.string.statsAllPausedRange else R.string.statsHabitPausedRange,
+            AppDateFormatUtils.formatShortDate(single.firstDay),
+            AppDateFormatUtils.formatShortDate(single.lastDay),
+            daysText,
+        )
+        single != null -> stringResource(
+            if (ofAllHabits) R.string.statsAllPausedSince else R.string.statsHabitPausedSince,
+            AppDateFormatUtils.formatShortDate(single.firstDay),
+            daysText,
+        )
+        else -> pluralStringResource(
+            if (ofAllHabits) R.plurals.statsAllPausedTimes else R.plurals.statsHabitPausedTimes,
+            pauses.size,
+            pauses.size,
+            daysText,
+        )
     }
 }
 

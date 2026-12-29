@@ -3,6 +3,7 @@ package io.github.benji377.timety.util.habit
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -199,5 +200,55 @@ class HabitRatesTest {
             listOf(at(monday, 20), at(monday, 8), at(monday, 22), at(monday.plusDays(1), 8)),
         )
         assertEquals(listOf(at(monday, 20).completionDate), HabitRates.metCheckIns(listOf(twice), zone))
+    }
+
+    // Pauses: paused days aren't expected, unless checked in on anyway.
+
+    private fun pausedRate(habit: HabitEntity, completions: List<LocalDate>, first: Int, last: Int) =
+        HabitRates.of(
+            habit, completions, week, afterwards, zone,
+            listOf(HabitPauseEntity("p", "h", LocalDate.of(2026, 10, first), LocalDate.of(2026, 10, last))),
+        )
+
+    @Test
+    fun pausedDays_areNotExpected_unlessCheckedIn() {
+        val daily = habit(HabitFrequency.DAILY)
+        // Paused Wednesday to Friday: four days expected, a check-in on Thursday makes it five.
+        assertEquals(HabitRate(4, 4), pausedRate(daily, oct(19, 20, 24, 25), 21, 23))
+        assertEquals(HabitRate(5, 5), pausedRate(daily, oct(19, 20, 22, 24, 25), 21, 23))
+        val mondayFriday = habit(HabitFrequency.WEEKLY_EXACT, targetWeekdays = setOf(1, 5))
+        assertEquals(HabitRate(1, 1), pausedRate(mondayFriday, oct(19), 21, 23))
+        // Four of seven days active: a target of seven a week expects four.
+        val everyDay = habit(HabitFrequency.WEEKLY_FLEXIBLE, targetCount = 7)
+        assertEquals(HabitRate(2, 4), pausedRate(everyDay, oct(19, 20), 21, 23))
+    }
+
+    @Test
+    fun aRangeThatIsAllPaused_expectsNothing() {
+        assertNull(pausedRate(habit(HabitFrequency.DAILY), emptyList(), 19, 25).percent)
+    }
+
+    @Test
+    fun afterPauses_ratesTheWeekAfterEachEndedPause() {
+        // Paused Oct 1 to 10, then done four of the seven days after.
+        val hwc = HabitWithCompletions(
+            habit(HabitFrequency.DAILY),
+            oct(11, 12, 14, 16).map { HabitCompletionEntity(habitId = "h", completionDate = it.atStartOfDay(zone).toInstant()) },
+            listOf(HabitPauseEntity("p", "h", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 10))),
+        )
+        val window = LocalDate.of(2026, 9, 1)..LocalDate.of(2026, 10, 31)
+        assertEquals(HabitRate(4, 7), HabitRates.afterPauses(listOf(hwc), window, LocalDate.of(2026, 10, 20), zone))
+        // Less than a week back: nothing to tell yet.
+        assertNull(HabitRates.afterPauses(listOf(hwc), window, LocalDate.of(2026, 10, 16), zone))
+    }
+
+    @Test
+    fun monthlyFlexible_expectsLessInAMonthWithPausedDays() {
+        // Three a month, October half paused (16 of 31 days active): 3 * 16 / 31 ≈ 1.55 expected.
+        val monthly = habit(HabitFrequency.MONTHLY_FLEXIBLE, targetCount = 3)
+        val october = LocalDate.of(2026, 10, 1)..LocalDate.of(2026, 10, 31)
+        val pause = listOf(HabitPauseEntity("p", "h", LocalDate.of(2026, 10, 17), LocalDate.of(2026, 11, 5)))
+        val rate = HabitRates.of(monthly, oct(2, 9), october, afterwards, zone, pause)
+        assertEquals(100, rate.percent)
     }
 }

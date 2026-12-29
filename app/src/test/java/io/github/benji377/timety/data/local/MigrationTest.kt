@@ -466,6 +466,33 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate9To10_addsAnEmptyPauseTable_whosePausesGoWithTheirHabit() {
+        val dbName = "migration-test-9-10"
+
+        helper.createDatabase(dbName, 9).apply {
+            execSQL(
+                "INSERT INTO habits (id, name, frequency, timesPerDay, createdAt, colorValue, sortOrder) " +
+                    "VALUES ('bike', 'Bike ride', 'DAILY', 1, 0, 0, 0)"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 10, true, MIGRATION_9_10)
+
+        db.query("SELECT COUNT(*) FROM habit_pauses").use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("INSERT INTO habit_pauses (id, habitId, firstDay, lastDay) VALUES ('own', 'bike', 20000, 20006)")
+        db.execSQL("INSERT INTO habit_pauses (id, habitId, firstDay, lastDay) VALUES ('all', NULL, 20010, NULL)")
+        db.execSQL("DELETE FROM habits WHERE id = 'bike'")
+        db.query("SELECT id FROM habit_pauses").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("all", cursor.getString(0))
+            assertTrue(!cursor.moveToNext())
+        }
+        db.close()
+    }
+
+    @Test
     fun migrate8To9_givesExistingCheckInsAndSessionsAnEmptyNote() {
         val dbName = "migration-test-8-9-notes"
 
