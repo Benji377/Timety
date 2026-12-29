@@ -333,6 +333,12 @@
     <string name="taskFocusLogTitle">Registré tëmp de focus</string>
     <string name="taskFocusLogSkip">Sauta</string>
     <string name="taskCompletedSnackbar">Fat: %1$s</string>
+    <string name="taskWontDo">Ne fajeré nia</string>
+    <string name="taskWontDoInstead">Plutosc ne l fajeré nia</string>
+    <string name="taskWontDoSnackbar">Ne fajeré nia: %1$s</string>
+    <string name="taskWontDoClosedOn">Stlut ai %1$s</string>
+    <string name="taskReopen">Giaurì da nuef</string>
+    <string name="taskReopenDescription">Giaurì da nuef %1$s</string>
     <string name="taskDetailsLabelDescription">Descrizion</string>
     <string name="taskDetailsLabelAllDay">Dut l di</string>
     <string name="taskDetailsLabelDueDateSet">Met data de scadenza</string>
@@ -398,6 +404,7 @@
     <string name="taskStatsCalibrationTitle">Calibrazion dla stima</string>
     <string name="taskStatsCompleted">Finada</string>
     <string name="taskStatsCreated">Creeda</string>
+    <string name="taskStatsWontDo">Nia fat: %1$d</string>
     <string name="taskStatsEmpty">Niamò degun dac da mustré</string>
     <string name="calendarHeaderFri">V</string>
     <string name="calendarHeaderMon">L</string>
@@ -661,6 +668,7 @@
     <string name="settingsPageGeneralSummary">Tematica, salut, rujeneda, formac y etichetes</string>
     <string name="settingsPageMoodSummary">Check-ins dl umor, dis y orars</string>
     <string name="settingsPageNotificationsSummary">Ëures di lezic y atività tl background</string>
+    <string name="settingsPageHabitsSummary">Pausa de duta la abitudins y anotazions sun l check-in</string>
     <string name="settingsPageTasksSummary">Proscima finestra dla ncëries</string>
     <string name="settingsSectionAbout">Nfurmazions</string>
     <string name="settingsSectionAdvanced">Avanzà</string>
@@ -1044,4 +1052,59 @@
         <item quantity="many">Uni %d menuc</item>
         <item quantity="other">Uni %d menuc</item>
     </plurals>
+    <string name="habitPauseTitle">Pausé la abitudin</string>
+    <string name="habitPauseAllTitle">Pausé duta la abitudins</string>
+    <string name="habitPauseFrom">Da</string>
+    <string name="habitPauseUntilDate">Nchin a na data</string>
+    <string name="habitPauseLastDay">Ultim di de pausa</string>
+    <string name="habitPauseUntilResumed">Zënza data de fin</string>
+    <string name="habitPauseEndBeforeStart">La fin ne possa nia vester dan l scumenciamënt</string>
+    <string name="habitPauseInfo">L vën tenì ite i streak y i lezic se fërma.</string>
+    <string name="habitPauseAction">Pausa</string>
+    <string name="habitPauseResume">Fe inant</string>
+    <string name="habitPausedHeadline">Pausà</string>
+    <string name="habitPausedStartsOn">La pausa scumëncia ai %1$s</string>
+    <string name="habitPausedAllHeadline">Duta la abitudins ie pausedes</string>
+    <string name="habitPausedBackOn">Scumëncia inò ai %1$s</string>
+    <string name="habitPausedNoEnd">Nchin che te ves inant</string>
+    <string name="habitPausedUntil">nchin a %1$s</string>
+    <string name="habitPausedNoEndDate">Deguna data de fin</string>
+    <string name="habitPausedAllUntil">Duta la abitudins pausedes nchin a %1$s</string>
+    <string name="habitPausedAllNoEndDate">Duta la abitudins pausedes zënza data de fin</string>
+    <string name="habitPausedAllStartsOn">Duta la abitudins pausedes da %1$s</string>
+    <string name="habitListSectionPaused">Pausà</string>
+    <string name="settingsPauseAllInfo">Per malatia o feries</string>
+    <string name="settingsResumeAll">Fe inant duta la abitudins</string>
+    <string name="settingsCancelPauseAll">Anulé la pausa de duta la abitudins</string>
+    <plurals name="statsPausedDays">
+        <item quantity="zero">%1$d dis</item>
+        <item quantity="one">%1$d di</item>
+        <item quantity="two">%1$d dis</item>
+        <item quantity="few">%1$d dis</item>
+        <item quantity="many">%1$d dis</item>
+        <item quantity="other">%1$d dis</item>
+    </plurals>
+    <string name="statsHabitPausedRange">Pausà %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">Pausà da %1$s · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="zero">Pausà %1$d iedesc · %2$s</item>
+        <item quantity="one">Pausà %1$d iede · %2$s</item>
+        <item quantity="two">Pausà %1$d iedesc · %2$s</item>
+        <item quantity="few">Pausà %1$d iedesc · %2$s</item>
+        <item quantity="many">Pausà %1$d iedesc · %2$s</item>
+        <item quantity="other">Pausà %1$d iedesc · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">Duta la abitudins pausedes %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">Duta la abitudins pausedes da %1$s · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="zero">Duta la abitudins pausedes %1$d iedesc · %2$s</item>
+        <item quantity="one">Duta la abitudins pausedes %1$d iede · %2$s</item>
+        <item quantity="two">Duta la abitudins pausedes %1$d iedesc · %2$s</item>
+        <item quantity="few">Duta la abitudins pausedes %1$d iedesc · %2$s</item>
+        <item quantity="many">Duta la abitudins pausedes %1$d iedesc · %2$s</item>
+        <item quantity="other">Duta la abitudins pausedes %1$d iedesc · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">Prim\'ena do na pausa</string>
+    <string name="statsPatternPausedYearLabel">Pausà tl ultim ann</string>
+    <string name="statsPatternPausedYearValue">%1$d de %2$d dis</string>
 </resources>
