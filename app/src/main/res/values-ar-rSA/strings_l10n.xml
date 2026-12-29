@@ -661,6 +661,7 @@
     <string name="settingsPageGeneralSummary">Theme, greeting, language, formats and tags</string>
     <string name="settingsPageMoodSummary">Mood check-ins, days and times</string>
     <string name="settingsPageNotificationsSummary">Reminder times and background activity</string>
+    <string name="settingsPageHabitsSummary">Pause all habits and check-in notes</string>
     <string name="settingsPageTasksSummary">Upcoming task window</string>
     <string name="settingsSectionAbout">About</string>
     <string name="settingsSectionAdvanced">Advanced</string>
@@ -1044,4 +1045,59 @@
         <item quantity="many">Every %d minutes</item>
         <item quantity="other">Every %d minutes</item>
     </plurals>
+    <string name="habitPauseTitle">Pause habit</string>
+    <string name="habitPauseAllTitle">Pause all habits</string>
+    <string name="habitPauseFrom">From</string>
+    <string name="habitPauseUntilDate">Until a date</string>
+    <string name="habitPauseLastDay">Last paused day</string>
+    <string name="habitPauseUntilResumed">Until I resume it</string>
+    <string name="habitPauseEndBeforeStart">Can\'t end before it starts</string>
+    <string name="habitPauseInfo">Streaks are kept, and reminders stop.</string>
+    <string name="habitPauseAction">Pause</string>
+    <string name="habitPauseResume">Resume</string>
+    <string name="habitPausedHeadline">Paused</string>
+    <string name="habitPausedStartsOn">Pause starts on %1$s</string>
+    <string name="habitPausedAllHeadline">All habits are paused</string>
+    <string name="habitPausedBackOn">Back on %1$s</string>
+    <string name="habitPausedNoEnd">Until you resume it</string>
+    <string name="habitPausedUntil">until %1$s</string>
+    <string name="habitPausedNoEndDate">No end date</string>
+    <string name="habitPausedAllUntil">All habits paused until %1$s</string>
+    <string name="habitPausedAllNoEndDate">All habits paused with no end date</string>
+    <string name="habitPausedAllStartsOn">All habits paused from %1$s</string>
+    <string name="habitListSectionPaused">Paused</string>
+    <string name="settingsPauseAllInfo">For illness or holidays</string>
+    <string name="settingsResumeAll">Resume all habits</string>
+    <string name="settingsCancelPauseAll">Cancel the pause of all habits</string>
+    <plurals name="statsPausedDays">
+        <item quantity="zero">%1$d days</item>
+        <item quantity="one">%1$d day</item>
+        <item quantity="two">%1$d days</item>
+        <item quantity="few">%1$d days</item>
+        <item quantity="many">%1$d days</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="statsHabitPausedRange">Paused %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">Paused since %1$s · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="zero">Paused %1$d times · %2$s</item>
+        <item quantity="one">Paused %1$d time · %2$s</item>
+        <item quantity="two">Paused %1$d times · %2$s</item>
+        <item quantity="few">Paused %1$d times · %2$s</item>
+        <item quantity="many">Paused %1$d times · %2$s</item>
+        <item quantity="other">Paused %1$d times · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">All habits paused %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">All habits paused since %1$s · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="zero">All habits paused %1$d times · %2$s</item>
+        <item quantity="one">All habits paused %1$d time · %2$s</item>
+        <item quantity="two">All habits paused %1$d times · %2$s</item>
+        <item quantity="few">All habits paused %1$d times · %2$s</item>
+        <item quantity="many">All habits paused %1$d times · %2$s</item>
+        <item quantity="other">All habits paused %1$d times · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">First week after a pause</string>
+    <string name="statsPatternPausedYearLabel">Paused in the past year</string>
+    <string name="statsPatternPausedYearValue">%1$d of %2$d days</string>
 </resources>
