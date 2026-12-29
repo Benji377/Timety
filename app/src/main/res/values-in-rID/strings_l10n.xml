@@ -293,6 +293,12 @@
     <string name="taskFocusLogTitle">Catat Waktu Fokus</string>
     <string name="taskFocusLogSkip">Lewati</string>
     <string name="taskCompletedSnackbar">Selesai: %1$s</string>
+    <string name="taskWontDo">Tidak dikerjakan</string>
+    <string name="taskWontDoInstead">Tandai tidak dikerjakan saja</string>
+    <string name="taskWontDoSnackbar">Tidak dikerjakan: %1$s</string>
+    <string name="taskWontDoClosedOn">Ditutup pada %1$s</string>
+    <string name="taskReopen">Buka lagi</string>
+    <string name="taskReopenDescription">Buka lagi %1$s</string>
     <string name="taskDetailsLabelDescription">Deskripsi</string>
     <string name="taskDetailsLabelAllDay">Sepanjang hari</string>
     <string name="taskDetailsLabelDueDateSet">Atur Tenggat</string>
@@ -358,6 +364,7 @@
     <string name="taskStatsCalibrationTitle">Kalibrasi Perkiraan</string>
     <string name="taskStatsCompleted">Selesai</string>
     <string name="taskStatsCreated">Dibuat</string>
+    <string name="taskStatsWontDo">Tidak dikerjakan: %1$d</string>
     <string name="taskStatsEmpty">Belum ada data untuk ditampilkan</string>
     <string name="calendarHeaderFri">J</string>
     <string name="calendarHeaderMon">S</string>
@@ -576,6 +583,7 @@
     <string name="settingsPageGeneralSummary">Tema, sapaan, bahasa, format, dan tag</string>
     <string name="settingsPageMoodSummary">Check-in suasana hati, hari, dan waktu</string>
     <string name="settingsPageNotificationsSummary">Waktu pengingat dan aktivitas latar belakang</string>
+    <string name="settingsPageHabitsSummary">Jeda semua kebiasaan dan catatan saat check-in</string>
     <string name="settingsPageTasksSummary">Rentang tugas mendatang</string>
     <string name="settingsSectionAbout">Tentang</string>
     <string name="settingsSectionAdvanced">Lanjutan</string>
@@ -854,4 +862,44 @@
     <plurals name="quickHabitEveryMinutes">
         <item quantity="other">Setiap %d menit</item>
     </plurals>
+    <string name="habitPauseTitle">Jeda kebiasaan</string>
+    <string name="habitPauseAllTitle">Jeda semua kebiasaan</string>
+    <string name="habitPauseFrom">Dari</string>
+    <string name="habitPauseUntilDate">Sampai tanggal tertentu</string>
+    <string name="habitPauseLastDay">Hari jeda terakhir</string>
+    <string name="habitPauseUntilResumed">Sampai aku lanjutkan lagi</string>
+    <string name="habitPauseEndBeforeStart">Akhir tidak bisa sebelum awal</string>
+    <string name="habitPauseInfo">Runtunan tetap tersimpan, dan pengingat berhenti.</string>
+    <string name="habitPauseAction">Jeda</string>
+    <string name="habitPauseResume">Lanjut lagi</string>
+    <string name="habitPausedHeadline">Dijeda</string>
+    <string name="habitPausedStartsOn">Jeda dimulai pada %1$s</string>
+    <string name="habitPausedAllHeadline">Semua kebiasaan dijeda</string>
+    <string name="habitPausedBackOn">Kembali pada %1$s</string>
+    <string name="habitPausedNoEnd">Sampai kamu lanjutkan lagi</string>
+    <string name="habitPausedUntil">sampai %1$s</string>
+    <string name="habitPausedNoEndDate">Tanpa tanggal akhir</string>
+    <string name="habitPausedAllUntil">Semua kebiasaan dijeda sampai %1$s</string>
+    <string name="habitPausedAllNoEndDate">Semua kebiasaan dijeda tanpa tanggal akhir</string>
+    <string name="habitPausedAllStartsOn">Semua kebiasaan dijeda mulai %1$s</string>
+    <string name="habitListSectionPaused">Dijeda</string>
+    <string name="settingsPauseAllInfo">Saat sakit atau liburan</string>
+    <string name="settingsResumeAll">Lanjutkan semua kebiasaan</string>
+    <string name="settingsCancelPauseAll">Batalkan jeda semua kebiasaan</string>
+    <plurals name="statsPausedDays">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <string name="statsHabitPausedRange">Dijeda %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">Dijeda sejak %1$s · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="other">Dijeda %1$d kali · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">Semua kebiasaan dijeda %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">Semua kebiasaan dijeda sejak %1$s · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="other">Semua kebiasaan dijeda %1$d kali · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">Minggu pertama setelah jeda</string>
+    <string name="statsPatternPausedYearLabel">Dijeda dalam setahun terakhir</string>
+    <string name="statsPatternPausedYearValue">%1$d dari %2$d hari</string>
 </resources>

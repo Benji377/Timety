@@ -293,6 +293,12 @@
     <string name="taskFocusLogTitle">记录专注时间</string>
     <string name="taskFocusLogSkip">跳过</string>
     <string name="taskCompletedSnackbar">已完成：%1$s</string>
+    <string name="taskWontDo">不做了</string>
+    <string name="taskWontDoInstead">改为标记“不做了”</string>
+    <string name="taskWontDoSnackbar">不做了：%1$s</string>
+    <string name="taskWontDoClosedOn">关闭于 %1$s</string>
+    <string name="taskReopen">重新打开</string>
+    <string name="taskReopenDescription">重新打开 %1$s</string>
     <string name="taskDetailsLabelDescription">描述</string>
     <string name="taskDetailsLabelAllDay">全天</string>
     <string name="taskDetailsLabelDueDateSet">设置截止日期</string>
@@ -358,6 +364,7 @@
     <string name="taskStatsCalibrationTitle">预估校准</string>
     <string name="taskStatsCompleted">已完成</string>
     <string name="taskStatsCreated">已创建</string>
+    <string name="taskStatsWontDo">不做了：%1$d</string>
     <string name="taskStatsEmpty">暂无数据可显示</string>
     <string name="calendarHeaderFri">五</string>
     <string name="calendarHeaderMon">一</string>
@@ -576,6 +583,7 @@
     <string name="settingsPageGeneralSummary">主题、问候语、语言、格式与标签</string>
     <string name="settingsPageMoodSummary">心情记录、日期与时间</string>
     <string name="settingsPageNotificationsSummary">提醒时间与后台活动</string>
+    <string name="settingsPageHabitsSummary">暂停所有习惯与打卡备注</string>
     <string name="settingsPageTasksSummary">即将到来的任务时间范围</string>
     <string name="settingsSectionAbout">关于</string>
     <string name="settingsSectionAdvanced">高级</string>
@@ -854,4 +862,44 @@
     <plurals name="quickHabitEveryMinutes">
         <item quantity="other">每 %d 分钟</item>
     </plurals>
+    <string name="habitPauseTitle">暂停习惯</string>
+    <string name="habitPauseAllTitle">暂停所有习惯</string>
+    <string name="habitPauseFrom">开始</string>
+    <string name="habitPauseUntilDate">到指定日期</string>
+    <string name="habitPauseLastDay">最后暂停日</string>
+    <string name="habitPauseUntilResumed">直到我手动恢复</string>
+    <string name="habitPauseEndBeforeStart">结束不能早于开始</string>
+    <string name="habitPauseInfo">连续记录会保留，提醒会停止。</string>
+    <string name="habitPauseAction">暂停</string>
+    <string name="habitPauseResume">恢复</string>
+    <string name="habitPausedHeadline">已暂停</string>
+    <string name="habitPausedStartsOn">暂停将于 %1$s 开始</string>
+    <string name="habitPausedAllHeadline">所有习惯已暂停</string>
+    <string name="habitPausedBackOn">%1$s 恢复</string>
+    <string name="habitPausedNoEnd">直到你手动恢复</string>
+    <string name="habitPausedUntil">至 %1$s</string>
+    <string name="habitPausedNoEndDate">无结束日期</string>
+    <string name="habitPausedAllUntil">所有习惯暂停至 %1$s</string>
+    <string name="habitPausedAllNoEndDate">所有习惯已暂停，无结束日期</string>
+    <string name="habitPausedAllStartsOn">所有习惯自 %1$s 起暂停</string>
+    <string name="habitListSectionPaused">已暂停</string>
+    <string name="settingsPauseAllInfo">适用于生病或休假期间</string>
+    <string name="settingsResumeAll">恢复所有习惯</string>
+    <string name="settingsCancelPauseAll">取消所有习惯的暂停</string>
+    <plurals name="statsPausedDays">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="statsHabitPausedRange">已暂停 %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">自 %1$s 起暂停 · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="other">暂停 %1$d 次 · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">所有习惯暂停 %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">所有习惯自 %1$s 起暂停 · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="other">所有习惯暂停 %1$d 次 · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">暂停后的第一周</string>
+    <string name="statsPatternPausedYearLabel">过去一年的暂停</string>
+    <string name="statsPatternPausedYearValue">%2$d 天中的 %1$d 天</string>
 </resources>

@@ -317,6 +317,12 @@
     <string name="taskFocusLogTitle">Записать время фокуса</string>
     <string name="taskFocusLogSkip">Пропустить</string>
     <string name="taskCompletedSnackbar">Готово: %1$s</string>
+    <string name="taskWontDo">Не буду делать</string>
+    <string name="taskWontDoInstead">Вместо этого: «Не буду делать»</string>
+    <string name="taskWontDoSnackbar">Не буду делать: %1$s</string>
+    <string name="taskWontDoClosedOn">Закрыто %1$s</string>
+    <string name="taskReopen">Открыть снова</string>
+    <string name="taskReopenDescription">Открыть снова: %1$s</string>
     <string name="taskDetailsLabelDescription">Описание</string>
     <string name="taskDetailsLabelAllDay">Весь день</string>
     <string name="taskDetailsLabelDueDateSet">Задать срок</string>
@@ -382,6 +388,7 @@
     <string name="taskStatsCalibrationTitle">Точность оценок</string>
     <string name="taskStatsCompleted">Выполнено</string>
     <string name="taskStatsCreated">Создано</string>
+    <string name="taskStatsWontDo">Не будут сделаны: %1$d</string>
     <string name="taskStatsEmpty">Пока нет данных для отображения</string>
     <string name="calendarHeaderFri">П</string>
     <string name="calendarHeaderMon">П</string>
@@ -627,6 +634,7 @@
     <string name="settingsPageGeneralSummary">Тема, приветствие, язык, форматы и теги</string>
     <string name="settingsPageMoodSummary">Отметки настроения, дни и время</string>
     <string name="settingsPageNotificationsSummary">Время напоминаний и работа в фоне</string>
+    <string name="settingsPageHabitsSummary">Пауза всех привычек и заметки при отметке</string>
     <string name="settingsPageTasksSummary">Окно предстоящих задач</string>
     <string name="settingsSectionAbout">О приложении</string>
     <string name="settingsSectionAdvanced">Дополнительно</string>
@@ -968,4 +976,53 @@
         <item quantity="many">Каждые %d минут</item>
         <item quantity="other">Каждые %d минуты</item>
     </plurals>
+    <string name="habitPauseTitle">Приостановить привычку</string>
+    <string name="habitPauseAllTitle">Приостановить все привычки</string>
+    <string name="habitPauseFrom">С</string>
+    <string name="habitPauseUntilDate">До даты</string>
+    <string name="habitPauseLastDay">Последний день паузы</string>
+    <string name="habitPauseUntilResumed">Пока не возобновлю</string>
+    <string name="habitPauseEndBeforeStart">Конец не может быть раньше начала</string>
+    <string name="habitPauseInfo">Серии сохраняются, напоминания отключаются.</string>
+    <string name="habitPauseAction">Приостановить</string>
+    <string name="habitPauseResume">Возобновить</string>
+    <string name="habitPausedHeadline">На паузе</string>
+    <string name="habitPausedStartsOn">Пауза начнётся %1$s</string>
+    <string name="habitPausedAllHeadline">Все привычки на паузе</string>
+    <string name="habitPausedBackOn">Возобновится %1$s</string>
+    <string name="habitPausedNoEnd">Пока вы не возобновите</string>
+    <string name="habitPausedUntil">до %1$s</string>
+    <string name="habitPausedNoEndDate">Без даты окончания</string>
+    <string name="habitPausedAllUntil">Все привычки на паузе до %1$s</string>
+    <string name="habitPausedAllNoEndDate">Все привычки на паузе без даты окончания</string>
+    <string name="habitPausedAllStartsOn">Все привычки на паузе с %1$s</string>
+    <string name="habitListSectionPaused">На паузе</string>
+    <string name="settingsPauseAllInfo">На время болезни или отпуска</string>
+    <string name="settingsResumeAll">Возобновить все привычки</string>
+    <string name="settingsCancelPauseAll">Отменить паузу всех привычек</string>
+    <plurals name="statsPausedDays">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <string name="statsHabitPausedRange">На паузе %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">На паузе с %1$s · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="one">На паузе %1$d раз · %2$s</item>
+        <item quantity="few">На паузе %1$d раза · %2$s</item>
+        <item quantity="many">На паузе %1$d раз · %2$s</item>
+        <item quantity="other">На паузе %1$d раза · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">Все привычки на паузе %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">Все привычки на паузе с %1$s · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="one">Все привычки на паузе %1$d раз · %2$s</item>
+        <item quantity="few">Все привычки на паузе %1$d раза · %2$s</item>
+        <item quantity="many">Все привычки на паузе %1$d раз · %2$s</item>
+        <item quantity="other">Все привычки на паузе %1$d раза · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">Первая неделя после паузы</string>
+    <string name="statsPatternPausedYearLabel">На паузе за последний год</string>
+    <string name="statsPatternPausedYearValue">%1$d из %2$d дней</string>
 </resources>
