@@ -301,6 +301,12 @@
     <string name="taskFocusLogTitle">Fokuszeit eintragen</string>
     <string name="taskFocusLogSkip">Überspringen</string>
     <string name="taskCompletedSnackbar">Erledigt: %1$s</string>
+    <string name="taskWontDo">Nicht erledigen</string>
+    <string name="taskWontDoInstead">Stattdessen nicht erledigen</string>
+    <string name="taskWontDoSnackbar">Nicht erledigt: %1$s</string>
+    <string name="taskWontDoClosedOn">Geschlossen am %1$s</string>
+    <string name="taskReopen">Wieder öffnen</string>
+    <string name="taskReopenDescription">%1$s wieder öffnen</string>
     <string name="taskDetailsLabelDescription">Beschreibung</string>
     <string name="taskDetailsLabelAllDay">Ganztägig</string>
     <string name="taskDetailsLabelDueDateSet">Fälligkeitsdatum festlegen</string>
@@ -366,6 +372,7 @@
     <string name="taskStatsCalibrationTitle">Schätzungskalibrierung</string>
     <string name="taskStatsCompleted">Erledigt</string>
     <string name="taskStatsCreated">Erstellt</string>
+    <string name="taskStatsWontDo">Nicht erledigt: %1$d</string>
     <string name="taskStatsEmpty">Noch keine Daten anzuzeigen</string>
     <string name="calendarHeaderFri">F</string>
     <string name="calendarHeaderMon">M</string>
@@ -593,6 +600,7 @@
     <string name="settingsPageGeneralSummary">Design, Begrüßung, Sprache, Formate und Tags</string>
     <string name="settingsPageMoodSummary">Stimmungs-Check-ins, Tage und Uhrzeiten</string>
     <string name="settingsPageNotificationsSummary">Erinnerungszeiten und Hintergrundaktivität</string>
+    <string name="settingsPageHabitsSummary">Alle Gewohnheiten pausieren und Notizen beim Eintragen</string>
     <string name="settingsPageTasksSummary">Zeitfenster für anstehende Aufgaben</string>
     <string name="settingsSectionAbout">Über</string>
     <string name="settingsSectionAdvanced">Erweitert</string>
@@ -892,4 +900,47 @@
         <item quantity="one">Jede %d Minute</item>
         <item quantity="other">Alle %d Minuten</item>
     </plurals>
+    <string name="habitPauseTitle">Gewohnheit pausieren</string>
+    <string name="habitPauseAllTitle">Alle Gewohnheiten pausieren</string>
+    <string name="habitPauseFrom">Von</string>
+    <string name="habitPauseUntilDate">Bis zu einem Datum</string>
+    <string name="habitPauseLastDay">Letzter pausierter Tag</string>
+    <string name="habitPauseUntilResumed">Bis ich sie fortsetze</string>
+    <string name="habitPauseEndBeforeStart">Das Ende kann nicht vor dem Beginn liegen</string>
+    <string name="habitPauseInfo">Serien bleiben erhalten, Erinnerungen werden ausgesetzt.</string>
+    <string name="habitPauseAction">Pausieren</string>
+    <string name="habitPauseResume">Fortsetzen</string>
+    <string name="habitPausedHeadline">Pausiert</string>
+    <string name="habitPausedStartsOn">Pause beginnt am %1$s</string>
+    <string name="habitPausedAllHeadline">Alle Gewohnheiten sind pausiert</string>
+    <string name="habitPausedBackOn">Zurück am %1$s</string>
+    <string name="habitPausedNoEnd">Bis du sie fortsetzt</string>
+    <string name="habitPausedUntil">bis %1$s</string>
+    <string name="habitPausedNoEndDate">Kein Enddatum</string>
+    <string name="habitPausedAllUntil">Alle Gewohnheiten pausiert bis %1$s</string>
+    <string name="habitPausedAllNoEndDate">Alle Gewohnheiten ohne Enddatum pausiert</string>
+    <string name="habitPausedAllStartsOn">Alle Gewohnheiten pausiert ab %1$s</string>
+    <string name="habitListSectionPaused">Pausiert</string>
+    <string name="settingsPauseAllInfo">Bei Krankheit oder im Urlaub</string>
+    <string name="settingsResumeAll">Alle Gewohnheiten fortsetzen</string>
+    <string name="settingsCancelPauseAll">Pause aller Gewohnheiten abbrechen</string>
+    <plurals name="statsPausedDays">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <string name="statsHabitPausedRange">Pausiert %1$s – %2$s · %3$s</string>
+    <string name="statsHabitPausedSince">Pausiert seit %1$s · %2$s</string>
+    <plurals name="statsHabitPausedTimes">
+        <item quantity="one">%1$d-mal pausiert · %2$s</item>
+        <item quantity="other">%1$d-mal pausiert · %2$s</item>
+    </plurals>
+    <string name="statsAllPausedRange">Alle Gewohnheiten pausiert %1$s – %2$s · %3$s</string>
+    <string name="statsAllPausedSince">Alle Gewohnheiten pausiert seit %1$s · %2$s</string>
+    <plurals name="statsAllPausedTimes">
+        <item quantity="one">Alle Gewohnheiten %1$d-mal pausiert · %2$s</item>
+        <item quantity="other">Alle Gewohnheiten %1$d-mal pausiert · %2$s</item>
+    </plurals>
+    <string name="statsPatternAfterPauseLabel">Erste Woche nach einer Pause</string>
+    <string name="statsPatternPausedYearLabel">Pausiert im letzten Jahr</string>
+    <string name="statsPatternPausedYearValue">%1$d von %2$d Tagen</string>
 </resources>
