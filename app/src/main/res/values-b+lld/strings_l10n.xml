@@ -42,6 +42,10 @@
     <string name="commonWeekdayThu">Jue</string>
     <string name="commonWeekdayTue">Mer</string>
     <string name="commonWeekdayWed">Mie</string>
+    <string name="commonDurationMinutes">%1$dm</string>
+    <string name="commonDurationHours">%1$dh</string>
+    <string name="commonDurationHoursMinutes">%1$dh %2$dm</string>
+    <string name="commonDurationHoursDecimal">%1$sh</string>
     <string name="navigationFocus">Focus</string>
     <string name="navigationHabits">Abitudins</string>
     <string name="navigationHome">Cësa</string>
