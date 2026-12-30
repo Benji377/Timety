@@ -77,6 +77,7 @@ import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.AppUtils
 import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
+import io.github.benji377.timety.ui.utils.endEdgeX
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.location.LocationApi
 import io.github.benji377.timety.util.task.Due
@@ -138,8 +139,8 @@ internal fun <T> AccordionSelector(
                             m.drawBehind {
                                 drawLine(
                                     color = borderColor,
-                                    start = Offset(size.width, 0f),
-                                    end = Offset(size.width, size.height),
+                                    start = Offset(endEdgeX(), 0f),
+                                    end = Offset(endEdgeX(), size.height),
                                     strokeWidth = AppTheme.borderHairline.toPx()
                                 )
                             }

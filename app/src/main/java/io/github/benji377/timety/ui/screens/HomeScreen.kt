@@ -62,6 +62,7 @@ import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.LocalClock
+import io.github.benji377.timety.ui.utils.drawFromStart
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
@@ -518,21 +519,23 @@ private fun DailyGoalBar(progress: Float, modifier: Modifier = Modifier) {
             .height(16.dp)
             .border(AppTheme.borderHairline, FocusColor)
     ) {
-        drawRect(trackColor)
-        drawRect(FocusColor, size = Size(size.width * progress.coerceIn(0f, 1f), size.height))
-        val overflow = (progress - 1f).coerceIn(0f, 1f)
-        if (overflow > 0f) {
-            clipRect(right = size.width * overflow) {
-                val step = size.height
-                var x = -size.height
-                while (x < size.width) {
-                    drawLine(
-                        color = Color.Black.copy(alpha = 0.35f),
-                        start = Offset(x, size.height),
-                        end = Offset(x + size.height, 0f),
-                        strokeWidth = step / 2f
-                    )
-                    x += step * 1.5f
+        drawFromStart {
+            drawRect(trackColor)
+            drawRect(FocusColor, size = Size(size.width * progress.coerceIn(0f, 1f), size.height))
+            val overflow = (progress - 1f).coerceIn(0f, 1f)
+            if (overflow > 0f) {
+                clipRect(right = size.width * overflow) {
+                    val step = size.height
+                    var x = -size.height
+                    while (x < size.width) {
+                        drawLine(
+                            color = Color.Black.copy(alpha = 0.35f),
+                            start = Offset(x, size.height),
+                            end = Offset(x + size.height, 0f),
+                            strokeWidth = step / 2f
+                        )
+                        x += step * 1.5f
+                    }
                 }
             }
         }

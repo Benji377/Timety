@@ -60,6 +60,7 @@ internal fun GeneralSettings(
     val languageOptions = listOf(
         stringResource(R.string.settingsLabelLanguageSystem) to "system",
         "English" to "en",
+        "العربية" to "ar",
         "Deutsch" to "de",
         "Español" to "es",
         "Bahasa Indonesia" to "id",
@@ -162,6 +163,7 @@ internal fun GeneralSettings(
 @Composable
 private fun LanguageFlag(localeCode: String) {
     val flagName = when (localeCode) {
+        "ar" -> "arab"
         "en" -> "gb"
         "de" -> "de"
         "es" -> "es"

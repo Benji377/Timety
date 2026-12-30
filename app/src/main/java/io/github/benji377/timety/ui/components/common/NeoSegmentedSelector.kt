@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import io.github.benji377.timety.ui.theme.AppTheme
+import io.github.benji377.timety.ui.utils.endEdgeX
 
 /**
  * Equal-width segmented selector for short text labels (e.g. habit frequency: Daily / Flexible /
@@ -71,8 +72,8 @@ fun <T> NeoSegmentedSelector(
                             m.drawBehind {
                                 drawLine(
                                     color = borderColor,
-                                    start = Offset(size.width, 0f),
-                                    end = Offset(size.width, size.height),
+                                    start = Offset(endEdgeX(), 0f),
+                                    end = Offset(endEdgeX(), size.height),
                                     strokeWidth = AppTheme.borderHairline.toPx()
                                 )
                             }

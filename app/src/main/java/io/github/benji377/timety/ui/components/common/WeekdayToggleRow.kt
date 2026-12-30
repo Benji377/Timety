@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.components.task.weekdayShortName
 import io.github.benji377.timety.ui.theme.AppTheme
+import io.github.benji377.timety.ui.utils.endEdgeX
 
 /**
  * Multi-select weekday picker in the [NeoSegmentedSelector] style, with single-letter segments
@@ -66,8 +67,8 @@ fun WeekdayToggleRow(
                             m.drawBehind {
                                 drawLine(
                                     color = borderColor,
-                                    start = Offset(size.width, 0f),
-                                    end = Offset(size.width, size.height),
+                                    start = Offset(endEdgeX(), 0f),
+                                    end = Offset(endEdgeX(), size.height),
                                     strokeWidth = AppTheme.borderHairline.toPx()
                                 )
                             }

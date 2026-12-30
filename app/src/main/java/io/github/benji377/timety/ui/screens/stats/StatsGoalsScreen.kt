@@ -51,6 +51,7 @@ import io.github.benji377.timety.ui.theme.ErrorColor
 import io.github.benji377.timety.ui.theme.GoalColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
+import io.github.benji377.timety.ui.utils.drawFromStart
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.GoalViewModel
@@ -263,14 +264,16 @@ private fun PaceBar(progress: Float, expected: Float, color: Color) {
         val barHeight = 8.dp.toPx()
         val top = (size.height - barHeight) / 2f
         val radius = CornerRadius(barHeight / 2f)
-        drawRoundRect(track, Offset(0f, top), Size(size.width, barHeight), radius)
-        drawRoundRect(color, Offset(0f, top), Size(size.width * progress, barHeight), radius)
-        val markWidth = 2.dp.toPx()
-        drawRect(
-            mark,
-            Offset((size.width * expected - markWidth / 2f).coerceIn(0f, size.width - markWidth), 0f),
-            Size(markWidth, size.height),
-        )
+        drawFromStart {
+            drawRoundRect(track, Offset(0f, top), Size(size.width, barHeight), radius)
+            drawRoundRect(color, Offset(0f, top), Size(size.width * progress, barHeight), radius)
+            val markWidth = 2.dp.toPx()
+            drawRect(
+                mark,
+                Offset((size.width * expected - markWidth / 2f).coerceIn(0f, size.width - markWidth), 0f),
+                Size(markWidth, size.height),
+            )
+        }
     }
 }
 
