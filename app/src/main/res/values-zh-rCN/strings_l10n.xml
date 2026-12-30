@@ -42,6 +42,10 @@
     <string name="commonWeekdayThu">星期四</string>
     <string name="commonWeekdayTue">星期二</string>
     <string name="commonWeekdayWed">星期三</string>
+    <string name="commonDurationMinutes">%1$dm</string>
+    <string name="commonDurationHours">%1$dh</string>
+    <string name="commonDurationHoursMinutes">%1$dh %2$dm</string>
+    <string name="commonDurationHoursDecimal">%1$sh</string>
     <string name="navigationFocus">专注</string>
     <string name="navigationHabits">习惯</string>
     <string name="navigationHome">主页</string>

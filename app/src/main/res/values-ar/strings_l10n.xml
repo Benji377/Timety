@@ -42,6 +42,10 @@
     <string name="commonWeekdayThu">الخميس</string>
     <string name="commonWeekdayTue">الثلاثاء</string>
     <string name="commonWeekdayWed">الأربعاء</string>
+    <string name="commonDurationMinutes">%1$dد</string>
+    <string name="commonDurationHours">%1$dس</string>
+    <string name="commonDurationHoursMinutes">%1$dس %2$dد</string>
+    <string name="commonDurationHoursDecimal">%1$sس</string>
     <string name="navigationFocus">التركيز</string>
     <string name="navigationHabits">العادات</string>
     <string name="navigationHome">الرئيسية</string>
