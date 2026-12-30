@@ -42,10 +42,10 @@
     <string name="commonWeekdayThu">Чт</string>
     <string name="commonWeekdayTue">Вт</string>
     <string name="commonWeekdayWed">Ср</string>
-    <string name="commonDurationMinutes">%1$dm</string>
-    <string name="commonDurationHours">%1$dh</string>
-    <string name="commonDurationHoursMinutes">%1$dh %2$dm</string>
-    <string name="commonDurationHoursDecimal">%1$sh</string>
+    <string name="commonDurationMinutes">%1$dм</string>
+    <string name="commonDurationHours">%1$dч</string>
+    <string name="commonDurationHoursMinutes">%1$dч %2$dм</string>
+    <string name="commonDurationHoursDecimal">%1$sч</string>
     <string name="navigationFocus">Фокус</string>
     <string name="navigationHabits">Привычки</string>
     <string name="navigationHome">Главная</string>
