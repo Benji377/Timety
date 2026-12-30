@@ -12,7 +12,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 
 // Fixed color schemes for light and dark mode. No Material You / dynamic color — the palette is
@@ -94,7 +96,7 @@ fun TimetyTheme(
     CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = TimetyTypography,
+            typography = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TimetyTypographyRtl else TimetyTypography,
             shapes = TimetyShapes,
             content = content
         )

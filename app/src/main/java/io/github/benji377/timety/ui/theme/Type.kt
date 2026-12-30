@@ -19,6 +19,15 @@ val TimetyTypography = Typography(
     )
 )
 
+/**
+ * [TimetyTypography] for right-to-left layouts. Android draws joined scripts like Arabic without
+ * letter spacing but still measures it, so the negative spacing made titles measure too narrow
+ * and wrap their last letter onto a second line.
+ */
+val TimetyTypographyRtl = TimetyTypography.copy(
+    titleLarge = TimetyTypography.titleLarge.copy(letterSpacing = 0.sp)
+)
+
 // Default shapes (radiusNeo = 14 in AppTheme).
 val TimetyShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
