@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -131,8 +132,9 @@ fun StatsMoodScreen(
         }
         if (focusByMood != null) {
             item(key = "focus") {
+                val resources = LocalResources.current
                 ByMood(stringResource(R.string.statsPatternsByMood), ratedDays, focusByMood) {
-                    AppDateFormatUtils.formatMinutesCompact(it.roundToInt())
+                    AppDateFormatUtils.formatMinutesCompact(resources, it.roundToInt())
                 }
             }
         }

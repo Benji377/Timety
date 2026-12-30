@@ -56,6 +56,7 @@ import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.AppUtils
 import io.github.benji377.timety.ui.utils.LocalClock
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
@@ -64,7 +65,6 @@ import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.stats.CalibrationBucket
 import io.github.benji377.timety.util.stats.CalibrationInsight
 import io.github.benji377.timety.util.stats.EstimationCalibrator
@@ -319,7 +319,7 @@ private fun CalibrationBucketRow(bucket: CalibrationBucket) {
         }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
-            "~${AppDateFormatUtils.formatMinutesCompact(bucket.avgMinutes)}",
+            "~${formatMinutesCompact(bucket.avgMinutes)}",
             modifier = Modifier.weight(1f),
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,

@@ -32,6 +32,7 @@ import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
@@ -125,7 +126,7 @@ fun StatsTimeScreen(
             readout = stringResource(
                 R.string.statsBarReadout,
                 bucketTitle(state.period, bucket),
-                AppDateFormatUtils.formatMinutesCompact(bucketMinutes[index]),
+                formatMinutesCompact(bucketMinutes[index]),
             ),
             values = listOf(bucketMinutes[index]),
         )
@@ -141,7 +142,7 @@ fun StatsTimeScreen(
         item(key = "total") {
             Column {
                 StatsTotal(
-                    AppDateFormatUtils.formatMinutesCompact(total),
+                    formatMinutesCompact(total),
                     comparison = change?.let { comparisonText(state.period, state.start, today, it, "%") },
                 )
                 Spacer(Modifier.height(AppTheme.spaceLarge))
@@ -158,7 +159,7 @@ fun StatsTimeScreen(
                 listOfNotNull(
                     StatTile(
                         stringResource(R.string.statsAvgSession),
-                        averageSession?.let(AppDateFormatUtils::formatMinutesCompact) ?: "-",
+                        averageSession?.let { formatMinutesCompact(it) } ?: "-",
                         AppIcons.Timer,
                         FocusColor,
                     ),
@@ -189,7 +190,7 @@ fun StatsTimeScreen(
                         stringResource(R.string.statsByTagSessionsHint),
                     )
                     Spacer(Modifier.height(AppTheme.spaceLarge))
-                    TagBreakdownBars(tagMinutes) { AppDateFormatUtils.formatMinutesCompact(it) }
+                    TagBreakdownBars(tagMinutes) { formatMinutesCompact(it) }
                 }
             }
         }

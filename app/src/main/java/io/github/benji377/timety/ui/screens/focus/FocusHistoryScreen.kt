@@ -58,6 +58,7 @@ import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.DistractionWithSession
@@ -565,7 +566,7 @@ private fun HistorySummaryLine(summary: FocusHistorySummary) {
         text = quantityString(
             R.plurals.focusHistorySummary,
             summary.sessions,
-            formatArgs = arrayOf<Any>(summary.sessions, AppDateFormatUtils.formatMinutesCompact(summary.minutes)),
+            formatArgs = arrayOf<Any>(summary.sessions, formatMinutesCompact(summary.minutes)),
         ),
         fontWeight = FontWeight.Bold,
         style = MaterialTheme.typography.bodySmall,
@@ -583,7 +584,7 @@ private fun GroupHeader(title: String, minutes: Int) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(title, fontWeight = FontWeight.Bold)
-        Text(AppDateFormatUtils.formatMinutesCompact(minutes), fontWeight = FontWeight.Bold)
+        Text(formatMinutesCompact(minutes), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -611,7 +612,7 @@ private fun DayHeader(day: LocalDate, minutes: Int, today: LocalDate) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = AppDateFormatUtils.formatMinutesCompact(minutes),
+            text = formatMinutesCompact(minutes),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -665,7 +666,7 @@ private fun SingleDayHeader(
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    AppDateFormatUtils.formatMinutesCompact(minutes),
+                    formatMinutesCompact(minutes),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                 )

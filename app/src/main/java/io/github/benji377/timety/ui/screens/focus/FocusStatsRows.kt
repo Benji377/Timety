@@ -34,6 +34,7 @@ import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.viewmodel.DistractionWithSession
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import java.time.ZoneId
@@ -79,7 +80,7 @@ internal fun SessionRow(
             val details = listOfNotNull(
                 dateStr.takeIf { showDate },
                 timeStr,
-                AppDateFormatUtils.formatMinutesCompact(mins),
+                formatMinutesCompact(mins),
                 modeName,
                 if (distractionCount > 0) {
                     pluralStringResource(

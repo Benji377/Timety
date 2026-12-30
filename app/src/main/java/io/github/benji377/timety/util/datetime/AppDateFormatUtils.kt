@@ -1,5 +1,8 @@
 package io.github.benji377.timety.util.datetime
 
+import android.content.res.Resources
+import android.text.format.DateFormat
+import io.github.benji377.timety.R
 import io.github.benji377.timety.util.task.Due
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -22,25 +25,26 @@ object AppDateFormatUtils {
         return "%02d:%02d".format(minutes, seconds)
     }
 
-    /** Compact human duration: "45m", "2h", "2h 30m". */
-    fun formatMinutesCompact(minutes: Int): String {
-        if (minutes < 60) return "${minutes}m"
+    /** Compact human duration in [res]'s language: "45m", "2h", "2h 30m" in English. */
+    fun formatMinutesCompact(res: Resources, minutes: Int): String {
+        if (minutes < 60) return res.getString(R.string.commonDurationMinutes, minutes)
         val hours = minutes / 60
         val rem = minutes % 60
-        return if (rem == 0) "${hours}h" else "${hours}h ${rem}m"
+        return if (rem == 0) res.getString(R.string.commonDurationHours, hours)
+        else res.getString(R.string.commonDurationHoursMinutes, hours, rem)
     }
 
     /**
-     * Duration in at most four characters, for cells too narrow for [formatMinutesCompact]:
+     * Duration for cells too narrow for [formatMinutesCompact], at most four characters in English:
      * "45m" under an hour, tenths of an hour below ten hours ("5.3h", "2h"), whole hours above.
      */
-    fun formatMinutesTiny(minutes: Int, locale: Locale = Locale.getDefault()): String {
-        if (minutes < 60) return "${minutes}m"
+    fun formatMinutesTiny(res: Resources, minutes: Int, locale: Locale = Locale.getDefault()): String {
+        if (minutes < 60) return res.getString(R.string.commonDurationMinutes, minutes)
         val tenths = (minutes / 6.0).roundToInt()
-        if (tenths >= 100) return "${(minutes / 60.0).roundToInt()}h"
-        if (tenths % 10 == 0) return "${tenths / 10}h"
+        if (tenths >= 100) return res.getString(R.string.commonDurationHours, (minutes / 60.0).roundToInt())
+        if (tenths % 10 == 0) return res.getString(R.string.commonDurationHours, tenths / 10)
         val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
-        return "${tenths / 10}$separator${tenths % 10}h"
+        return res.getString(R.string.commonDurationHoursDecimal, "${tenths / 10}$separator${tenths % 10}")
     }
 
     /** Parses "HH:mm" leniently; falls back to the given default and clamps to valid ranges. */
@@ -148,19 +152,27 @@ object AppDateFormatUtils {
                 ldt.toLocalTime().format(timeFormatter(use24Hour, locale))
     }
 
+    /** "July 2026", in the order and grammar [locale] uses (standalone month, "2026年7月"). */
     fun formatMonthYear(
         date: LocalDate,
         locale: Locale = Locale.getDefault()
-    ): String =
-        date.format(cached("my|$locale") { DateTimeFormatter.ofPattern("MMMM yyyy", locale) })
+    ): String = date.format(localized("MMMMy", locale))
 
+    /** "Jul 5", in the order [locale] uses ("5. Juli" in German). */
     fun formatShortDate(
         date: LocalDate,
         locale: Locale = Locale.getDefault()
-    ): String = date.format(cached("sd|$locale") { DateTimeFormatter.ofPattern("MMM d", locale) })
+    ): String = date.format(localized("MMMd", locale))
 
+    /** "Sun 5", in the order [locale] uses. */
     fun formatWeekdayDay(
         date: LocalDate,
         locale: Locale = Locale.getDefault()
-    ): String = date.format(cached("wd|$locale") { DateTimeFormatter.ofPattern("EEE d", locale) })
+    ): String = date.format(localized("EEEd", locale))
+
+    // A fixed pattern like "MMM d" puts the day after the month in every language, so ask Android
+    // for each language's own pattern for these fields.
+    private fun localized(skeleton: String, locale: Locale): DateTimeFormatter = cached("$skeleton|$locale") {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+    }
 }

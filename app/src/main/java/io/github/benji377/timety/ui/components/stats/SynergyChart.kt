@@ -37,8 +37,8 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.utils.quantityString
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import java.time.format.TextStyle as JavaTextStyle
@@ -74,7 +74,7 @@ fun SynergyChart(
                 days[selected].dayOfWeek.getDisplayName(JavaTextStyle.SHORT, locale),
                 fontWeight = FontWeight.Bold,
             )
-            ReadoutValue(FocusColor, AppDateFormatUtils.formatMinutesCompact(dailyFocus[selected]))
+            ReadoutValue(FocusColor, formatMinutesCompact(dailyFocus[selected]))
             ReadoutValue(
                 TaskColor,
                 quantityString(

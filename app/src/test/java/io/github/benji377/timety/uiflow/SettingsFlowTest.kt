@@ -117,13 +117,13 @@ class SettingsFlowTest : SweepTest() {
         pressBack()
         openTab(BottomNavItem.Home)
         expect(str(R.string.homeFocusToday).uppercase(), "switched on again, it's back")
-        expect("0 / 75 m", "with the new target", substring = true)
+        expect("0 / 75m", "with the new target", substring = true)
 
         openTab(BottomNavItem.Focus)
-        tap("/ 75 m", substring = true)
+        tap("/ 75m", substring = true)
         expect(str(R.string.settingsLabelFocusGoal), "the badge opens the Focus page")
         pressBack()
-        expect("/ 75 m", "back returns to the Focus screen, not the settings landing page", substring = true)
+        expect("/ 75m", "back returns to the Focus screen, not the settings landing page", substring = true)
     }
 
     @Test

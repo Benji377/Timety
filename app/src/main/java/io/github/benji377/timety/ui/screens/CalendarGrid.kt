@@ -45,7 +45,8 @@ import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.LocalClock
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
+import io.github.benji377.timety.ui.utils.formatMinutesTiny
 import io.github.benji377.timety.util.datetime.CalendarUtils
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.PeriodSummary
@@ -276,7 +277,7 @@ private fun WeekSummaryChip(
         R.string.calendarWeekSummaryDescription,
         summary.tasksCompleted,
         summary.habitCheckIns,
-        AppDateFormatUtils.formatMinutesCompact(summary.focusMinutes)
+        formatMinutesCompact(summary.focusMinutes)
     )
     Box(
         modifier = modifier
@@ -296,7 +297,7 @@ private fun WeekSummaryChip(
                 Text(
                     // A dash keeps empty and future weeks quiet instead of a column of "0m".
                     text = if (summary.focusMinutes > 0) {
-                        AppDateFormatUtils.formatMinutesTiny(summary.focusMinutes)
+                        formatMinutesTiny(summary.focusMinutes)
                     } else {
                         "-"
                     },

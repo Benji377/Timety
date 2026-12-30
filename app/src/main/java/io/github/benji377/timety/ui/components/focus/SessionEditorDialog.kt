@@ -54,6 +54,7 @@ import io.github.benji377.timety.ui.theme.TypeColorScope
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
@@ -212,7 +213,7 @@ fun SessionEditorDialog(
                     Spacer(modifier = Modifier.height(AppTheme.spaceSmall))
                     TimeRow(
                         label = stringResource(R.string.dialogTimeMachineDuration),
-                        value = AppDateFormatUtils.formatMinutesCompact(durationMinutes),
+                        value = formatMinutesCompact(durationMinutes),
                         icon = AppIcons.Schedule,
                         onClick = { showDurationPicker = true },
                     )

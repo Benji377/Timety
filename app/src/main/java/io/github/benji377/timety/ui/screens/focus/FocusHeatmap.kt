@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ internal fun FocusHeatmap(grid: HeatmapGrid) {
     val locale = remember { Locale.getDefault() }
     val scrollState = rememberScrollState()
     val snackbars = LocalSnackbars.current
+    val resources = LocalResources.current
     val dateFormatCode = LocalDateFormatSettings.current.dateFormatCode
 
     // Anchor on the current week (rightmost column) by default, same as GitHub's own graph:
@@ -141,7 +143,7 @@ internal fun FocusHeatmap(grid: HeatmapGrid) {
                                         locale
                                     )
                                     val minutesStr =
-                                        AppDateFormatUtils.formatMinutesCompact(day.minutes)
+                                        AppDateFormatUtils.formatMinutesCompact(resources, day.minutes)
                                     snackbars.show("$dateStr: $minutesStr")
                                 },
                             )

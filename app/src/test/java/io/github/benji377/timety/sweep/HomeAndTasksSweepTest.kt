@@ -46,7 +46,7 @@ class HomeAndTasksSweepTest : SweepTest() {
         expect(str(R.string.taskDetailsTitleNew), "quick add opens a new task")
         pressBack()
 
-        tap("/ 30 m", substring = true)
+        tap("/ 30m", substring = true)
         expectDesc(str(R.string.focusActionStart), "the daily focus card opens Focus")
 
         openTab(BottomNavItem.Home)

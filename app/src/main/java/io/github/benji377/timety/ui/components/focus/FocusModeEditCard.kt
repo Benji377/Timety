@@ -367,7 +367,8 @@ private fun PhaseChip(phase: SessionPhaseEntity, flexLabel: String, onClick: () 
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "${if (phase.durationMinutes == -1) flexLabel else phase.durationMinutes.toString()}m",
+            text = if (phase.durationMinutes == -1) flexLabel
+            else stringResource(R.string.commonDurationMinutes, phase.durationMinutes),
             textAlign = TextAlign.Center,
             color = Color.White,
             fontWeight = FontWeight.Bold,

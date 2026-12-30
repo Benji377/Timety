@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,6 +59,26 @@ class StringResourcesTest {
     }
 
     @Test
+    fun durations_useTheUnitStrings() {
+        val compact = listOf(0, 45, 60, 150).map { AppDateFormatUtils.formatMinutesCompact(res, it) }
+        assertEquals(listOf("0m", "45m", "1h", "2h 30m"), compact)
+        // At most four characters, for the calendar's week cells.
+        val tiny = listOf(0, 59, 60, 320, 597, 12 * 60 + 20, 100 * 60).map { AppDateFormatUtils.formatMinutesTiny(res, it, Locale.US) }
+        // 9h 57m rounds to ten tenths-of-hours, so it switches to whole hours instead of "10.0h".
+        assertEquals(listOf("0m", "59m", "1h", "5.3h", "10h", "12h", "100h"), tiny)
+        assertEquals("5,3h", AppDateFormatUtils.formatMinutesTiny(res, 320, Locale.GERMANY))
+    }
+
+    @Test
+    fun shortDates_followEachLanguagesOrder() {
+        val date = LocalDate.of(2026, 7, 5)
+        assertEquals("Jul 5", AppDateFormatUtils.formatShortDate(date, Locale.US))
+        assertEquals("July 2026", AppDateFormatUtils.formatMonthYear(date, Locale.US))
+        assertEquals("5. Juli", AppDateFormatUtils.formatShortDate(date, Locale.GERMANY))
+        assertEquals("2026年7月", AppDateFormatUtils.formatMonthYear(date, Locale.SIMPLIFIED_CHINESE))
+    }
+
+    @Test
     fun theDateAndTimePatterns_work() {
         val date = LocalDate.of(2026, 12, 31)
         val time = LocalTime.of(18, 5)
@@ -67,7 +88,7 @@ class StringResourcesTest {
             AppDateFormatUtils.formatMonthYear(date, locale) +
             AppDateFormatUtils.formatShortDate(date, locale) +
             AppDateFormatUtils.formatWeekdayDay(date, locale) +
-            AppDateFormatUtils.formatMinutesTiny(75, locale)
+            AppDateFormatUtils.formatMinutesTiny(res, 75, locale)
         assertTrue(shown.toString(), shown.none { it.isBlank() })
         assertTrue("every date format shows the day: $shown", shown.take(DATE_FORMATS.size).all { "31" in it })
     }

@@ -35,7 +35,7 @@ import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.ui.components.stats.SectionHeader
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ChartTeal
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.util.stats.FocusPeriodStats
 import java.time.LocalDate
 import java.time.ZoneId
@@ -108,7 +108,7 @@ internal fun TargetBreakdownSection(
             }
             Spacer(modifier = Modifier.width(AppTheme.spaceLarge))
             Text(
-                AppDateFormatUtils.formatMinutesCompact(totalMinutes),
+                formatMinutesCompact(totalMinutes),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black
             )
@@ -153,7 +153,7 @@ internal fun TargetBreakdownSection(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    AppDateFormatUtils.formatMinutesCompact(stat.minutes),
+                    formatMinutesCompact(stat.minutes),
                     fontSize = AppTheme.fsBodyMedium,
                     fontWeight = FontWeight.Bold
                 )

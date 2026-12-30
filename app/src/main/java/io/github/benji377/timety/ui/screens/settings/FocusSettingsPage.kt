@@ -25,9 +25,9 @@ import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningAccent
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 
 /** Focus settings: sessions (goal, limits), linked tasks and habits, and Do Not Disturb. */
 @Composable
@@ -90,7 +90,7 @@ internal fun FocusSettings(
         title = focusGoalTitle,
         subtitle = listOf(
             if (dailyFocusTarget.isEnabled) {
-                AppDateFormatUtils.formatMinutesCompact(dailyFocusTarget.minutes)
+                formatMinutesCompact(dailyFocusTarget.minutes)
             } else {
                 stringResource(R.string.settingsLabelFocusGoalOff)
             },

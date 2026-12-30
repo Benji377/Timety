@@ -355,7 +355,7 @@ fun FocusScreen(
                         )
                         Spacer(modifier = Modifier.width(AppTheme.spaceSmall))
                         Text(
-                            text = "$focusMinsToday / $focusTargetToday m",
+                            text = "$focusMinsToday / ${stringResource(R.string.commonDurationMinutes, focusTargetToday)}",
                             fontWeight = FontWeight.Black,
                             fontSize = 15.sp,
                             color = FocusColor.forText(),

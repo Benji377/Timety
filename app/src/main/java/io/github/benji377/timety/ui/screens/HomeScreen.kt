@@ -488,7 +488,7 @@ private fun DailyGoalCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "$focusMinsToday / $dailyTarget m",
+                    text = "$focusMinsToday / ${stringResource(R.string.commonDurationMinutes, dailyTarget)}",
                     fontWeight = AppTheme.fwBold,
                     color = FocusColor.forText()
                 )

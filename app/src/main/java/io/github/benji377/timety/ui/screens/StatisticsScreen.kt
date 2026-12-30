@@ -52,6 +52,7 @@ import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
@@ -62,7 +63,6 @@ import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.FocusPatterns
 import io.github.benji377.timety.util.stats.FocusPeriodStats
@@ -193,7 +193,7 @@ fun StatisticsScreen(
                             ),
                             StatTile(
                                 stringResource(R.string.statsTileFocus),
-                                AppDateFormatUtils.formatMinutesCompact(focusToday),
+                                formatMinutesCompact(focusToday),
                                 AppIcons.Timer,
                                 FocusColor,
                                 onClick = { onOpenPage(StatsPage.TIME) },
@@ -296,7 +296,7 @@ fun StatisticsScreen(
 @Composable
 @ReadOnlyComposable
 private fun timeSummary(minutes: Int, previousMinutes: Int): String {
-    val time = AppDateFormatUtils.formatMinutesCompact(minutes)
+    val time = formatMinutesCompact(minutes)
     val change = FocusPeriodStats.percentChange(minutes, previousMinutes)
     return when {
         change == null || change == 0 -> stringResource(R.string.statsRowTime, time)

@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +31,7 @@ import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.forText
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
@@ -107,7 +109,7 @@ fun PeriodReportDialog(
                     icon = AppIcons.Schedule,
                     color = SuccessColor,
                     label = stringResource(R.string.calendarReportFocusTime),
-                    value = AppDateFormatUtils.formatMinutesCompact(summary.focusMinutes),
+                    value = formatMinutesCompact(summary.focusMinutes),
                     change = durationChange(summary.focusMinutes - previous.focusMinutes),
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = AppTheme.spaceMedium))
@@ -165,8 +167,10 @@ private fun countChange(delta: Int): String? = when {
     else -> null
 }
 
+@Composable
+@ReadOnlyComposable
 private fun durationChange(deltaMinutes: Int): String? = when {
-    deltaMinutes > 0 -> "+" + AppDateFormatUtils.formatMinutesCompact(deltaMinutes)
-    deltaMinutes < 0 -> "-" + AppDateFormatUtils.formatMinutesCompact(abs(deltaMinutes))
+    deltaMinutes > 0 -> "+" + formatMinutesCompact(deltaMinutes)
+    deltaMinutes < 0 -> "-" + formatMinutesCompact(abs(deltaMinutes))
     else -> null
 }

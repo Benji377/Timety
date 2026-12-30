@@ -49,6 +49,7 @@ import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.theme.UserColor
 import io.github.benji377.timety.ui.theme.WarningColor
+import io.github.benji377.timety.ui.utils.formatMinutesCompact
 import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
@@ -57,7 +58,6 @@ import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.DayPart
@@ -145,7 +145,7 @@ fun StatsPatternsScreen(
             stringResource(R.string.statsPatternBusiestLabel) to it.getDisplayName(TextStyle.FULL, locale)
         },
         distractionMinute?.let {
-            stringResource(R.string.statsPatternDistractedLabel) to AppDateFormatUtils.formatMinutesCompact(it)
+            stringResource(R.string.statsPatternDistractedLabel) to formatMinutesCompact(it)
         },
         moodWeekdays?.let {
             stringResource(R.string.statsPatternHappiestLabel) to it.happiest.getDisplayName(TextStyle.FULL, locale)
@@ -207,7 +207,7 @@ fun StatsPatternsScreen(
                         BreakdownBar(
                             label = weekday.getDisplayName(TextStyle.SHORT, locale),
                             color = FocusColor,
-                            value = AppDateFormatUtils.formatMinutesCompact(minutes),
+                            value = formatMinutesCompact(minutes),
                             fraction = minutes / max,
                         )
                     }
@@ -293,7 +293,7 @@ private fun WeekdaySlotGrid(slots: List<List<Int>>) {
                 DayOfWeek.entries.forEach { weekday ->
                     val minutes = slots[weekday.value - 1][slot]
                     val description = "${weekday.getDisplayName(TextStyle.FULL, locale)} $slotLabel: " +
-                        AppDateFormatUtils.formatMinutesCompact(minutes)
+                        formatMinutesCompact(minutes)
                     Box(
                         modifier = Modifier
                             .weight(1f)
