@@ -42,6 +42,10 @@
     <string name="commonWeekdayThu">목</string>
     <string name="commonWeekdayTue">화</string>
     <string name="commonWeekdayWed">수</string>
+    <string name="commonDurationMinutes">%1$dm</string>
+    <string name="commonDurationHours">%1$dh</string>
+    <string name="commonDurationHoursMinutes">%1$dh %2$dm</string>
+    <string name="commonDurationHoursDecimal">%1$sh</string>
     <string name="navigationFocus">집중</string>
     <string name="navigationHabits">습관</string>
     <string name="navigationHome">홈</string>
