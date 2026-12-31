@@ -96,7 +96,6 @@ object HabitRates {
         }
     }
 
-    /** All [rates] taken together, weighing each check-in equally. */
     /**
      * The rate of [habits] in the [AFTER_PAUSE_DAYS] days after each of their pauses that ended in
      * [window], all combined; null when no pause ended there at least that long before [today].
@@ -121,6 +120,7 @@ object HabitRates {
     /** The days after a pause that tell whether a habit was picked up again. */
     const val AFTER_PAUSE_DAYS = 7L
 
+    /** All [rates] taken together, weighing each check-in equally. */
     fun total(rates: Collection<HabitRate>): HabitRate =
         HabitRate(rates.sumOf { it.done }, rates.sumOf { it.expected })
 
