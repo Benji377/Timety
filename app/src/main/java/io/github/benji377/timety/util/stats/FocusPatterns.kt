@@ -79,7 +79,9 @@ object FocusPatterns {
         window: ClosedRange<LocalDate>,
         zone: ZoneId,
     ): FocusPeak? {
-        val inWindow = sessions.count { it.startTime.atZone(zone).toLocalDate() in window }
+        val windowStart = window.start.atStartOfDay(zone).toInstant()
+        val windowEnd = window.endInclusive.plusDays(1).atStartOfDay(zone).toInstant()
+        val inWindow = sessions.count { !it.startTime.isBefore(windowStart) && it.startTime.isBefore(windowEnd) }
         if (inWindow < MIN_SESSIONS) return null
 
         val grid = hourGrid(sessions, window, zone)
@@ -219,7 +221,13 @@ object FocusPatterns {
         zone: ZoneId,
     ): List<IntArray> {
         val grid = List(DayOfWeek.entries.size) { IntArray(HOURS_PER_DAY) }
+        val windowStart = window.start.atStartOfDay(zone).toInstant()
+        val windowEnd = window.endInclusive.plusDays(1).atStartOfDay(zone).toInstant()
         sessions.forEach { session ->
+            // Only a session whose focused time reaches into the window can add to it: walking the
+            // rest of the history hour by hour would add nothing.
+            val focusEnd = session.startTime.plusSeconds(session.totalSecondsFocused.toLong())
+            if (!session.startTime.isBefore(windowEnd) || !focusEnd.isAfter(windowStart)) return@forEach
             var cursor = session.startTime.atZone(zone)
             var secondsLeft = session.totalSecondsFocused.toLong()
             while (secondsLeft > 0) {

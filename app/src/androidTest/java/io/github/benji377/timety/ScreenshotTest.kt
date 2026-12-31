@@ -43,6 +43,7 @@ import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.ui.screens.settings.SettingsPage
 import io.github.benji377.timety.ui.screens.stats.StatsPage
 import io.github.benji377.timety.ui.theme.HabitColor
+import io.github.benji377.timety.util.stats.FocusPatterns
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -120,13 +121,13 @@ class ScreenshotTest {
         // Statistics (bar chart icon in the Home app bar)
         composeTestRule.onNodeWithContentDescription(str(R.string.commonTooltipStats))
             .performClick()
-        composeTestRule.waitForIdle()
+        waitForStatsContent(null)
         takeScreenshot("07_stats_screen")
         StatsPage.entries.forEach { page ->
             val title = str(page.titleRes)
             composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(title))
             composeTestRule.onNodeWithText(title).performClick()
-            composeTestRule.waitForIdle()
+            waitForStatsContent(page)
             checkTappablesAreLabeled(title)
             if (page == StatsPage.MOOD) {
                 // Last month, as the current one still misses its last days.
@@ -201,6 +202,32 @@ class ScreenshotTest {
             "Tappable elements a screen reader can't name:\n" + unlabeledTappables.joinToString("\n"),
             unlabeledTappables.isEmpty(),
         )
+    }
+
+    /**
+     * Waits for the overview ([page] null) or a stats page to show its numbers. They're worked out
+     * off the main thread, which waitForIdle doesn't wait for; pages that aren't are left alone.
+     */
+    private fun waitForStatsContent(page: StatsPage?) {
+        val weeks = FocusPatterns.WINDOW_WEEKS.toInt()
+        val shown = when (page) {
+            null -> listOf(str(StatsPage.TIME.titleRes))
+            StatsPage.TIME -> listOf(str(R.string.statsAvgSession))
+            StatsPage.HABITS -> listOf(str(R.string.statsYourHabits))
+            StatsPage.PATTERNS -> listOf(
+                targetContext.getString(R.string.statsPatternsWindow, weeks),
+                targetContext.getString(R.string.statsPatternsEmpty, weeks),
+            )
+            else -> emptyList()
+        }
+        if (shown.isNotEmpty()) {
+            composeTestRule.waitUntil(timeoutMillis = 10_000) {
+                shown.any { text ->
+                    composeTestRule.onAllNodesWithText(text, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
     }
 
     // Collected across all screens, so every screenshot is still written before the test fails.

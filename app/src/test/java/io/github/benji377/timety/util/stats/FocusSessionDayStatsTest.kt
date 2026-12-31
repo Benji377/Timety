@@ -2,6 +2,8 @@ package io.github.benji377.timety.util.stats
 
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -59,6 +61,20 @@ class FocusSessionDayStatsTest {
         // a session started at 23:45 is split 15/15 around midnight regardless of when stats render.
         val s = session(at(day1, 23, 45), end = null).copy(totalSecondsFocused = 30 * 60)
         assertEquals(mapOf(day1 to 15, day2 to 15), FocusSessionDayStats.minutesByDay(s, zone))
+    }
+
+    @Test
+    fun overlaps_isTrueOnlyForASpanReachingIntoTheRange() {
+        val dayStart = at(day2, 0)
+        val dayEnd = at(day2.plusDays(1), 0)
+        fun overlaps(s: FocusSessionEntity) = FocusSessionDayStats.overlaps(s, dayStart, dayEnd)
+        assertTrue(overlaps(session(at(day1, 23), at(day2, 1))))
+        // Ending exactly at midnight leaves nothing on the next day, as minutesByDay agrees.
+        assertFalse(overlaps(session(at(day1, 22), at(day2, 0))))
+        assertFalse(overlaps(session(dayEnd, dayEnd.plusSeconds(3600))))
+        // Without a stored end, the logged length decides.
+        val open = session(at(day1, 23, 45), end = null).copy(totalSecondsFocused = 30 * 60)
+        assertTrue(overlaps(open))
     }
 
     @Test

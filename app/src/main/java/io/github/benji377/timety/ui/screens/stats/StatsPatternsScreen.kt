@@ -65,6 +65,11 @@ import io.github.benji377.timety.util.stats.FocusPatterns
 import io.github.benji377.timety.util.stats.FocusPeak
 import io.github.benji377.timety.util.stats.FocusSessionDayStats
 import io.github.benji377.timety.util.stats.TaskTiming
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.util.stats.MoodWeekdays
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -72,6 +77,20 @@ import kotlin.math.roundToInt
 
 /** How far back the paused-days highlight looks. */
 private const val DAYS_PER_YEAR = 365
+
+/** The Patterns page's findings over its window; each is null (or empty) without enough data. */
+private data class PatternNumbers(
+    val peak: FocusPeak?,
+    val slots: List<List<Int>>,
+    val averages: Map<DayOfWeek, Int>,
+    val busiestDay: DayOfWeek?,
+    val distractionMinute: Int?,
+    val checkInParts: Map<DayPart, Int>?,
+    val afterPause: Int?,
+    val pausedInYear: Int?,
+    val moodWeekdays: MoodWeekdays?,
+    val bestMoodPart: DayPart?,
+)
 
 /**
  * Recurring patterns over a fixed window, led by labelled highlights. Each part hides until there is
@@ -99,45 +118,51 @@ fun StatsPatternsScreen(
     val locale = LocalLocale.current.platformLocale
     val window = remember(today) { FocusPatterns.window(today) }
 
-    val peak = remember(sessions, window) { FocusPatterns.focusPeak(sessions, window, zone) }
-    val slots = remember(sessions, window) { FocusPatterns.weekdaySlots(sessions, window, zone) }
-    val minutesByDay = remember(sessions) { FocusSessionDayStats.minutesByDay(sessions, zone) }
-    val averages = remember(minutesByDay, window) {
-        FocusPatterns.averageMinutesByWeekday(minutesByDay, window)
+    // These read the whole history, so they're worked out off the main thread, as Focus history is.
+    val default = LocalContext.current.appContainer.dispatchers.default
+    val numbers by produceState<PatternNumbers?>(
+        null, sessions, distractions, tasks, recurring, habits, pauses, moodPercents, moodCheckIns, window, today,
+    ) {
+        value = withContext(default) {
+            PatternNumbers(
+                peak = FocusPatterns.focusPeak(sessions, window, zone),
+                slots = FocusPatterns.weekdaySlots(sessions, window, zone),
+                averages = FocusPatterns.averageMinutesByWeekday(FocusSessionDayStats.minutesByDay(sessions, zone), window),
+                busiestDay = FocusPatterns.busiestTaskWeekday(
+                    TaskTiming.completions(tasks.map { it.task }, recurring),
+                    window,
+                    zone,
+                ),
+                distractionMinute = FocusPatterns.medianDistractionMinute(
+                    distractions.map { it.session to it.distraction },
+                    window,
+                    zone,
+                )?.takeIf { it > 0 },
+                checkInParts = FocusPatterns.completionsByDayPart(
+                    habits.flatMap { h -> h.completions.map { it.completionDate } },
+                    window,
+                    zone,
+                ).takeIf { parts -> parts.values.sum() >= FocusPatterns.MIN_CHECK_INS },
+                afterPause = HabitRates.afterPauses(habits, window, today, zone)?.percent,
+                // A year of its own, longer than the window: pauses are rare.
+                pausedInYear = HabitPauses.pausedDays(pauses, today.minusDays(DAYS_PER_YEAR - 1L), today)
+                    .takeIf { it > 0 },
+                moodWeekdays = FocusPatterns.moodWeekdays(moodPercents.orEmpty(), window),
+                bestMoodPart = FocusPatterns.bestMoodDayPart(moodCheckIns.orEmpty().values.flatten(), window, zone),
+            )
+        }
     }
-    val busiestDay = remember(tasks, recurring, window) {
-        val completions = TaskTiming.completions(tasks.map { it.task }, recurring)
-        FocusPatterns.busiestTaskWeekday(completions, window, zone)
-    }
-    val distractionMinute = remember(distractions, window) {
-        FocusPatterns.medianDistractionMinute(
-            distractions.map { it.session to it.distraction },
-            window,
-            zone,
-        )
-    }?.takeIf { it > 0 }
-    val checkInParts = remember(habits, window) {
-        FocusPatterns.completionsByDayPart(
-            habits.flatMap { h -> h.completions.map { it.completionDate } },
-            window,
-            zone,
-        )
-    }.takeIf { parts -> parts.values.sum() >= FocusPatterns.MIN_CHECK_INS }
-
-    val afterPause = remember(habits, window, today) {
-        HabitRates.afterPauses(habits, window, today, zone)
-    }?.percent
-    // A year of its own, longer than the window: pauses are rare.
-    val pausedInYear = remember(pauses, today) {
-        HabitPauses.pausedDays(pauses, today.minusDays(DAYS_PER_YEAR - 1L), today)
-    }.takeIf { it > 0 }
-
-    val moodWeekdays = remember(moodPercents, window) {
-        FocusPatterns.moodWeekdays(moodPercents.orEmpty(), window)
-    }?.takeIf { showMood }
-    val bestMoodPart = remember(moodCheckIns, window) {
-        FocusPatterns.bestMoodDayPart(moodCheckIns.orEmpty().values.flatten(), window, zone)
-    }?.takeIf { showMood }
+    val shown = numbers ?: return
+    val peak = shown.peak
+    val slots = shown.slots
+    val averages = shown.averages
+    val busiestDay = shown.busiestDay
+    val distractionMinute = shown.distractionMinute
+    val checkInParts = shown.checkInParts
+    val afterPause = shown.afterPause
+    val pausedInYear = shown.pausedInYear
+    val moodWeekdays = shown.moodWeekdays?.takeIf { showMood }
+    val bestMoodPart = shown.bestMoodPart?.takeIf { showMood }
 
     val highlights = listOfNotNull(
         peak?.let { stringResource(R.string.statsPatternPeakLabel) to focusPeakValue(it, TextStyle.FULL) },

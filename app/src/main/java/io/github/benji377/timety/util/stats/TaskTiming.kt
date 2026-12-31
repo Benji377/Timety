@@ -47,13 +47,16 @@ object TaskTiming {
         range: ClosedRange<LocalDate>,
         zone: ZoneId,
     ): DueDateRate {
+        val rangeStart = range.start.atStartOfDay(zone).toInstant()
+        val rangeEnd = range.endInclusive.plusDays(1).atStartOfDay(zone).toInstant()
+        fun inRange(at: Instant) = !at.isBefore(rangeStart) && at.isBefore(rangeEnd)
+        // The range is checked first, so a completion outside it costs one comparison and no due date.
         val taskPairs = tasks.mapNotNull { task ->
-            val completedAt = task.completedAt.takeIf { task.isDone }
-            val due = task.due?.at
-            if (completedAt != null && due != null) completedAt to due else null
+            val completedAt = task.completedAt?.takeIf { task.isDone && inRange(it) } ?: return@mapNotNull null
+            task.due?.at?.let { completedAt to it }
         }
         val occurrencePairs = recurring.flatMap { it.completed }.mapNotNull { occurrence ->
-            occurrence.previousDueDate?.let { occurrence.completedAt to it }
+            occurrence.previousDueDate?.takeIf { inRange(occurrence.completedAt) }?.let { occurrence.completedAt to it }
         }
         val inRange = (taskPairs + occurrencePairs).map { (completedAt, due) ->
             completedAt.atZone(zone).toLocalDate() to due.atZone(zone).toLocalDate()

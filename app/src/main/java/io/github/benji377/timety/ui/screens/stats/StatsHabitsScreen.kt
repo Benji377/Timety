@@ -28,6 +28,7 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitSchedule
+import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.stats.PeriodBar
@@ -55,6 +56,11 @@ import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.habit.HabitStreaks
 import io.github.benji377.timety.util.stats.PeriodBuckets
 import io.github.benji377.timety.util.tag.TagFilter
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.util.stats.ReportPeriod
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -66,6 +72,27 @@ private data class HabitRow(
     val bestStreak: Int,
     /** The habit's own pauses in the shown period. */
     val pauses: List<HabitPauseEntity>,
+)
+
+/** What the Habits page shows that doesn't depend on the period, by habit id. */
+private data class HabitHistory(
+    /** The tag-filtered habits these were worked out for. */
+    val habits: List<HabitWithCompletions>,
+    /** Each habit's days at its target, and its current and best streak, which are all-time. */
+    val daysAndStreaks: Map<String, Pair<List<LocalDate>, Pair<Int, Int>>>,
+    /** Days each habit reached its target, counted per day. */
+    val checkInsByDay: Map<LocalDate, Int>,
+)
+
+/** The Habits page's figures for one period, starting on [start]. */
+private data class HabitNumbers(
+    val period: ReportPeriod,
+    val start: LocalDate,
+    val range: ClosedRange<LocalDate>,
+    val buckets: List<ClosedRange<LocalDate>>,
+    val bucketCheckIns: List<Int>,
+    val rows: List<HabitRow>,
+    val previousRate: HabitRate,
 )
 
 /**
@@ -97,39 +124,76 @@ fun StatsHabitsScreen(
     val habits = remember(allHabits, activeTagIds, habitTags) {
         TagFilter.filter(allHabits, activeTagIds, habitTags) { it.habit.id }
     }
-    val range = state.range
-    val rows = remember(habits, range, today) {
-        habits.map { item ->
-            val dates = HabitRates.completionDays(item, zone)
-            val (current, best) = HabitStreaks.streaks(item.habit, dates, today, item.pauses)
-            HabitRow(
-                item.habit,
-                HabitRates.of(item.habit, dates, range, today, zone, item.pauses),
-                current,
-                best,
-                HabitPauses.overlapping(item.pauses.filter { it.habitId != null }, range, today),
-            )
-        }.sortedWith(compareByDescending<HabitRow> { it.rate.percent ?: -1 }.thenBy { it.habit.name.lowercase() })
-    }
-    val rate = HabitRates.total(rows.map { it.rate })
-    val previousRate = remember(habits, state.period, state.start, today) {
-        val previous = state.period.comparisonRange(state.start, today)
-        HabitRates.total(habits, previous, previous.endInclusive, zone)
-    }
     // Pauses of every habit: told above the chart, and their days greyed out in it.
     val allPauses = remember(pauses) { pauses.filter { it.habitId == null } }
-    val shownAllPauses = HabitPauses.overlapping(allPauses, range, today)
-    val buckets = remember(state.period, state.start) { PeriodBuckets.of(state.period, state.start) }
-    val bucketCheckIns = remember(buckets, habits) {
-        PeriodBuckets.count(buckets, HabitRates.metCheckIns(habits, zone), zone)
+
+    // The numbers read every check-in ever made, so they're worked out off the main thread, as Focus
+    // history is: first what doesn't depend on the period, then what the chosen period adds.
+    val default = LocalContext.current.appContainer.dispatchers.default
+    val history by produceState<HabitHistory?>(null, habits, today) {
+        value = withContext(default) {
+            HabitHistory(
+                habits = habits,
+                daysAndStreaks = habits.associate { item ->
+                    val days = HabitRates.completionDays(item, zone)
+                    item.habit.id to (days to HabitStreaks.streaks(item.habit, days, today, item.pauses))
+                },
+                checkInsByDay = HabitRates.metCheckIns(habits, zone)
+                    .groupingBy { it.atZone(zone).toLocalDate() }
+                    .eachCount(),
+            )
+        }
     }
+    val numbers by produceState<HabitNumbers?>(null, history, state.period, state.start, today) {
+        val shownHistory = history ?: return@produceState
+        val period = state.period
+        val start = state.start
+        val range = state.range
+        value = withContext(default) {
+            val buckets = PeriodBuckets.of(period, start)
+            val previous = period.comparisonRange(start, today)
+            HabitNumbers(
+                period = period,
+                start = start,
+                range = range,
+                buckets = buckets,
+                bucketCheckIns = PeriodBuckets.sum(buckets, shownHistory.checkInsByDay),
+                rows = shownHistory.habits.map { item ->
+                    val (days, streaks) = shownHistory.daysAndStreaks.getValue(item.habit.id)
+                    HabitRow(
+                        item.habit,
+                        HabitRates.of(item.habit, days, range, today, zone, item.pauses),
+                        streaks.first,
+                        streaks.second,
+                        HabitPauses.overlapping(item.pauses.filter { it.habitId != null }, range, today),
+                    )
+                }.sortedWith(compareByDescending<HabitRow> { it.rate.percent ?: -1 }.thenBy { it.habit.name.lowercase() }),
+                previousRate = HabitRates.total(
+                    shownHistory.habits.map { item ->
+                        val days = shownHistory.daysAndStreaks.getValue(item.habit.id).first
+                        HabitRates.of(item.habit, days, previous, previous.endInclusive, zone, item.pauses)
+                    },
+                ),
+            )
+        }
+    }
+    val shown = numbers
+    if (history == null || shown == null) {
+        StatsPeriodPage(state, today, usedTags, activeTagIds, HabitColor, itemSpacing = 0.dp) {}
+        return
+    }
+    // The figures shown are for the period they were worked out for, which trails a switch briefly.
+    val rows = shown.rows
+    val buckets = shown.buckets
+    val rate = HabitRates.total(rows.map { it.rate })
+    val shownAllPauses = HabitPauses.overlapping(allPauses, shown.range, today)
     val bars = buckets.indices.map { index ->
-        val count = bucketCheckIns[index]
+        val count = shown.bucketCheckIns[index]
         PeriodBar(
-            axisLabel = bucketAxisLabel(state.period, buckets[index]),
+            axisLabel = bucketAxisLabel(shown.period, buckets[index]),
             readout = stringResource(
                 R.string.statsBarReadout,
-                bucketTitle(state.period, buckets[index]),
+                bucketTitle(shown.period, buckets[index]),
                 pluralStringResource(R.plurals.statsCheckIns, count, count),
             ),
             values = listOf(count),
@@ -137,7 +201,7 @@ fun StatsHabitsScreen(
         )
     }
     val currentPercent = rate.percent
-    val previousPercent = previousRate.percent
+    val previousPercent = shown.previousRate.percent
 
     StatsPeriodPage(
         state = state,
@@ -153,7 +217,7 @@ fun StatsHabitsScreen(
                     currentPercent?.let { "$it%" } ?: "-",
                     caption = stringResource(R.string.statsHabitsRateCaption),
                     comparison = if (currentPercent != null && previousPercent != null) {
-                        comparisonText(state.period, state.start, today, currentPercent - previousPercent, "%")
+                        comparisonText(shown.period, shown.start, today, currentPercent - previousPercent, "%")
                     } else {
                         null
                     },
@@ -171,7 +235,7 @@ fun StatsHabitsScreen(
                     bars = bars,
                     seriesColors = listOf(HabitColor),
                     currentIndex = currentBucketIndex(buckets, today),
-                    resetKey = state.period to state.start,
+                    resetKey = shown.period to shown.start,
                 )
             }
         }

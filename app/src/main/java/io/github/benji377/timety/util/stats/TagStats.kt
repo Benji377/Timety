@@ -26,14 +26,18 @@ object TagStats {
         from: LocalDate,
         to: LocalDate,
         zone: ZoneId,
-    ): TagBreakdown = breakdown(
-        sessions.map { session ->
-            val minutes = FocusSessionDayStats.minutesByDay(session, zone)
-                .filterKeys { !it.isBefore(from) && !it.isAfter(to) }
-                .values.sum()
-            sessionTags[session.id].orEmpty() to minutes
-        },
-    )
+    ): TagBreakdown {
+        val rangeStart = from.atStartOfDay(zone).toInstant()
+        val rangeEnd = to.plusDays(1).atStartOfDay(zone).toInstant()
+        return breakdown(
+            sessions.filter { FocusSessionDayStats.overlaps(it, rangeStart, rangeEnd) }.map { session ->
+                val minutes = FocusSessionDayStats.minutesByDay(session, zone)
+                    .filterKeys { !it.isBefore(from) && !it.isAfter(to) }
+                    .values.sum()
+                sessionTags[session.id].orEmpty() to minutes
+            },
+        )
+    }
 
     /** How many of [itemIds] carry each tag. */
     fun countsByTag(

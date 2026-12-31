@@ -15,8 +15,12 @@ object FocusPeriodStats {
         if (previous <= 0) null else ((current - previous) * 100.0 / previous).roundToInt()
 
     /** The minutes of [session] that fell in [range]. */
-    fun minutesIn(session: FocusSessionEntity, range: ClosedRange<LocalDate>, zone: ZoneId): Int =
-        FocusSessionDayStats.minutesByDay(session, zone).filterKeys { it in range }.values.sum()
+    fun minutesIn(session: FocusSessionEntity, range: ClosedRange<LocalDate>, zone: ZoneId): Int {
+        val from = range.start.atStartOfDay(zone).toInstant()
+        val until = range.endInclusive.plusDays(1).atStartOfDay(zone).toInstant()
+        if (!FocusSessionDayStats.overlaps(session, from, until)) return 0
+        return FocusSessionDayStats.minutesByDay(session, zone).filterKeys { it in range }.values.sum()
+    }
 
     /** Mean length of the [sessions] that started in [range], or null when there are none. */
     fun averageSessionMinutes(

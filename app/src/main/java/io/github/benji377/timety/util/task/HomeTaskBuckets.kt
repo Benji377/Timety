@@ -43,7 +43,9 @@ data class HomeTaskBuckets<T>(val due: List<HomeTaskItem<T>>, val upcoming: List
             val upcoming = mutableListOf<HomeTaskItem<T>>()
             for (item in oneOff) {
                 val entity = task(item)
-                val taskDue = entity.due?.takeIf { entity.isOpen } ?: continue
+                // Closed tasks are most of the history: skip them before building their due date.
+                if (!entity.isOpen) continue
+                val taskDue = entity.due ?: continue
                 val day = taskDue.date(zone)
                 when {
                     !day.isAfter(today) -> due += HomeTaskItem.OneOff(item, taskDue.at)

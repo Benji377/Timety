@@ -73,6 +73,19 @@ import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
 import io.github.benji377.timety.util.stats.TaskTiming
 import io.github.benji377.timety.ui.utils.LocalClock
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import io.github.benji377.timety.data.model.focus.FocusSessionEntity
+import io.github.benji377.timety.data.model.goal.GoalWithEntries
+import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
+import io.github.benji377.timety.data.model.task.TaskEntity
+import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.util.habit.HabitRate
+import io.github.benji377.timety.util.stats.DueDateRate
+import io.github.benji377.timety.util.stats.FocusPeak
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
@@ -108,59 +121,26 @@ fun StatisticsScreen(
     val zone = remember { ZoneId.systemDefault() }
     val today by rememberToday()
 
-    val taskEntities = remember(tasks) { tasks.map { it.task } }
-    val tasksPerDay = remember(taskEntities, recurring) {
-        TaskTiming.completions(taskEntities, recurring)
-            .groupingBy { it.atZone(zone).toLocalDate() }
-            .eachCount()
-    }
-    val focusMinutesByDay = remember(sessions) { FocusSessionDayStats.minutesByDay(sessions, zone) }
-    val tasksToday = tasksPerDay[today] ?: 0
-    val focusToday = focusMinutesByDay[today] ?: 0
-    // Like the Home card, goes past 100% and is cut off rather than rounded. Null on days without a target, shown as "-".
-    val goalPercent = dailyFocusTarget.minutesOn(today)?.let { target ->
-        focusToday * 100 / target
-    }
-
     val last7Days = remember(today) { (6L downTo 0L).map { today.minusDays(it) } }
     val weekStart = ReportPeriod.WEEK.startOf(today)
     val weekDays = remember(weekStart, today) {
         (0L until DAYS_PER_WEEK).map { weekStart.plusDays(it) }.filterNot { it.isAfter(today) }
     }
-    val week = weekStart..ReportPeriod.WEEK.endOf(weekStart)
     val moodPercents = loadedMoods.orEmpty()
 
-    val habitRate = remember(habits, week, today) { HabitRates.total(habits, week, today, zone) }
-    val checkInsPerDay = remember(habits) {
-        HabitRates.metCheckIns(habits, zone)
-            .groupingBy { it.atZone(zone).toLocalDate() }
-            .eachCount()
-    }
-
-    val activePaces = remember(goals, today) {
-        goals.filter { it.goal.completedAt == null }
-            .map { GoalPace.of(it.goal, it.progress, today, zone) }
-    }
-    val goalsBehind = activePaces.count { it.status.isBehind }
-    val focusPeak = remember(sessions, today) {
-        FocusPatterns.focusPeak(sessions, FocusPatterns.window(today), zone)
-    }
-
-    val thisWeek = remember(taskEntities, recurring, sessions, week) {
-        PeriodSummary.of(week, taskEntities, recurring, emptyList(), sessions, zone)
-    }
-    val lastWeek = remember(taskEntities, recurring, sessions, weekStart, today) {
-        PeriodSummary.comparison(
-            ReportPeriod.WEEK,
-            weekStart,
-            ZonedDateTime.now(clock.withZone(zone)),
-            tasks = taskEntities,
-            recurring = recurring,
-            sessions = sessions,
-        )
-    }
-    val dueRate = remember(taskEntities, recurring, week) {
-        TaskTiming.dueDateRate(taskEntities, recurring, week, zone)
+    // These read the whole history, so they're worked out off the main thread, as Focus history is.
+    val default = LocalContext.current.appContainer.dispatchers.default
+    val numbers by produceState<OverviewNumbers?>(null, tasks, recurring, sessions, habits, goals, today) {
+        value = withContext(default) {
+            OverviewNumbers.of(
+                tasks = tasks.map { it.task },
+                recurring = recurring,
+                sessions = sessions,
+                habits = habits,
+                goals = goals,
+                now = ZonedDateTime.now(clock.withZone(zone)),
+            )
+        }
     }
 
     Scaffold(
@@ -171,6 +151,18 @@ fun StatisticsScreen(
             )
         },
     ) { padding ->
+        val shown = numbers ?: return@Scaffold
+        val tasksPerDay = shown.tasksPerDay
+        val focusMinutesByDay = shown.focusMinutesByDay
+        val checkInsPerDay = shown.checkInsPerDay
+        val activePaces = shown.activePaces
+        val thisWeek = shown.thisWeek
+        val lastWeek = shown.lastWeek
+        val tasksToday = tasksPerDay[today] ?: 0
+        val focusToday = focusMinutesByDay[today] ?: 0
+        // Like the Home card, goes past 100% and is cut off rather than rounded. Null on days without a target, shown as "-".
+        val goalPercent = dailyFocusTarget.minutesOn(today)?.let { target -> focusToday * 100 / target }
+        val goalsBehind = activePaces.count { it.status.isBehind }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -239,7 +231,7 @@ fun StatisticsScreen(
                     HorizontalDivider()
                     OverviewRow(
                         title = stringResource(StatsPage.TASKS.titleRes),
-                        summary = tasksSummary(thisWeek.tasksCompleted, dueRate.percent),
+                        summary = tasksSummary(thisWeek.tasksCompleted, shown.dueRate.percent),
                         sparkline = weekDays.map { tasksPerDay[it] ?: 0 },
                         sparklineColor = TaskColor,
                         onClick = { onOpenPage(StatsPage.TASKS) },
@@ -247,7 +239,7 @@ fun StatisticsScreen(
                     HorizontalDivider()
                     OverviewRow(
                         title = stringResource(StatsPage.HABITS.titleRes),
-                        summary = habitRate.percent?.let { stringResource(R.string.statsRowHabits, it) },
+                        summary = shown.habitRate.percent?.let { stringResource(R.string.statsRowHabits, it) },
                         sparkline = weekDays.map { checkInsPerDay[it] ?: 0 },
                         sparklineColor = HabitColor,
                         onClick = { onOpenPage(StatsPage.HABITS) },
@@ -281,7 +273,7 @@ fun StatisticsScreen(
                     }
                     OverviewRow(
                         title = stringResource(StatsPage.PATTERNS.titleRes),
-                        summary = focusPeak?.let {
+                        summary = shown.focusPeak?.let {
                             stringResource(R.string.statsRowPeak, focusPeakValue(it, TextStyle.SHORT))
                         }
                             ?: stringResource(R.string.statsRowPatternsNone),
@@ -289,6 +281,54 @@ fun StatisticsScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+/** The overview's numbers that read the whole history, as of [OverviewNumbers.of]'s `now`. */
+private data class OverviewNumbers(
+    val tasksPerDay: Map<LocalDate, Int>,
+    val focusMinutesByDay: Map<LocalDate, Int>,
+    val habitRate: HabitRate,
+    val checkInsPerDay: Map<LocalDate, Int>,
+    val activePaces: List<GoalPace>,
+    val focusPeak: FocusPeak?,
+    val thisWeek: PeriodSummary,
+    /** The same days of last week, up to the same time. */
+    val lastWeek: PeriodSummary,
+    val dueRate: DueDateRate,
+) {
+    companion object {
+        fun of(
+            tasks: List<TaskEntity>,
+            recurring: List<RecurringTaskWithOccurrences>,
+            sessions: List<FocusSessionEntity>,
+            habits: List<HabitWithCompletions>,
+            goals: List<GoalWithEntries>,
+            now: ZonedDateTime,
+        ): OverviewNumbers {
+            val zone = now.zone
+            val today = now.toLocalDate()
+            val weekStart = ReportPeriod.WEEK.startOf(today)
+            val week = weekStart..ReportPeriod.WEEK.endOf(weekStart)
+            return OverviewNumbers(
+                tasksPerDay = TaskTiming.completions(tasks, recurring)
+                    .groupingBy { it.atZone(zone).toLocalDate() }
+                    .eachCount(),
+                focusMinutesByDay = FocusSessionDayStats.minutesByDay(sessions, zone),
+                habitRate = HabitRates.total(habits, week, today, zone),
+                checkInsPerDay = HabitRates.metCheckIns(habits, zone)
+                    .groupingBy { it.atZone(zone).toLocalDate() }
+                    .eachCount(),
+                activePaces = goals.filter { it.goal.completedAt == null }
+                    .map { GoalPace.of(it.goal, it.progress, today, zone) },
+                focusPeak = FocusPatterns.focusPeak(sessions, FocusPatterns.window(today), zone),
+                thisWeek = PeriodSummary.of(week, tasks, recurring, emptyList(), sessions, zone),
+                lastWeek = PeriodSummary.comparison(
+                    ReportPeriod.WEEK, weekStart, now, tasks = tasks, recurring = recurring, sessions = sessions,
+                ),
+                dueRate = TaskTiming.dueDateRate(tasks, recurring, week, zone),
+            )
         }
     }
 }

@@ -69,6 +69,15 @@ class FocusPatternsTest {
     }
 
     @Test
+    fun weekdaySlots_countsTheWindowsPartOfASessionStartedBeforeIt() {
+        // 23:30 the night before the window opens, for an hour: only the half hour after midnight counts.
+        val eve = session(at(window.start.minusDays(1), 23, 30), 60)
+        val slots = FocusPatterns.weekdaySlots(listOf(eve), window, zone)
+        assertEquals(30, slots.flatten().sum())
+        assertEquals(30, slots[window.start.dayOfWeek.value - 1][0])
+    }
+
+    @Test
     fun weekdaySlots_ignoresSessionsOutsideTheWindow() {
         val old = session(at(window.start.minusDays(1), 9), 60)
         assertEquals(0, FocusPatterns.weekdaySlots(listOf(old), window, zone).flatten().sum())

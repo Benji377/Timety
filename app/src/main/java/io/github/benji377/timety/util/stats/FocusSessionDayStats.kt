@@ -2,6 +2,7 @@ package io.github.benji377.timety.util.stats
 
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -55,6 +56,15 @@ object FocusSessionDayStats {
         val remainder = totalMinutes - allocated
         if (remainder != 0) result[startDay] = (result[startDay] ?: 0) + remainder
         return result
+    }
+
+    /**
+     * Whether [session]'s span reaches into [from]..[until] (end exclusive). One that doesn't has no
+     * minutes there, so callers skip it before splitting it into days.
+     */
+    fun overlaps(session: FocusSessionEntity, from: Instant, until: Instant): Boolean {
+        val end = session.endTime ?: session.startTime.plusSeconds(session.totalSecondsFocused.toLong())
+        return session.startTime.isBefore(until) && end.isAfter(from)
     }
 
     /** Sums [minutesByDay] over many sessions into a single day-keyed map. */

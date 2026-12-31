@@ -194,10 +194,15 @@ class FocusViewModel(
 
     // Stats helpers.
 
-    fun getMinutesFocusedOnDay(day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Int =
+    fun getMinutesFocusedOnDay(day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Int {
         // Counts only the minutes that fell on [day], so a session crossing midnight is credited to
         // each day it touched instead of dumping its whole length onto the day it started.
-        allSessions.value.sumOf { FocusSessionDayStats.minutesByDay(it, zone)[day] ?: 0 }
+        val dayStart = day.atStartOfDay(zone).toInstant()
+        val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
+        return allSessions.value
+            .filter { FocusSessionDayStats.overlaps(it, dayStart, dayEnd) }
+            .sumOf { FocusSessionDayStats.minutesByDay(it, zone)[day] ?: 0 }
+    }
 
     fun getMinutesFocusedToday(zone: ZoneId = ZoneId.systemDefault()): Int =
         getMinutesFocusedOnDay(LocalDate.now(clock), zone)

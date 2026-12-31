@@ -47,10 +47,13 @@ object FocusHeatmapBucketer {
         sessions: List<FocusSessionEntity>,
         today: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
-    ): HeatmapGrid {
+    ): HeatmapGrid =
         // A session that crosses midnight is split across the days it spans, so each cell reflects
         // the minutes actually focused that day rather than the whole session landing on day one.
-        val minutesByDay = FocusSessionDayStats.minutesByDay(sessions, zone)
+        grid(FocusSessionDayStats.minutesByDay(sessions, zone), today)
+
+    /** The grid of focus minutes already split by day, as [FocusSessionDayStats.minutesByDay] gives them. */
+    fun grid(minutesByDay: Map<LocalDate, Int>, today: LocalDate): HeatmapGrid {
 
         val currentWeekStart = AppDateUtils.startOfWeekMonday(today)
         val gridStart = currentWeekStart.minusWeeks((WEEKS_SHOWN - 1).toLong())
