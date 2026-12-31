@@ -245,7 +245,7 @@ fun PauseHabitButton(onClick: () -> Unit) {
 /** A row in the Habits tab's Paused section: no check-in, a tap opens the habit. */
 @Composable
 fun PausedHabitRow(hwc: HabitWithCompletions, pause: HabitPauseEntity, onTap: () -> Unit) {
-    val color = hwc.habit.colorValue?.let { Color(it) } ?: HabitColor
+    val color = Color(hwc.habit.colorValue)
     NeoListTile(
         modifier = Modifier
             .fillMaxWidth()
