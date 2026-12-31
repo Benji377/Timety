@@ -84,8 +84,8 @@ object HabitPauses {
     /** Whether [pauses] cover every day of [bucket] up to [today], and it has such a day at all. */
     fun coversAll(pauses: List<HabitPauseEntity>, bucket: ClosedRange<LocalDate>, today: LocalDate): Boolean {
         val last = minOf(bucket.endInclusive, today)
-        if (last.isBefore(bucket.start)) return false
-        return pausedDays(pauses, bucket.start, last) == ChronoUnit.DAYS.between(bucket.start, last).toInt() + 1
+        return !last.isBefore(bucket.start) &&
+            pausedDays(pauses, bucket.start, last) == ChronoUnit.DAYS.between(bucket.start, last).toInt() + 1
     }
 
     private fun touches(a: HabitPauseEntity, b: HabitPauseEntity): Boolean {

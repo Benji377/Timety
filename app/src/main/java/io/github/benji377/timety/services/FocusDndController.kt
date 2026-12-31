@@ -14,7 +14,7 @@ import io.github.benji377.timety.data.repository.SettingsRepository
  * original filter instead of leaving DND stuck on.
  */
 class FocusDndController(
-    private val context: Context,
+    context: Context,
     private val settingsRepository: SettingsRepository,
 ) {
     private val notificationManager: NotificationManager? =

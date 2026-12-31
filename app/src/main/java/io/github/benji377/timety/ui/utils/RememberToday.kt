@@ -4,9 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.delay
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Today's date that rolls over at midnight while the screen stays open, so "today" figures don't
@@ -18,13 +22,13 @@ fun rememberToday(): State<LocalDate> {
     return produceState(LocalDate.now(clock), clock) {
         while (true) {
             val nextMidnight = value.plusDays(1).atStartOfDay()
-            val wait = Duration.between(LocalDateTime.now(clock), nextMidnight).toMillis()
+            val wait = LocalDateTime.now(clock).until(nextMidnight, ChronoUnit.MILLIS).milliseconds
             // A small margin past midnight, and a cap so a clock or time-zone change is caught up on.
-            delay(wait.coerceIn(0, MAX_WAIT_MS) + MIDNIGHT_MARGIN_MS)
+            delay(wait.coerceIn(Duration.ZERO, MAX_WAIT) + MIDNIGHT_MARGIN)
             value = LocalDate.now(clock)
         }
     }
 }
 
-private const val MIDNIGHT_MARGIN_MS = 1_000L
-private const val MAX_WAIT_MS = 15 * 60_000L
+private val MIDNIGHT_MARGIN = 1.seconds
+private val MAX_WAIT = 15.minutes

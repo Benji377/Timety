@@ -59,7 +59,7 @@ class HabitRepository(
         habitDao.getHabitById(id)
     }
 
-    suspend fun getCompletionsSince(cutoff: java.time.Instant): List<HabitCompletionEntity> =
+    suspend fun getCompletionsSince(cutoff: Instant): List<HabitCompletionEntity> =
         withContext(io) {
             habitDao.getCompletionsSince(cutoff)
         }

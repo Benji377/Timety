@@ -99,9 +99,9 @@ object ReminderUtils {
         val newDeadline = newDue.deadline(zone)
         val shifted = reminders.mapNotNull { reminder ->
             val preset = presetOf(oldDue, reminder, zone)
-            when {
-                preset == null -> reminder.takeUnless { it.isAfter(newDeadline) }
-                preset !in newDue.presets -> null
+            when (preset) {
+                null -> reminder.takeUnless { it.isAfter(newDeadline) }
+                !in newDue.presets -> null
                 else -> timeFor(newDue, preset, zone).takeIf { it.isAfter(now) }
             }
         }.distinct().sorted()

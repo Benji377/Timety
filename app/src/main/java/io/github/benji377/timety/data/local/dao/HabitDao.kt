@@ -27,7 +27,7 @@ interface HabitDao {
     fun getHabitById(id: String): HabitEntity?
 
     @Query("SELECT * FROM habit_completions WHERE completionDate >= :cutoff")
-    fun getCompletionsSince(cutoff: java.time.Instant): List<HabitCompletionEntity>
+    fun getCompletionsSince(cutoff: Instant): List<HabitCompletionEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertHabit(habit: HabitEntity)

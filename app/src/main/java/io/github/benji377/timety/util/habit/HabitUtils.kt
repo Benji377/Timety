@@ -280,8 +280,7 @@ object HabitUtils {
     }
 
     fun isStackFullyCompleted(stackHabits: List<HabitWithCompletions>, date: LocalDate): Boolean {
-        if (stackHabits.isEmpty()) return false
-        return stackHabits.all { isCompletedOn(it, date) }
+        return stackHabits.isNotEmpty() && stackHabits.all { isCompletedOn(it, date) }
     }
 
     fun getStackCompletionCount(stackHabits: List<HabitWithCompletions>, date: LocalDate): Int =
