@@ -21,22 +21,32 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.NeoSlider
 import io.github.benji377.timety.ui.components.common.NeoTextButton
+import io.github.benji377.timety.ui.components.common.PauseDatesDialog
+import io.github.benji377.timety.ui.screens.task.allRecurringPausedText
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.utils.rememberToday
+import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
+import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.pause.Pauses
+import java.util.UUID
 
-/** Task settings: the Home upcoming-task window and recurring auto-skip. */
+/** Task settings: the Home upcoming-task window, recurring auto-skip, and pausing every recurring task. */
 @Composable
 internal fun TasksSettings(
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
+    recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val upcomingTasksHorizon by settingsViewModel.upcomingTasksHorizon.collectAsState()
     val autoSkipHours by settingsViewModel.recurringAutoSkipHours.collectAsState()
@@ -45,6 +55,32 @@ internal fun TasksSettings(
     val daysUnit = stringResource(R.string.settingsDialogUnitDays)
     var numberDialogSpec by remember { mutableStateOf<NumberDialogSpec?>(null) }
     var showAutoSkipDialog by rememberSaveable { mutableStateOf(false) }
+    val today by rememberToday()
+    // The pause of every recurring task that is running or still to come; ended ones are history.
+    val pauses by recurringViewModel.pauses.collectAsState()
+    val allPaused = Pauses.currentOrNext(pauses, null, today)
+    var showPauseAll by remember { mutableStateOf(false) }
+    if (showPauseAll) {
+        PauseDatesDialog(
+            title = stringResource(R.string.recurringTaskPauseAllTitle),
+            info = stringResource(R.string.recurringTaskPauseInfo),
+            today = today,
+            initialFirstDay = null,
+            initialLastDay = null,
+            onSave = { first, last ->
+                recurringViewModel.savePause(
+                    RecurringPauseEntity(
+                        id = UUID.randomUUID().toString(),
+                        recurringTaskId = null,
+                        firstDay = first,
+                        lastDay = last,
+                    )
+                )
+                showPauseAll = false
+            },
+            onDismiss = { showPauseAll = false },
+        )
+    }
 
     numberDialogSpec?.let { spec ->
         NumberPickerDialog(spec = spec, onDismiss = { numberDialogSpec = null })
@@ -82,6 +118,30 @@ internal fun TasksSettings(
         iconTint = TaskColor,
         onClick = { showAutoSkipDialog = true },
     )
+    if (allPaused == null) {
+        NavSettingsItem(
+            title = stringResource(R.string.recurringTaskPauseAllTitle),
+            subtitle = stringResource(R.string.settingsPauseAllInfo),
+            icon = AppIcons.PauseFilled,
+            iconTint = TaskColor,
+            onClick = { showPauseAll = true },
+        )
+    } else {
+        NavSettingsItem(
+            title = stringResource(
+                if (allPaused.firstDay.isAfter(today)) {
+                    R.string.settingsCancelPauseAllRecurring
+                } else {
+                    R.string.settingsResumeAllRecurring
+                }
+            ),
+            subtitle = allRecurringPausedText(allPaused, today),
+            icon = AppIcons.PlayArrowFilled,
+            iconTint = TaskColor,
+            trailing = SettingsTrailing.NONE,
+            onClick = { recurringViewModel.endPause(allPaused) },
+        )
+    }
 }
 
 /** The unit the auto-skip window is picked in; stored as hours either way. */

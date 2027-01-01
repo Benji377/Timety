@@ -324,3 +324,10 @@ internal fun <T> spliceOrder(
     val iterator = newVisibleOrder.iterator()
     return fullOrdered.map { if (key(it) in visibleIds) iterator.next() else it }
 }
+
+/** Whether [day] is paused for this habit, by its own pause or one of every habit. */
+fun HabitWithCompletions.isPausedOn(day: LocalDate): Boolean = pauses.any { it.covers(day) }
+
+/** Whether this habit was archived on or before [day]: from then on it is no longer expected. */
+fun HabitWithCompletions.isArchivedBy(day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Boolean =
+    habit.archivedAt?.let { !it.atZone(zone).toLocalDate().isAfter(day) } == true

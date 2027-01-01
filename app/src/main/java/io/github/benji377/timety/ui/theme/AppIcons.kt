@@ -34,6 +34,9 @@ object AppIcons {
     val AlarmOn: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_alarm_on)
 
+    val Archive: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.ic_archive)
+
     val ArrowBack: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_arrow_back)
 

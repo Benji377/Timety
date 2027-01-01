@@ -1,11 +1,14 @@
 package io.github.benji377.timety.util.task
 
+import io.github.benji377.timety.data.model.pause.DayPause
 import io.github.benji377.timety.data.model.task.MonthlyMode
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import io.github.benji377.timety.util.datetime.AppDateUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.pause.Pauses
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -102,6 +105,56 @@ object RecurrenceUtils {
             guard++
         }
         return if (autoSkips(walk, previous, date, now, autoSkip)) walk.due(walk.after(date)).at else walk.due(date).at
+    }
+
+    /**
+     * Whether [task] is in use on [day]: not archived or ended, and not paused by itself or with
+     * every recurring task. Only such tasks show in lists and count as due. [pauses] may be every
+     * pause; the ones that apply are picked here.
+     */
+    fun isActiveOn(
+        task: RecurringTaskEntity,
+        pauses: List<RecurringPauseEntity>,
+        day: LocalDate,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Boolean = !task.isArchived(zone) && Pauses.applyingTo(pauses, task.id).none { it.covers(day) }
+
+    /**
+     * Whether [task]'s next due date counts as due, on the calendar and in its summaries: not
+     * archived or ended, and not on a day a pause covers. A dated pause has already moved the
+     * round past it, so this only hides rounds held by a pause without an end.
+     */
+    fun showsDue(
+        task: RecurringTaskEntity,
+        pauses: List<RecurringPauseEntity>,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Boolean {
+        val dueDay = task.dueDate.atZone(zone).toLocalDate()
+        return !task.isArchived(zone) && Pauses.applyingTo(pauses, task.id).none { it.covers(dueDay) }
+    }
+
+    /**
+     * [task] with its next round moved past [pauses], the ones that apply to it: a round on a day a
+     * dated pause covers moves to the first round after that pause, again if that one is paused
+     * too. A pause without an end leaves the round where it is, since there is no day after it yet.
+     */
+    fun afterPauses(
+        task: RecurringTaskEntity,
+        pauses: List<DayPause<*>>,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): RecurringTaskEntity {
+        if (pauses.isEmpty()) return task
+        val walk = Walk(task, zone)
+        var date = walk.anchor
+        var guard = 0
+        while (guard < MAX_STEPS) {
+            val covering = pauses.filter { it.covers(date) }
+            if (covering.isEmpty() || covering.any { it.lastDay == null }) break
+            val pauseEnd = covering.mapNotNull { it.lastDay }.max()
+            while (!date.isAfter(pauseEnd)) date = walk.after(date)
+            guard++
+        }
+        return if (date == walk.anchor) task else task.copy(dueDate = walk.due(date).at)
     }
 
     /**

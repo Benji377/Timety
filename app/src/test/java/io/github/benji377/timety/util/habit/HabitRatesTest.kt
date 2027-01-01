@@ -224,6 +224,14 @@ class HabitRatesTest {
     }
 
     @Test
+    fun anArchivedHabit_expectsNothingFromTheDayItWasArchived_unlessCheckedIn() {
+        // Archived on Thursday: Monday to Wednesday expected, Thursday too once checked in on.
+        val daily = habit(HabitFrequency.DAILY).copy(archivedAt = monday.plusDays(3).atTime(18, 0).atZone(zone).toInstant())
+        assertEquals(HabitRate(2, 3), HabitRates.of(daily, oct(19, 20), week, afterwards, zone))
+        assertEquals(HabitRate(3, 4), HabitRates.of(daily, oct(19, 20, 22), week, afterwards, zone))
+    }
+
+    @Test
     fun aRangeThatIsAllPaused_expectsNothing() {
         assertNull(pausedRate(habit(HabitFrequency.DAILY), emptyList(), 19, 25).percent)
     }

@@ -565,8 +565,28 @@ private fun taskDoneFlagToStatus(db: SupportSQLiteDatabase) {
     )
 }
 
+/**
+ * Recurring tasks get an end date and pauses, and recurring tasks and habits can be archived. New
+ * columns are empty, so nothing ends or is archived.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `recurring_tasks` ADD COLUMN `endDay` INTEGER")
+        db.execSQL("ALTER TABLE `recurring_tasks` ADD COLUMN `archivedAt` INTEGER")
+        db.execSQL("ALTER TABLE `habits` ADD COLUMN `archivedAt` INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recurring_pauses` (`id` TEXT NOT NULL, `recurringTaskId` TEXT, " +
+                    "`firstDay` INTEGER NOT NULL, `lastDay` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`recurringTaskId`) " +
+                    "REFERENCES `recurring_tasks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_recurring_pauses_recurringTaskId` ON `recurring_pauses` (`recurringTaskId`)"
+        )
+    }
+}
+
 /** All migrations, in order, to register on the Room builder. */
 val ALL_MIGRATIONS = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
-    MIGRATION_8_9, MIGRATION_9_10
+    MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11
 )

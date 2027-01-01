@@ -43,10 +43,10 @@ import io.github.benji377.timety.ui.navigation.BottomNavItem
 import io.github.benji377.timety.ui.theme.HabitColor
 import io.github.benji377.timety.ui.theme.SuccessColor
 import io.github.benji377.timety.util.datetime.AppDateUtils
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
 import io.github.benji377.timety.util.inAppLanguage
+import io.github.benji377.timety.util.pause.Pauses
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.util.Locale
@@ -80,7 +80,7 @@ internal suspend fun loadHabitWidgetContent(context: Context, appContainer: AppC
         .minusDays(1)
         .atStartOfDay(java.time.ZoneId.systemDefault())
         .toInstant()
-    val habits = habitRepository.allHabits.first()
+    val habits = habitRepository.allHabits.first().filter { it.archivedAt == null }
     val completionsByHabit = habitRepository.getCompletionsSince(weekCutoff)
         .groupBy { it.habitId }
     val pauses = habitRepository.getAllPauses()
@@ -88,7 +88,7 @@ internal suspend fun loadHabitWidgetContent(context: Context, appContainer: AppC
         HabitWithCompletions(
             habit = habit,
             completions = completionsByHabit[habit.id].orEmpty(),
-            pauses = HabitPauses.applyingTo(pauses, habit.id),
+            pauses = Pauses.applyingTo(pauses, habit.id),
         )
     }
 

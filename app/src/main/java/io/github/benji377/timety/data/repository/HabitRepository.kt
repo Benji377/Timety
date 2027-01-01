@@ -6,8 +6,9 @@ import io.github.benji377.timety.data.model.habit.HabitEntity
 import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitStackEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
-import io.github.benji377.timety.util.habit.HabitPauses
+import io.github.benji377.timety.util.habit.HabitPlacement
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.pause.Pauses
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -74,6 +75,30 @@ class HabitRepository(
         habitDao.updateHabitsAndSyncStacks(habits.map { it.normalized() })
     }
 
+    /**
+     * Archives [habitId] at [now]: it leaves its stack, going last among the habits without one,
+     * and is unpinned.
+     */
+    suspend fun archiveHabit(habitId: String, now: Instant) {
+        val habit = getHabitById(habitId) ?: return
+        val placement = HabitPlacement.of(habit, null, allHabits.first())
+        updateHabit(
+            habit.copy(
+                archivedAt = now,
+                pinnedAt = null,
+                stackName = null,
+                stackOrder = placement.stackOrder,
+                sortOrder = placement.sortOrder,
+            )
+        )
+    }
+
+    /** Brings [habitId] back from the archive. */
+    suspend fun restoreHabit(habitId: String) {
+        val habit = getHabitById(habitId) ?: return
+        updateHabit(habit.copy(archivedAt = null))
+    }
+
     suspend fun deleteHabit(habit: HabitEntity) = withContext(io) {
         habitDao.deleteHabitAndSyncStacks(habit)
     }
@@ -122,10 +147,10 @@ class HabitRepository(
 
     /**
      * One check-in tap on [habitId] at [now]: below the day's target it adds one, at the target it
-     * removes the latest. Null when the habit no longer exists or is paused today.
+     * removes the latest. Null when the habit no longer exists, is archived or is paused today.
      */
     suspend fun tapCheckIn(habitId: String, now: Instant): CheckInChange? {
-        val habit = getHabitById(habitId) ?: return null
+        val habit = getHabitById(habitId)?.takeIf { it.archivedAt == null } ?: return null
         val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
         if (getPausesFor(habitId).any { it.covers(today) }) return null
         return completionMutex.withLock {
@@ -164,7 +189,7 @@ class HabitRepository(
     /** Adds or edits [pause], joined with the pauses of its scope it overlaps or touches. */
     suspend fun savePause(pause: HabitPauseEntity) = withContext(io) {
         pauseMutex.withLock {
-            val (replaced, merged) = HabitPauses.merge(pause, habitDao.getPauses())
+            val (replaced, merged) = Pauses.merge(pause, habitDao.getPauses())
             habitDao.replacePauses(replaced, merged)
         }
     }
@@ -172,7 +197,7 @@ class HabitRepository(
     /** Ends [pause] so [today] is a normal day; a pause that hadn't started before today is removed. */
     suspend fun endPause(pause: HabitPauseEntity, today: LocalDate) = withContext(io) {
         pauseMutex.withLock {
-            habitDao.replacePauses(listOf(pause.id), HabitPauses.endedBefore(pause, today))
+            habitDao.replacePauses(listOf(pause.id), Pauses.endedBefore(pause, today))
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.benji377.timety.util.stats
 
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
+import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskEntity
 import io.github.benji377.timety.data.model.task.TaskStatus
@@ -118,8 +119,8 @@ data class PeriodSummary(
 
         /**
          * Summarizes [range], both ends inclusive, or only up to [until] when given. Recurring
-         * tasks count once for their next due date and once per logged completion, never twice
-         * for the same completion.
+         * tasks count once for their next due date, if [showsDue] says it counts, and once per
+         * logged completion, never twice for the same completion.
          */
         fun of(
             range: ClosedRange<LocalDate>,
@@ -129,6 +130,7 @@ data class PeriodSummary(
             sessions: List<FocusSessionEntity>,
             zone: ZoneId,
             until: Instant? = null,
+            showsDue: (RecurringTaskEntity) -> Boolean = { true },
         ): PeriodSummary {
             // The range's bounds as instants, so each item is a comparison rather than a time-zone
             // conversion: a calendar month summarizes every completion once per week row.
@@ -153,7 +155,7 @@ data class PeriodSummary(
             return PeriodSummary(
                 // A task closed as "Won't do" is no longer due.
                 tasksDue = tasks.count { task -> task.status != TaskStatus.WONT_DO && task.due?.let { inRange(it.at) } == true } +
-                    recurring.count { inRange(it.task.dueDate) },
+                    recurring.count { showsDue(it.task) && inRange(it.task.dueDate) },
                 tasksCompleted = tasks.count { it.isDone && it.completedAt != null && inRange(it.completedAt) } +
                     recurring.sumOf { item -> item.completed.count { inRange(it.completedAt) } },
                 habitCheckIns = habitCompletions.count { inRange(it) },

@@ -74,6 +74,7 @@ import io.github.benji377.timety.util.task.due
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -132,9 +133,13 @@ fun TaskListScreen(
     // The badge on the recurring page button: how many recurring tasks need doing, red while any
     // is overdue, otherwise the due-today colour. Ignores the search and tag filter, which only
     // apply to this list.
-    val recurringBadge = remember(recurringItems, horizonDays) {
+    val recurringPauses by recurringViewModel.pauses.collectAsState()
+    val recurringBadge = remember(recurringItems, recurringPauses, horizonDays) {
         val now = clock.instant()
-        val statuses = recurringItems.map { RecurrenceUtils.statusOf(it.task, now, horizonDays) }
+        val today = LocalDate.now(clock)
+        val statuses = recurringItems
+            .filter { RecurrenceUtils.isActiveOn(it.task, recurringPauses, today) }
+            .map { RecurrenceUtils.statusOf(it.task, now, horizonDays) }
         val overdue = statuses.count { it == RecurringStatus.OVERDUE }
         val dueToday = statuses.count { it == RecurringStatus.DUE_TODAY }
         (overdue + dueToday) to (if (overdue > 0) ErrorColor else WarningColor)

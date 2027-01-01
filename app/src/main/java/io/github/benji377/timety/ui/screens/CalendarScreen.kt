@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.user.MoodFrequency
 import io.github.benji377.timety.ui.components.calendar.PeriodReportDialog
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
@@ -49,6 +50,7 @@ import io.github.benji377.timety.util.calendar.CalendarDayItems
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.stats.PeriodSummary
 import io.github.benji377.timety.util.stats.ReportPeriod
+import io.github.benji377.timety.util.task.RecurrenceUtils
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -76,6 +78,11 @@ fun CalendarScreen(
     val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
     val sessions by focusViewModel.allSessions.collectAsState()
     val recurringItems by recurringViewModel.allRecurringTasks.collectAsState()
+    val recurringPauses by recurringViewModel.pauses.collectAsState()
+    // Archived, ended and paused recurring tasks keep their done history but show no due date.
+    val showsDue: (RecurringTaskEntity) -> Boolean = remember(recurringPauses) {
+        { RecurrenceUtils.showsDue(it, recurringPauses) }
+    }
     val completeRecurring =
         rememberRecurringCompleter(recurringViewModel)
     val toggleTaskCompletion = rememberTaskCompletionToggle(taskViewModel, focusViewModel)
@@ -86,15 +93,15 @@ fun CalendarScreen(
     // The report being shown, as (period, first day); a Pair of Serializables survives rotation.
     var openReport by rememberSaveable { mutableStateOf<Pair<ReportPeriod, LocalDate>?>(null) }
 
-    val dayItems = remember(selectedDate, tasks, recurringItems, habitsWithCompletions, sessions) {
-        CalendarDayItems.of(selectedDate, tasks, recurringItems, habitsWithCompletions, sessions, zone)
+    val dayItems = remember(selectedDate, tasks, recurringItems, habitsWithCompletions, sessions, showsDue) {
+        CalendarDayItems.of(selectedDate, tasks, recurringItems, habitsWithCompletions, sessions, zone, showsDue)
     }
 
     openReport?.let { (period, start) ->
         val plainTasks = tasks.map { it.task }
         val habitCompletions = HabitRates.metCheckIns(habitsWithCompletions, zone)
         fun summaryOf(range: ClosedRange<LocalDate>, until: Instant? = null) =
-            PeriodSummary.of(range, plainTasks, recurringItems, habitCompletions, sessions, zone, until)
+            PeriodSummary.of(range, plainTasks, recurringItems, habitCompletions, sessions, zone, until, showsDue)
         // The current period's figures cover all of it (time still ahead adds nothing done, while
         // tasks due later stay counted); only the comparison is cut to the time elapsed so far.
         val now = ZonedDateTime.now(clock.withZone(zone))
@@ -179,6 +186,7 @@ fun CalendarScreen(
                         sessions = sessions,
                         habitsWithCompletions = habitsWithCompletions,
                         recurringItems = recurringItems,
+                        showsDue = showsDue,
                         onDaySelected = { selectedDate = it },
                         onOpenWeeklyReport = { openReport = ReportPeriod.WEEK to it },
                         onOpenMonthlyReport = { openReport = ReportPeriod.MONTH to focusedMonth }

@@ -868,25 +868,11 @@
     </plurals>
     <string name="habitPauseTitle">습관 일시정지</string>
     <string name="habitPauseAllTitle">모든 습관 일시정지</string>
-    <string name="habitPauseFrom">시작</string>
-    <string name="habitPauseUntilDate">특정 날짜까지</string>
-    <string name="habitPauseLastDay">일시정지 마지막 날</string>
-    <string name="habitPauseUntilResumed">직접 재개할 때까지</string>
-    <string name="habitPauseEndBeforeStart">종료일은 시작일보다 빠를 수 없어요</string>
     <string name="habitPauseInfo">연속 기록은 유지되고 알림은 멈춰요.</string>
-    <string name="habitPauseAction">일시정지</string>
-    <string name="habitPauseResume">재개</string>
-    <string name="habitPausedHeadline">일시정지됨</string>
-    <string name="habitPausedStartsOn">%1$s부터 일시정지돼요</string>
     <string name="habitPausedAllHeadline">모든 습관이 일시정지됐어요</string>
-    <string name="habitPausedBackOn">%1$s에 재개</string>
-    <string name="habitPausedNoEnd">직접 재개할 때까지</string>
-    <string name="habitPausedUntil">%1$s까지</string>
-    <string name="habitPausedNoEndDate">종료일 없음</string>
     <string name="habitPausedAllUntil">%1$s까지 모든 습관 일시정지</string>
     <string name="habitPausedAllNoEndDate">종료일 없이 모든 습관 일시정지</string>
     <string name="habitPausedAllStartsOn">%1$s부터 모든 습관 일시정지</string>
-    <string name="habitListSectionPaused">일시정지됨</string>
     <string name="settingsPauseAllInfo">아프거나 휴가일 때</string>
     <string name="settingsResumeAll">모든 습관 재개</string>
     <string name="settingsCancelPauseAll">모든 습관의 일시정지 취소</string>

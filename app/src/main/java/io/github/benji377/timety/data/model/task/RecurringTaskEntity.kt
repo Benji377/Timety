@@ -7,6 +7,8 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * The calendar unit a recurring task repeats on. DAY covers custom gaps like "every 10 days" that
@@ -97,7 +99,22 @@ data class RecurringTaskEntity(
      * not pinned. It stays pinned across rounds. Several pinned tasks show oldest pin first.
      */
     val pinnedAt: Instant? = null,
+    /** The last day it repeats on; null = never ends. Once [dueDate] passes it, the task has ended. */
+    val endDay: LocalDate? = null,
+    /**
+     * When the user archived it; null = in use. An archived task, like an ended one, can't be
+     * changed or completed, has no reminders, and shows only in the Archived section. It is never
+     * pinned.
+     */
+    val archivedAt: Instant? = null,
 ) {
+    /** Whether the next round falls after [endDay], so the task won't come back. */
+    fun isEnded(zone: ZoneId = ZoneId.systemDefault()): Boolean =
+        endDay != null && dueDate.atZone(zone).toLocalDate().isAfter(endDay)
+
+    /** Archived by the user, or ended, which archives it by itself. */
+    fun isArchived(zone: ZoneId = ZoneId.systemDefault()): Boolean = archivedAt != null || isEnded(zone)
+
     companion object {
         /** [monthlyOrdinal] value meaning "the last such weekday of the month". */
         const val LAST_ORDINAL = -1

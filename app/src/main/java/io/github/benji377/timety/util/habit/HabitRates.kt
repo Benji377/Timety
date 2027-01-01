@@ -75,8 +75,12 @@ object HabitRates {
         if (from.isAfter(to)) return HabitRate(0, 0)
 
         val doneDays = completions.filterTo(HashSet()) { it in from..to }
+        // From the day it was archived on, nothing is expected, like a pause that never ends.
+        val archivedOn = habit.archivedAt?.atZone(zone)?.toLocalDate()
         // A day checked in on anyway counts as a normal day.
-        val paused: (LocalDate) -> Boolean = { day -> day !in doneDays && pauses.any { it.covers(day) } }
+        val paused: (LocalDate) -> Boolean = { day ->
+            day !in doneDays && (pauses.any { it.covers(day) } || archivedOn?.isAfter(day) == false)
+        }
         return when (val schedule = habit.schedule) {
             HabitSchedule.Daily -> HabitRate(doneDays.size, daysIn(from, to).count { !paused(it) })
             // All seven days for a broken row without any, so it expects something.

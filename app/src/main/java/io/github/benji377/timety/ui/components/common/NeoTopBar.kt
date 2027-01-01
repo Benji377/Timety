@@ -79,7 +79,7 @@ fun BackNavigationIcon(onClick: () -> Unit) {
 
 /**
  * Top bar actions for the detail screens' view/edit modes: pin (when [isPinned] isn't null),
- * delete and edit buttons while viewing an existing item, a save button while editing or creating. Bordered via [NeoIconButton]
+ * delete and edit buttons while viewing an existing item (only delete when it can't be changed, [canEdit] false), a save button while editing or creating. Bordered via [NeoIconButton]
  * instead of bare glyphs, so every icon in a header carries a container of its own.
  */
 @Composable
@@ -90,10 +90,11 @@ fun DetailTopBarActions(
     onSave: () -> Unit,
     isPinned: Boolean? = null,
     onTogglePin: () -> Unit = {},
+    canEdit: Boolean = true,
 ) {
     if (isViewing) {
         // Null means this item can't be pinned, so there is no button at all.
-        if (isPinned != null) {
+        if (isPinned != null && canEdit) {
             NeoIconButton(
                 onClick = onTogglePin,
                 icon = if (isPinned) AppIcons.PushPinFilled else AppIcons.PushPin,
@@ -109,7 +110,7 @@ fun DetailTopBarActions(
             contentColor = ErrorColor,
             modifier = Modifier.padding(end = AppTheme.spaceSmall),
         )
-        NeoIconButton(
+        if (canEdit) NeoIconButton(
             onClick = onEdit,
             icon = AppIcons.EditFilled,
             contentDescription = stringResource(R.string.commonLabelEdit),

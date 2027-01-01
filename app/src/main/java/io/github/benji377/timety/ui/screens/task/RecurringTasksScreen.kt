@@ -32,11 +32,14 @@ import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
+import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
+import io.github.benji377.timety.ui.components.common.ExpansionSection
 import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.components.common.PausedBanner
 import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.components.common.TagFilterRow
@@ -52,16 +55,19 @@ import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
+import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.tag.TagFilter
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
 import io.github.benji377.timety.util.task.due
+import java.time.ZoneId
 
 /**
  * Lists all recurring tasks with their cadence, next due date, and completion count. Recurring
@@ -89,6 +95,15 @@ fun RecurringTasksScreen(
             .sortedWith(compareBy(nullsLast()) { it.task.pinnedAt })
     }
     val horizonDays by settingsViewModel.upcomingTasksHorizon.collectAsState()
+    val today by rememberToday()
+    val zone = ZoneId.systemDefault()
+    val pauses by viewModel.pauses.collectAsState()
+    // Archived first, so an archived task that is also paused counts as archived.
+    val (archivedTasks, notArchived) = visibleTasks.partition { it.task.isArchived(zone) }
+    val (activeTasks, pausedTasks) = notArchived.partition { RecurrenceUtils.isActiveOn(it.task, pauses, today, zone) }
+    val allPause = Pauses.currentOrNext(pauses, null, today)?.takeIf { it.covers(today) }
+    val isPausedExpanded by settingsViewModel.accordionExpanded(AccordionKey.RECURRING_PAUSED).collectAsState()
+    val isArchivedExpanded by settingsViewModel.accordionExpanded(AccordionKey.RECURRING_ARCHIVED).collectAsState()
     val snackbars = rememberSnackbars()
     val completeTask = rememberRecurringCompleter(viewModel, snackbars = snackbars)
     val skipTask = rememberRecurringCompleter(viewModel, OccurrenceStatus.SKIPPED, snackbars)
@@ -133,6 +148,16 @@ fun RecurringTasksScreen(
                     bottom = AppTheme.space3XLarge,
                 ),
             ) {
+                if (allPause != null) item(key = "all-paused") {
+                    PausedBanner(
+                        text = allRecurringPausedText(allPause, today),
+                        color = TaskColor,
+                        onResume = { viewModel.endPause(allPause) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppTheme.spaceSmall, vertical = AppTheme.spaceSmall),
+                    )
+                }
                 item(key = "tag-filter") {
                     TagFilterRow(
                         allColor = TaskColor,
@@ -154,7 +179,7 @@ fun RecurringTasksScreen(
                         )
                     }
                 }
-                items(visibleTasks, key = { it.task.id }) { item ->
+                items(activeTasks, key = { it.task.id }) { item ->
                     RecurringTaskCard(
                         item = item,
                         tags = taskTags[item.task.id].orEmpty(),
@@ -163,6 +188,61 @@ fun RecurringTasksScreen(
                         onComplete = { completeTask(item.task) },
                         onSkip = { skipTask(item.task) },
                     )
+                }
+                if (pausedTasks.isNotEmpty()) item(key = "paused") {
+                    ExpansionSection(
+                        title = "${stringResource(R.string.sectionPaused)} (${pausedTasks.size})",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        icon = AppIcons.PauseFilled,
+                        expanded = isPausedExpanded,
+                        onExpandedChange = { settingsViewModel.setAccordionExpanded(AccordionKey.RECURRING_PAUSED, it) },
+                    ) {
+                        Column {
+                            pausedTasks.forEach { item ->
+                                val pause = Pauses.coveringOn(Pauses.applyingTo(pauses, item.task.id), today)
+                                QuietRecurringRow(
+                                    title = item.task.title,
+                                    icon = AppIcons.PauseFilled,
+                                    trailing = pause?.lastDay?.let {
+                                        stringResource(R.string.pausedUntil, AppDateFormatUtils.formatShortDate(it))
+                                    } ?: stringResource(R.string.pausedNoEndDate),
+                                    onTap = { onNavigateToDetail(item.task.id) },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (archivedTasks.isNotEmpty()) item(key = "archived") {
+                    ExpansionSection(
+                        title = "${stringResource(R.string.sectionArchived)} (${archivedTasks.size})",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        icon = AppIcons.Archive,
+                        expanded = isArchivedExpanded,
+                        onExpandedChange = { settingsViewModel.setAccordionExpanded(AccordionKey.RECURRING_ARCHIVED, it) },
+                    ) {
+                        Column {
+                            archivedTasks.forEach { item ->
+                                val archivedAt = item.task.archivedAt
+                                QuietRecurringRow(
+                                    title = item.task.title,
+                                    icon = if (archivedAt == null) AppIcons.FlagFilled else AppIcons.Archive,
+                                    // Ended ones say so; the reason helps tell them apart.
+                                    trailing = if (archivedAt != null) {
+                                        stringResource(
+                                            R.string.archivedOn,
+                                            AppDateFormatUtils.formatShortDate(archivedAt.atZone(zone).toLocalDate()),
+                                        )
+                                    } else {
+                                        stringResource(
+                                            R.string.recurringTaskEndedOn,
+                                            item.task.endDay?.let(AppDateFormatUtils::formatShortDate).orEmpty(),
+                                        )
+                                    },
+                                    onTap = { onNavigateToDetail(item.task.id) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -217,8 +297,17 @@ private fun RecurringTaskCard(
                     )
                     if (item.task.pinnedAt != null) PinnedMarker()
                 }
+                val endDay = item.task.endDay
                 Text(
-                    text = recurrenceCadenceLabel(item.task),
+                    text = if (endDay == null) {
+                        recurrenceCadenceLabel(item.task)
+                    } else {
+                        stringResource(
+                            R.string.recurrenceUntil,
+                            recurrenceCadenceLabel(item.task),
+                            AppDateFormatUtils.formatShortDate(endDay),
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

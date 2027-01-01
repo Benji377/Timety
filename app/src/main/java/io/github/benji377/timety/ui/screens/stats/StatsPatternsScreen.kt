@@ -24,11 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.components.stats.BreakdownBar
 import io.github.benji377.timety.ui.components.stats.LegendLabel
@@ -58,17 +61,14 @@ import io.github.benji377.timety.ui.viewmodel.MoodViewModel
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitRates
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.stats.DayPart
 import io.github.benji377.timety.util.stats.FocusPatterns
 import io.github.benji377.timety.util.stats.FocusPeak
 import io.github.benji377.timety.util.stats.FocusSessionDayStats
-import io.github.benji377.timety.util.stats.TaskTiming
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalContext
-import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.util.stats.MoodWeekdays
+import io.github.benji377.timety.util.stats.TaskTiming
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.ZoneId
@@ -145,7 +145,7 @@ fun StatsPatternsScreen(
                 ).takeIf { parts -> parts.values.sum() >= FocusPatterns.MIN_CHECK_INS },
                 afterPause = HabitRates.afterPauses(habits, window, today, zone)?.percent,
                 // A year of its own, longer than the window: pauses are rare.
-                pausedInYear = HabitPauses.pausedDays(pauses, today.minusDays(DAYS_PER_YEAR - 1L), today)
+                pausedInYear = Pauses.pausedDays(pauses, today.minusDays(DAYS_PER_YEAR - 1L), today)
                     .takeIf { it > 0 },
                 moodWeekdays = FocusPatterns.moodWeekdays(moodPercents.orEmpty(), window),
                 bestMoodPart = FocusPatterns.bestMoodDayPart(moodCheckIns.orEmpty().values.flatten(), window, zone),

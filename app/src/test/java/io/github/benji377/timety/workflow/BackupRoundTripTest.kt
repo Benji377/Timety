@@ -18,14 +18,15 @@ import io.github.benji377.timety.data.model.goal.GoalEntity
 import io.github.benji377.timety.data.model.goal.GoalEntryEntity
 import io.github.benji377.timety.data.model.habit.HabitCompletionEntity
 import io.github.benji377.timety.data.model.habit.HabitEntity
-import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitFrequency
+import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.SubtaskEntity
 import io.github.benji377.timety.data.model.task.TaskEntity
@@ -46,6 +47,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -320,6 +322,62 @@ class BackupRoundTripTest {
 
         assertEquals(habit, target.habitRepository.allHabits.first().single())
         assertEquals(3, target.habitRepository.allCompletions.first().size)
+    }
+
+    @Test
+    fun backupThenRestore_keepsArchivesEndDaysAndRecurringPauses() = drive {
+        val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
+        val habit = HabitEntity(
+            id = "guitar", name = "Guitar", frequency = HabitFrequency.DAILY,
+            createdAt = now, colorValue = 0, archivedAt = now,
+        )
+        val archived = RecurringTaskEntity(
+            id = "course", title = "Language course", dueDate = now.plus(2, ChronoUnit.DAYS),
+            unit = RecurrenceUnit.WEEK, createdAt = now, archivedAt = now,
+        )
+        val ending = RecurringTaskEntity(
+            id = "physio", title = "Physio", dueDate = now.plus(1, ChronoUnit.DAYS),
+            unit = RecurrenceUnit.WEEK, createdAt = now, endDay = today.plusWeeks(6),
+        )
+        // Ended before the next rounds, and still to come, so neither moves a due date.
+        val pauses = listOf(
+            RecurringPauseEntity("all", null, today.plusWeeks(10), null),
+            RecurringPauseEntity("own", ending.id, today.minusDays(20), today.minusDays(10)),
+        )
+        source.habitRepository.insertHabit(habit)
+        source.recurringTaskRepository.insertTask(archived)
+        source.recurringTaskRepository.insertTask(ending)
+        pauses.forEach { source.recurringTaskRepository.savePause(it) }
+
+        target.backupService.importFromUri(exportFrom(source)).getOrThrow()
+
+        assertEquals(habit, target.habitRepository.allHabits.first().single())
+        assertEquals(
+            listOf(archived, ending),
+            target.recurringTaskRepository.allRecurringTasks.first().map { it.task }.sortedBy { it.id },
+        )
+        assertEquals(pauses, target.recurringTaskRepository.getAllPauses().sortedBy { it.id })
+    }
+
+    @Test
+    fun restore_dropsTheStackAndPinOfAnArchivedHabit() = drive {
+        val payload = JSONObject().put(
+            "habits",
+            JSONArray().put(
+                JSONObject()
+                    .put("id", "h").put("name", "Stretch").put("frequency", "DAILY")
+                    .put("stackName", "Morning").put("stackOrder", 0)
+                    .put("pinnedAt", now.toString()).put("archivedAt", now.toString())
+            ),
+        )
+
+        target.backupService.importFromJson(payload).getOrThrow()
+
+        val restored = target.habitRepository.allHabits.first().single()
+        assertEquals(now, restored.archivedAt)
+        assertNull(restored.stackName)
+        assertNull(restored.stackOrder)
+        assertNull(restored.pinnedAt)
     }
 
     @Test

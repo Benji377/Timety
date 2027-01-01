@@ -9,6 +9,7 @@ import androidx.glance.appwidget.action.ActionCallback
 import io.github.benji377.timety.MainActivity
 import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.services.CompletionActions
+import java.time.ZoneId
 
 /**
  * Tap intent for a widget element: opens [MainActivity] and navigates to [route] (an AppRoute or
@@ -53,7 +54,9 @@ class CompleteRecurringTaskAction : ActionCallback {
     ) {
         val taskId = parameters[RecurringTaskIdKey] ?: return
         val container = context.appContainer
-        val task = container.recurringTaskRepository.getTaskById(taskId) ?: return
+        // A widget drawn before the task was archived may still show it.
+        val task = container.recurringTaskRepository.getTaskById(taskId)
+            ?.takeUnless { it.isArchived(ZoneId.systemDefault()) } ?: return
         CompletionActions(container.reminders, container.clock).completeRecurringOccurrence(
             container.recurringTaskRepository,
             task,

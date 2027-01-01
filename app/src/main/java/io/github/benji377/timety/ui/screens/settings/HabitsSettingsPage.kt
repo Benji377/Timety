@@ -18,7 +18,7 @@ import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.habit.HabitPauses
+import io.github.benji377.timety.util.pause.Pauses
 
 /** Habit settings: pausing every habit at once, and the note pop-up after a check-in. */
 @Composable
@@ -30,7 +30,7 @@ internal fun HabitsSettings(
     val pauses by habitViewModel.pauses.collectAsState()
     val today by rememberToday()
     // The pause of every habit that is running or still to come; ended ones are history.
-    val allPaused = HabitPauses.currentOrNext(pauses, null, today)
+    val allPaused = Pauses.currentOrNext(pauses, null, today)
     var showPauseAll by remember { mutableStateOf(false) }
     if (showPauseAll) {
         HabitPauseDialog(

@@ -2,14 +2,16 @@ package io.github.benji377.timety.data.model.habit
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Ignore
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import io.github.benji377.timety.data.model.pause.DayPause
 import java.time.LocalDate
 
 /**
  * Days a habit is paused: not due, no reminders, and neither expected nor missed in its streak and
  * rate. Past pauses are kept, since they shape old streaks. A pause of one scope never overlaps
- * another of the same scope; [io.github.benji377.timety.util.habit.HabitPauses.merge] joins them.
+ * another of the same scope; [io.github.benji377.timety.util.pause.Pauses.merge] joins them.
  */
 @Entity(
     tableName = "habit_pauses",
@@ -25,12 +27,14 @@ import java.time.LocalDate
 )
 data class HabitPauseEntity(
     @PrimaryKey
-    val id: String,
+    override val id: String,
     /** The paused habit; null pauses every habit, including ones created during the pause. */
     val habitId: String?,
-    val firstDay: LocalDate,
-    /** The last paused day; null = until resumed. */
-    val lastDay: LocalDate?,
-) {
-    fun covers(day: LocalDate): Boolean = !day.isBefore(firstDay) && (lastDay == null || !day.isAfter(lastDay))
+    override val firstDay: LocalDate,
+    override val lastDay: LocalDate?,
+) : DayPause<HabitPauseEntity> {
+    @Ignore
+    override val scopeId: String? = habitId
+
+    override fun withDays(firstDay: LocalDate, lastDay: LocalDate?) = copy(firstDay = firstDay, lastDay = lastDay)
 }

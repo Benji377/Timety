@@ -1058,25 +1058,11 @@
     </plurals>
     <string name="habitPauseTitle">أوقف العادة مؤقتًا</string>
     <string name="habitPauseAllTitle">أوقف كل العادات مؤقتًا</string>
-    <string name="habitPauseFrom">من</string>
-    <string name="habitPauseUntilDate">حتى تاريخ</string>
-    <string name="habitPauseLastDay">آخر يوم متوقف</string>
-    <string name="habitPauseUntilResumed">حتى أستأنفها</string>
-    <string name="habitPauseEndBeforeStart">لا يمكن أن ينتهي قبل أن يبدأ</string>
     <string name="habitPauseInfo">تُحفظ السلاسل، وتتوقف التذكيرات.</string>
-    <string name="habitPauseAction">إيقاف مؤقت</string>
-    <string name="habitPauseResume">استأنف</string>
-    <string name="habitPausedHeadline">متوقفة مؤقتًا</string>
-    <string name="habitPausedStartsOn">يبدأ الإيقاف في %1$s</string>
     <string name="habitPausedAllHeadline">كل العادات متوقفة مؤقتًا</string>
-    <string name="habitPausedBackOn">تعود في %1$s</string>
-    <string name="habitPausedNoEnd">حتى تستأنفها</string>
-    <string name="habitPausedUntil">حتى %1$s</string>
-    <string name="habitPausedNoEndDate">بلا تاريخ انتهاء</string>
     <string name="habitPausedAllUntil">كل العادات متوقفة حتى %1$s</string>
     <string name="habitPausedAllNoEndDate">كل العادات متوقفة بلا تاريخ انتهاء</string>
     <string name="habitPausedAllStartsOn">كل العادات متوقفة بدءًا من %1$s</string>
-    <string name="habitListSectionPaused">المتوقفة مؤقتًا</string>
     <string name="settingsPauseAllInfo">للمرض أو العطلات</string>
     <string name="settingsResumeAll">استأنف كل العادات</string>
     <string name="settingsCancelPauseAll">ألغِ إيقاف كل العادات</string>

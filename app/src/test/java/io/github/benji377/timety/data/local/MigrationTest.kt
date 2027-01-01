@@ -7,6 +7,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -511,6 +512,50 @@ class MigrationTest {
         db.execSQL("INSERT INTO habit_pauses (id, habitId, firstDay, lastDay) VALUES ('all', NULL, 20010, NULL)")
         db.execSQL("DELETE FROM habits WHERE id = 'bike'")
         db.query("SELECT id FROM habit_pauses").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("all", cursor.getString(0))
+            assertTrue(!cursor.moveToNext())
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate10To11_addsNoEndDateNorArchive_andAnEmptyRecurringPauseTable() {
+        val dbName = "migration-test-10-11"
+
+        helper.createDatabase(dbName, 10).apply {
+            execSQL(
+                "INSERT INTO habits (id, name, frequency, timesPerDay, createdAt, colorValue, sortOrder, pinnedAt) " +
+                    "VALUES ('bike', 'Bike ride', 'DAILY', 1, 0, 0, 0, 5)"
+            )
+            execSQL(
+                "INSERT INTO recurring_tasks (id, title, description, priority, size, location, dueDate, hasDueTime, " +
+                    "unit, interval, monthlyMode, reminderOffsetsMinutes, createdAt) " +
+                    "VALUES ('r1', 'Bins', '', 'MEDIUM', 'MEDIUM', '', 1000, 1, 'WEEK', 1, 'DAY_OF_MONTH', '[]', 0)"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(dbName, 11, true, MIGRATION_10_11)
+
+        db.query("SELECT pinnedAt, archivedAt FROM habits").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(5L, it.getLongOrNull(0))
+            assertNull(it.getLongOrNull(1))
+        }
+        db.query("SELECT title, dueDate, endDay, archivedAt FROM recurring_tasks").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("Bins", it.getString(0))
+            assertEquals(1000L, it.getLong(1))
+            assertNull(it.getLongOrNull(2))
+            assertNull(it.getLongOrNull(3))
+        }
+        // A task's own pauses go with it; a pause of every task stays.
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("INSERT INTO recurring_pauses (id, recurringTaskId, firstDay, lastDay) VALUES ('own', 'r1', 20000, 20006)")
+        db.execSQL("INSERT INTO recurring_pauses (id, recurringTaskId, firstDay, lastDay) VALUES ('all', NULL, 20010, NULL)")
+        db.execSQL("DELETE FROM recurring_tasks WHERE id = 'r1'")
+        db.query("SELECT id FROM recurring_pauses").use { cursor ->
             assertTrue(cursor.moveToFirst())
             assertEquals("all", cursor.getString(0))
             assertTrue(!cursor.moveToNext())

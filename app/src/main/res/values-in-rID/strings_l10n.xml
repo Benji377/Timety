@@ -868,25 +868,11 @@
     </plurals>
     <string name="habitPauseTitle">Jeda kebiasaan</string>
     <string name="habitPauseAllTitle">Jeda semua kebiasaan</string>
-    <string name="habitPauseFrom">Dari</string>
-    <string name="habitPauseUntilDate">Sampai tanggal tertentu</string>
-    <string name="habitPauseLastDay">Hari jeda terakhir</string>
-    <string name="habitPauseUntilResumed">Sampai aku lanjutkan lagi</string>
-    <string name="habitPauseEndBeforeStart">Akhir tidak bisa sebelum awal</string>
     <string name="habitPauseInfo">Runtunan tetap tersimpan, dan pengingat berhenti.</string>
-    <string name="habitPauseAction">Jeda</string>
-    <string name="habitPauseResume">Lanjut lagi</string>
-    <string name="habitPausedHeadline">Dijeda</string>
-    <string name="habitPausedStartsOn">Jeda dimulai pada %1$s</string>
     <string name="habitPausedAllHeadline">Semua kebiasaan dijeda</string>
-    <string name="habitPausedBackOn">Kembali pada %1$s</string>
-    <string name="habitPausedNoEnd">Sampai kamu lanjutkan lagi</string>
-    <string name="habitPausedUntil">sampai %1$s</string>
-    <string name="habitPausedNoEndDate">Tanpa tanggal akhir</string>
     <string name="habitPausedAllUntil">Semua kebiasaan dijeda sampai %1$s</string>
     <string name="habitPausedAllNoEndDate">Semua kebiasaan dijeda tanpa tanggal akhir</string>
     <string name="habitPausedAllStartsOn">Semua kebiasaan dijeda mulai %1$s</string>
-    <string name="habitListSectionPaused">Dijeda</string>
     <string name="settingsPauseAllInfo">Saat sakit atau liburan</string>
     <string name="settingsResumeAll">Lanjutkan semua kebiasaan</string>
     <string name="settingsCancelPauseAll">Batalkan jeda semua kebiasaan</string>
