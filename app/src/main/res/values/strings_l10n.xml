@@ -659,6 +659,15 @@
     <string name="backupRestoreSuccessBody">Your data has been restored. Please completely close and restart Timety to load the imported data.</string>
     <string name="backupRestoreSuccessTitle">Restore Successful!</string>
     <string name="backupShareFailure">Share failed: %1$s</string>
+    <string name="settingsLabelAddTasksFromFile">Add Tasks from File</string>
+    <string name="settingsLabelAddTasksFromFileSubtitle">Add tasks from a Timety JSON file, keeping your current data</string>
+    <string name="taskImportPreviewTitle">Add Tasks?</string>
+    <string name="taskImportPreviewTasks">Tasks: %1$d</string>
+    <string name="taskImportPreviewRecurring">Recurring tasks: %1$d</string>
+    <string name="taskImportPreviewSkipped">Skipped, already in Timety or without a title: %1$d</string>
+    <string name="taskImportNothingToAdd">This file has no new tasks to add.</string>
+    <string name="taskImportAdded">Tasks added: %1$d</string>
+    <string name="taskImportFailedTitle">Could not add tasks</string>
     <string name="notificationChannelEveningDesc">End of day reminders to log habits</string>
     <string name="notificationChannelEveningName">Evening Checkup</string>
     <string name="dayRatingBad">Bad</string>

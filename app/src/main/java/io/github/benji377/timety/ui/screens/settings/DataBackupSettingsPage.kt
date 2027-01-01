@@ -15,6 +15,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,10 +42,14 @@ import io.github.benji377.timety.ui.theme.FocusColor
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.ui.viewmodel.RestoreOutcome
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
+import io.github.benji377.timety.ui.viewmodel.TaskImportState
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import kotlinx.coroutines.launch
 
-/** Data & backup settings: export to a file or share sheet, and restore from a backup file. */
+/**
+ * Data & backup settings: export to a file or share sheet, restore from a backup file, and add
+ * the tasks from a file to the current ones.
+ */
 @Composable
 internal fun DataBackupSettings(
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
@@ -60,6 +65,8 @@ internal fun DataBackupSettings(
         context.appContainer.backupService
     }
     val restoreOutcome by settingsViewModel.restoreOutcome.collectAsState()
+    val taskImport by settingsViewModel.taskImport.collectAsState()
+    val taskImportAddedRaw = stringResource(R.string.taskImportAdded)
 
     // Import flow: pick a file, confirm the overwrite, restore the backup, then prompt a restart.
     // Saveable so a rotation between picking the file and confirming doesn't drop the import.
@@ -85,6 +92,12 @@ internal fun DataBackupSettings(
         if (uri != null) pendingImportUri = uri
     }
 
+    val addTasksLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) settingsViewModel.previewTaskImport(uri)
+    }
+
     Spacer(modifier = Modifier.height(8.dp))
     NavSettingsItem(
         title = stringResource(R.string.settingsLabelExportData),
@@ -101,6 +114,14 @@ internal fun DataBackupSettings(
         iconTint = FocusColor,
         trailing = SettingsTrailing.NONE,
         onClick = { importLauncher.launch(arrayOf("application/json")) }
+    )
+    NavSettingsItem(
+        title = stringResource(R.string.settingsLabelAddTasksFromFile),
+        subtitle = stringResource(R.string.settingsLabelAddTasksFromFileSubtitle),
+        icon = AppIcons.Checklist,
+        iconTint = TaskColor,
+        trailing = SettingsTrailing.NONE,
+        onClick = { addTasksLauncher.launch(arrayOf("application/json")) }
     )
 
     // Import confirmation dialog warning that restoring a backup overwrites existing data.
@@ -202,5 +223,75 @@ internal fun DataBackupSettings(
                 }
             }
         )
+    }
+
+    TaskImportDialogs(
+        state = taskImport,
+        onConfirm = settingsViewModel::confirmTaskImport,
+        onDismiss = settingsViewModel::consumeTaskImport,
+    )
+    (taskImport as? TaskImportState.Added)?.let { added ->
+        LaunchedEffect(added) {
+            settingsViewModel.consumeTaskImport()
+            snackbars.show(taskImportAddedRaw.format(added.count))
+        }
+    }
+}
+
+/** The preview before tasks are added from a file, and why reading or adding them failed. */
+@Composable
+private fun TaskImportDialogs(
+    state: TaskImportState?,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (state) {
+        is TaskImportState.Preview -> {
+            val plan = state.plan
+            NeoAlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringResource(R.string.taskImportPreviewTitle)) },
+                text = {
+                    Column {
+                        if (plan.isEmpty) {
+                            Text(stringResource(R.string.taskImportNothingToAdd))
+                        } else {
+                            Text(stringResource(R.string.taskImportPreviewTasks, plan.tasks.size))
+                            Text(stringResource(R.string.taskImportPreviewRecurring, plan.recurringTasks.size))
+                        }
+                        if (plan.skipped.isNotEmpty()) {
+                            Text(stringResource(R.string.taskImportPreviewSkipped, plan.skipped.size))
+                        }
+                    }
+                },
+                confirmButton = {
+                    if (plan.isEmpty) {
+                        NeoButton(onClick = onDismiss) { Text(stringResource(R.string.commonButtonGotIt)) }
+                    } else {
+                        NeoButton(onClick = onConfirm) { Text(stringResource(R.string.commonLabelAdd)) }
+                    }
+                },
+                dismissButton = if (plan.isEmpty) null else {
+                    { NeoTextButton(onClick = onDismiss) { Text(stringResource(R.string.commonLabelCancel)) } }
+                },
+            )
+        }
+
+        is TaskImportState.Failure -> NeoAlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(AppIcons.Error, contentDescription = null, tint = ErrorColor)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.taskImportFailedTitle))
+                }
+            },
+            text = { Text(state.message) },
+            confirmButton = {
+                NeoButton(onClick = onDismiss) { Text(stringResource(R.string.commonButtonGotIt)) }
+            },
+        )
+
+        is TaskImportState.Added, null -> Unit
     }
 }

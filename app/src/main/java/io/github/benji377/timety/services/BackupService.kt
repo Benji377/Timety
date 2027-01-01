@@ -9,6 +9,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.room.withTransaction
 import io.github.benji377.timety.data.local.TimetyDatabase
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.services.backup.goalFromBackup
@@ -18,7 +19,9 @@ import io.github.benji377.timety.services.backup.habitStackFromBackup
 import io.github.benji377.timety.services.backup.modeFromBackup
 import io.github.benji377.timety.services.backup.modeToBackupJson
 import io.github.benji377.timety.services.backup.moodCheckInsFromBackup
+import io.github.benji377.timety.services.backup.newId
 import io.github.benji377.timety.services.backup.objects
+import io.github.benji377.timety.services.backup.planTaskImport
 import io.github.benji377.timety.services.backup.profileFromBackup
 import io.github.benji377.timety.services.backup.quickHabitFromBackup
 import io.github.benji377.timety.services.backup.recurringPausesFromBackup
@@ -27,6 +30,7 @@ import io.github.benji377.timety.services.backup.sessionFromBackup
 import io.github.benji377.timety.services.backup.sessionToBackupJson
 import io.github.benji377.timety.services.backup.tagsFromBackup
 import io.github.benji377.timety.services.backup.taskFromBackup
+import io.github.benji377.timety.services.backup.TaskImportPlan
 import io.github.benji377.timety.services.backup.toBackupJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -97,17 +101,71 @@ class BackupService(
     }
 
     suspend fun importFromUri(uri: Uri): Result<Unit> = withContext(io) {
+        runCatching { importFromJson(readJson(uri)).getOrThrow() }
+    }
+
+    /** What adding the tasks in the file at [uri] would do; changes nothing. */
+    suspend fun readTaskImport(uri: Uri): Result<TaskImportPlan> = withContext(io) {
         runCatching {
-            val text = context.contentResolver.openInputStream(uri)?.use { input ->
-                input.bufferedReader(Charsets.UTF_8).readText()
-            } ?: error("Unable to open input stream for $uri")
-            // The parser's own message quotes the whole file.
-            val json = try {
-                JSONObject(text)
-            } catch (_: JSONException) {
-                error("This file is not valid JSON. It may be incomplete or damaged.")
+            planTaskImport(
+                readJson(uri),
+                taskDao.getAllIds().toSet(),
+                recurringTaskDao.getAllIds().toSet(),
+                clock.instant(),
+            )
+        }
+    }
+
+    /**
+     * Adds the items in [plan] next to the existing ones, in one transaction, and returns how many
+     * were added. Tags are matched by name, ignoring case, and created if missing. An item whose
+     * id was taken since the plan was made is left out, so nothing already there is replaced.
+     */
+    suspend fun applyTaskImport(plan: TaskImportPlan): Result<Int> = withContext(io) {
+        runCatching {
+            val added = database.withTransaction {
+                val taskIds = taskDao.getAllIds().toSet()
+                val recurringIds = recurringTaskDao.getAllIds().toSet()
+                // New tags get new ids: the file's id may belong to a different tag here.
+                val tagIds = HashMap<String, String>()
+                fun tagIdsOf(tags: List<TagEntity>) = tags.map { tag ->
+                    tagIds.getOrPut(tag.name.lowercase()) { tagDao.getOrCreateTag(tag.copy(id = newId())).id }
+                }
+                val tasks = plan.tasks.filter { it.item.task.id !in taskIds }
+                tasks.forEach { (item, tags) ->
+                    taskDao.insertWithSubtasks(item.task, item.subtasks)
+                    tagDao.setItemTags(TaggedItemType.TASK, item.task.id, tagIdsOf(tags))
+                }
+                val recurring = plan.recurringTasks.filter { it.item.task.id !in recurringIds }
+                recurring.forEach { (item, tags) ->
+                    recurringTaskDao.insertWithSubtasks(item.task, item.subtasks)
+                    item.log.forEach(recurringTaskDao::insertOccurrence)
+                    tagDao.setItemTags(TaggedItemType.RECURRING_TASK, item.task.id, tagIdsOf(tags))
+                }
+                tasks.size + recurring.size
             }
-            importFromJson(json).getOrThrow()
+            // The tasks are in from here on, so a failure to set up reminders is not reported as
+            // a failed import; the next app start re-arms every alarm.
+            try {
+                reminders.resyncAll()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Tasks added, but reminders were not refreshed", e)
+            }
+            added
+        }
+    }
+
+    private fun readJson(uri: Uri): JSONObject {
+        val text = context.contentResolver.openInputStream(uri)?.use { input ->
+            input.bufferedReader(Charsets.UTF_8).readText()
+        } ?: error("Unable to open input stream for $uri")
+        // The parser's own message quotes the whole file.
+        return try {
+            JSONObject(text)
+        } catch (_: JSONException) {
+            error("This file is not valid JSON. It may be incomplete or damaged.")
         }
     }
 

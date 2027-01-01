@@ -21,6 +21,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY createdAt DESC")
     fun getAllTasks(): Flow<List<TaskWithSubtasks>>
 
+    @Query("SELECT id FROM tasks")
+    fun getAllIds(): List<String>
+
     @Query("SELECT * FROM tasks WHERE id = :id")
     fun getTaskById(id: String): TaskEntity?
 
