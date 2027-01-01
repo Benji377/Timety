@@ -24,6 +24,9 @@ interface RecurringTaskDao {
     @Query("SELECT * FROM recurring_tasks ORDER BY dueDate ASC")
     fun getAllWithOccurrences(): Flow<List<RecurringTaskWithOccurrences>>
 
+    @Query("SELECT id FROM recurring_tasks")
+    fun getAllIds(): List<String>
+
     @Query("SELECT * FROM recurring_tasks WHERE id = :id")
     fun getById(id: String): RecurringTaskEntity?
 

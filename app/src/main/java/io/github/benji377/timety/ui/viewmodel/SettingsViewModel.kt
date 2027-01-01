@@ -12,6 +12,7 @@ import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.ThemeMode
 import io.github.benji377.timety.services.BackupService
 import io.github.benji377.timety.services.Reminders
+import io.github.benji377.timety.services.backup.TaskImportPlan
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,7 +32,20 @@ sealed interface RestoreOutcome {
     data class Failure(val message: String) : RestoreOutcome
 }
 
+/** Where adding tasks from a file stands, held until the settings UI has shown it. */
+sealed interface TaskImportState {
+    /** The file was read; nothing is added until the user confirms. */
+    data class Preview(val plan: TaskImportPlan) : TaskImportState
+
+    data class Added(val count: Int) : TaskImportState
+
+    /** [message] is the error's own English text, as for [RestoreOutcome.Failure]. */
+    data class Failure(val message: String) : TaskImportState
+}
+
 private const val MAX_FAILURE_MESSAGE_LENGTH = 300
+
+private fun Throwable.failureMessage() = (message ?: javaClass.simpleName).take(MAX_FAILURE_MESSAGE_LENGTH)
 
 /** Exposes user-configurable app settings as state and persists changes through [SettingsRepository]. */
 class SettingsViewModel(
@@ -77,15 +91,40 @@ class SettingsViewModel(
     fun restoreBackup(uri: Uri) = viewModelScope.launch {
         _restoreOutcome.value = backupService.importFromUri(uri).fold(
             onSuccess = { RestoreOutcome.Success },
-            onFailure = {
-                // Capped: some messages quote the offending data at length.
-                RestoreOutcome.Failure((it.message ?: it.javaClass.simpleName).take(MAX_FAILURE_MESSAGE_LENGTH))
-            },
+            // Capped: some messages quote the offending data at length.
+            onFailure = { RestoreOutcome.Failure(it.failureMessage()) },
         )
     }
 
     fun consumeRestoreOutcome() {
         _restoreOutcome.value = null
+    }
+
+    private val _taskImport = MutableStateFlow<TaskImportState?>(null)
+    val taskImport: StateFlow<TaskImportState?> = _taskImport.asStateFlow()
+
+    /** Reads the file at [uri] into a [TaskImportState.Preview], changing nothing yet. */
+    fun previewTaskImport(uri: Uri) = viewModelScope.launch {
+        _taskImport.value = backupService.readTaskImport(uri).fold(
+            onSuccess = { TaskImportState.Preview(it) },
+            onFailure = { TaskImportState.Failure(it.failureMessage()) },
+        )
+    }
+
+    /** Adds the previewed tasks, in the view model's scope so leaving the page can't cancel it. */
+    fun confirmTaskImport() {
+        val preview = _taskImport.value as? TaskImportState.Preview ?: return
+        _taskImport.value = null
+        viewModelScope.launch {
+            _taskImport.value = backupService.applyTaskImport(preview.plan).fold(
+                onSuccess = { TaskImportState.Added(it) },
+                onFailure = { TaskImportState.Failure(it.failureMessage()) },
+            )
+        }
+    }
+
+    fun consumeTaskImport() {
+        _taskImport.value = null
     }
 
     fun setTaskInputOn(input: TaskInput, on: Boolean) =

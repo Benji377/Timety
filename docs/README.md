@@ -17,6 +17,7 @@ How to get the most out of Timety: what each feature is for, and the everyday wo
 
 - **[Tasks](tasks/index.md)**<br>Due dates, all-day tasks, priority and effort, reminders, checklists, places and pinning.
 - **[Recurring tasks](tasks/recurring-tasks.md)**<br>Repeat rules, the task window, skipping a round and auto-skip.
+- **[Add tasks from a file](tasks/add-tasks-from-a-file.md)**<br>Move your tasks from another app, or add a long list at once.
 
 ## Habits
 
