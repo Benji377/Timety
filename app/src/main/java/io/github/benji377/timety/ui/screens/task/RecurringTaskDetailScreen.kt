@@ -66,6 +66,8 @@ import io.github.benji377.timety.ui.components.common.NeoDatePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
+import io.github.benji377.timety.ui.components.common.NeoPickerField
+import io.github.benji377.timety.ui.components.common.PauseDatesDialog
 import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
@@ -91,6 +93,7 @@ import io.github.benji377.timety.ui.utils.LocalDateFormatSettings
 import io.github.benji377.timety.ui.utils.quantityString
 import io.github.benji377.timety.ui.utils.rememberFormSource
 import io.github.benji377.timety.ui.utils.rememberInputsWithValue
+import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
@@ -112,7 +115,7 @@ import java.time.format.TextStyle
 import java.util.UUID
 
 /** Which monthly anchoring the user picked; mapped to [MonthlyMode] plus ordinal on save. */
-private enum class RecurringPickerTarget { DUE_DATE, DUE_TIME, PAST_OCCURRENCE }
+private enum class RecurringPickerTarget { DUE_DATE, DUE_TIME, END_DATE, PAST_OCCURRENCE }
 
 /**
  * Creates, views, or edits a recurring task: title, description, priority and effort, next due
@@ -183,6 +186,11 @@ fun RecurringTaskDetailScreen(
         mutableStateOf(existingTask?.windowAmount?.toString() ?: "")
     }
     var windowError by rememberSaveable(formTask) { mutableStateOf(false) }
+    // The last day it repeats on; null = never ends.
+    var endDay by rememberSaveable(formTask) { mutableStateOf(recurringTaskId?.let { RecurringMockup.endDays[it] }) }
+    var endError by rememberSaveable(formTask) { mutableStateOf(false) }
+    val today by rememberToday()
+    var pauseDialogOpen by remember { mutableStateOf(false) }
 
     // Settings > Forms: an input shows when it's on or the task has a value for it, checked against
     // the task as it was when editing began, so clearing a field mid-edit doesn't hide it. View
@@ -245,6 +253,7 @@ fun RecurringTaskDetailScreen(
         val windowAmount = windowUnit?.let { unit -> windowAmountText.toIntOrNull()?.takeIf { it in unit.amounts } }
         windowError = windowUnit != null && windowAmount == null
         dueError = dueDate == null
+        endError = endDay != null && dueDate?.atZone(zone)?.toLocalDate()?.let { endDay!!.isBefore(it) } == true
         val trimmedTitle = title.trim()
         if (trimmedTitle.isEmpty()) {
             snackbars.show(titleRequiredMsg)
@@ -253,7 +262,7 @@ fun RecurringTaskDetailScreen(
         val due = dueDate
         val dueLocal = due?.atZone(zone)?.toLocalDate()
         if (due == null || dueLocal == null) return
-        if (interval == null || windowError) return
+        if (interval == null || windowError || endError) return
         val taskToSave = RecurringTaskEntity(
             id = recurringTaskId ?: newItemId,
             title = trimmedTitle,
@@ -282,6 +291,9 @@ fun RecurringTaskDetailScreen(
             // Kept while the due date is unchanged: it may be one clamped to a short month.
             keptMonthlyDay = existingTask?.monthlyDay?.takeIf { existingTask.dueDate == due },
         )
+        endDay.let { end ->
+            if (end == null) RecurringMockup.endDays.remove(taskToSave.id) else RecurringMockup.endDays[taskToSave.id] = end
+        }
         if (isNew) {
             viewModel.addTask(taskToSave, subtasks.map { it.copy(recurringTaskId = taskToSave.id) }, pickedTagIds.orEmpty())
             onNavigateBack()
@@ -290,6 +302,8 @@ fun RecurringTaskDetailScreen(
             isEditing = false
         }
     }
+
+    val isArchived = existingTask != null && RecurringMockup.isArchived(existingTask, zone)
 
     val appBarTitle = when {
         isNew -> stringResource(R.string.recurringTaskTitleNew)
@@ -312,6 +326,7 @@ fun RecurringTaskDetailScreen(
                         onEdit = { isEditing = true },
                         onSave = { save() },
                         isPinned = existing?.task?.let { it.pinnedAt != null },
+                        canEdit = !isArchived,
                         onTogglePin = {
                             existing?.task?.let { viewModel.setPinned(it.id, it.pinnedAt == null) }
                         },
@@ -326,6 +341,20 @@ fun RecurringTaskDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
+            // Why it isn't coming due: ended, or paused by itself or with every recurring task.
+            if (!isNew && !isEditing && existingTask != null) item {
+                RecurringStateCard(
+                    task = existingTask,
+                    today = today,
+                    zone = zone,
+                    onEditPause = { pauseDialogOpen = true },
+                    onRestart = {
+                        endDay = null
+                        isEditing = true
+                    },
+                )
+            }
+
             // The basics: title, tags, description.
             item {
                 FormSectionHeader(stringResource(R.string.taskDetailsSectionInfo), AppIcons.Info, TaskColor)
@@ -480,6 +509,40 @@ fun RecurringTaskDetailScreen(
                 }
             }
 
+            // When it stops repeating; view mode shows it only when it has an end.
+            if (isEditing || endDay != null) item {
+                Spacer(Modifier.height(AppTheme.spaceLarge))
+                FieldLabel(stringResource(R.string.recurringTaskEndsLabel))
+                MonthlyChoiceOption(
+                    label = stringResource(R.string.recurringTaskEndsNever),
+                    selected = endDay == null,
+                    enabled = isEditing,
+                    onSelect = {
+                        endDay = null
+                        endError = false
+                    },
+                )
+                MonthlyChoiceOption(
+                    label = stringResource(R.string.recurringTaskEndsOnDate),
+                    selected = endDay != null,
+                    enabled = isEditing,
+                    onSelect = { if (endDay == null) pickerTarget = RecurringPickerTarget.END_DATE },
+                )
+                endDay?.let { end ->
+                    NeoPickerField(
+                        value = AppDateFormatUtils.formatShortDate(end),
+                        label = stringResource(R.string.recurringTaskEndsLastDay),
+                        onClick = { pickerTarget = RecurringPickerTarget.END_DATE },
+                        enabled = isEditing,
+                        leadingIcon = { Icon(AppIcons.CalendarTodayFilled, null) },
+                        errorText = if (endError) stringResource(R.string.recurringTaskEndsBeforeDue) else null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = RADIO_LABEL_INSET),
+                    )
+                }
+            }
+
             // Reminder offsets, re-applied to every occurrence.
             if (showsReminders) item {
                 // The reminder field hides itself in view mode when there are none.
@@ -627,7 +690,8 @@ fun RecurringTaskDetailScreen(
 
             // Completion history: view mode only, like a habit's past-occurrence log.
             if (!isNew && !isEditing && existing != null) {
-                item {
+                val paused = RecurringMockup.isPausedOn(existing.task.id, today)
+                if (!isArchived && !paused) item {
                     Spacer(Modifier.height(AppTheme.spaceXLarge))
                     Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceMedium)) {
                         NeoButton(
@@ -652,13 +716,27 @@ fun RecurringTaskDetailScreen(
                         }
                     }
                 }
+                if (!isArchived) item {
+                    Spacer(Modifier.height(AppTheme.spaceSmall))
+                    PauseArchiveRow(
+                        color = TaskColor,
+                        onPause = if (RecurringMockup.ownPause(existing.task.id, today) == null) {
+                            { pauseDialogOpen = true }
+                        } else null,
+                        onArchive = {
+                            RecurringMockup.archivedOn[existing.task.id] = today
+                            RecurringMockup.pauses.remove(existing.task.id)
+                        },
+                    )
+                }
                 item {
                     FormSectionHeader(
                         stringResource(R.string.recurringTaskHistoryTitle),
                         AppIcons.History,
                         TaskColor,
                     ) {
-                        NeoTextButton(onClick = {
+                        // An archived task's history is read-only.
+                        if (!isArchived) NeoTextButton(onClick = {
                             pickerTarget = RecurringPickerTarget.PAST_OCCURRENCE
                         }) {
                             Icon(
@@ -702,7 +780,7 @@ fun RecurringTaskDetailScreen(
                     items(occurrences, key = { it.id }) { occurrence ->
                         OccurrenceRow(
                             occurrence = occurrence,
-                            onDelete = { viewModel.deleteOccurrence(occurrence) },
+                            onDelete = if (isArchived) null else { { viewModel.deleteOccurrence(occurrence) } },
                         )
                     }
                 }
@@ -724,6 +802,22 @@ fun RecurringTaskDetailScreen(
         },
         onDismiss = { showDeleteConfirm = false }
     )
+
+    if (pauseDialogOpen && recurringTaskId != null) {
+        val initial = RecurringMockup.ownPause(recurringTaskId, today)
+        PauseDatesDialog(
+            title = stringResource(R.string.recurringTaskPauseTitle),
+            info = stringResource(R.string.recurringTaskPauseInfo),
+            today = today,
+            initialFirstDay = initial?.firstDay,
+            initialLastDay = initial?.lastDay,
+            onSave = { first, last ->
+                RecurringMockup.pauses[recurringTaskId] = MockPause(first, last)
+                pauseDialogOpen = false
+            },
+            onDismiss = { pauseDialogOpen = false },
+        )
+    }
 
     // Date, time, and past-occurrence pickers.
     pickerTarget?.let { target ->
@@ -759,6 +853,17 @@ fun RecurringTaskDetailScreen(
                 title = { Text(stringResource(R.string.taskDetailsLabelDueTime)) },
                 onConfirm = { hour, minute ->
                     due?.let { changeDue(it.date(zone), hour * 60 + minute) }
+                    pickerTarget = null
+                },
+                onDismiss = { pickerTarget = null },
+            )
+
+            RecurringPickerTarget.END_DATE -> NeoDatePickerDialog(
+                initialDate = endDay ?: dueLocalDate?.plusMonths(1) ?: LocalDate.now(clock),
+                selectableDates = selectableDates,
+                onConfirm = { date ->
+                    endDay = date
+                    endError = false
                     pickerTarget = null
                 },
                 onDismiss = { pickerTarget = null },
@@ -895,7 +1000,7 @@ private fun MonthlyChoiceOption(
 @Composable
 private fun OccurrenceRow(
     occurrence: RecurringOccurrenceEntity,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     val dateFmt = LocalDateFormatSettings.current
     Row(
@@ -926,7 +1031,7 @@ private fun OccurrenceRow(
             },
             modifier = Modifier.weight(1f),
         )
-        NeoIconButton(
+        if (onDelete != null) NeoIconButton(
             onClick = onDelete,
             icon = AppIcons.Delete,
             contentDescription = stringResource(R.string.commonLabelRemove),

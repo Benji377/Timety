@@ -44,7 +44,13 @@ import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
 import io.github.benji377.timety.ui.components.common.StyledExpansionTile
+import io.github.benji377.timety.ui.components.common.PausedBanner
 import io.github.benji377.timety.ui.components.habit.AllPausedBanner
+import io.github.benji377.timety.ui.screens.task.HabitMockup
+import io.github.benji377.timety.ui.screens.task.RecurringMockup
+import io.github.benji377.timety.ui.screens.task.allRecurringPausedText
+import io.github.benji377.timety.ui.utils.rememberToday
+import java.time.ZoneId
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
 import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitListTile
@@ -105,14 +111,22 @@ fun HomeScreen(
 ) {
     val clock = LocalClock.current
     val tasks by taskViewModel.allTasks.collectAsState()
-    val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
+    val allHabitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
+    // MOCKUP (#357): archived habits don't show on Home.
+    val habitsWithCompletions = allHabitsWithCompletions.filter { it.habit.id !in HabitMockup.archivedOn }
     val unorderedStacks by habitViewModel.unorderedStacks.collectAsState()
     val userProfile by userViewModel.userProfile.collectAsState()
     val sessions by focusViewModel.allSessions.collectAsState()
     val dailyFocusTarget by settingsViewModel.dailyFocusTarget.collectAsState()
     val showGreeting by settingsViewModel.showHomeGreeting.collectAsState()
     val upcomingWindowDays by settingsViewModel.upcomingTasksHorizon.collectAsState()
-    val recurringItems by recurringViewModel.allRecurringTasks.collectAsState()
+    val todayForPause by rememberToday()
+    val allRecurringItems by recurringViewModel.allRecurringTasks.collectAsState()
+    // MOCKUP (#357): ended and paused recurring tasks don't show on Home.
+    val recurringItems = allRecurringItems.filter {
+        !RecurringMockup.isArchived(it.task, ZoneId.systemDefault()) && !RecurringMockup.isPausedOn(it.task.id, todayForPause)
+    }
+    val allRecurringPaused = RecurringMockup.allPauseFor(todayForPause)?.takeIf { it.covers(todayForPause) }
     val recurringSubtasks = remember(recurringItems) { recurringItems.associate { it.task.id to it.subtasks } }
     val completeRecurring =
         rememberRecurringCompleter(recurringViewModel)
@@ -303,9 +317,21 @@ fun HomeScreen(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
+            if (allRecurringPaused != null) {
+                if (!hasCardsAbove && allPaused == null) Spacer(modifier = Modifier.height(16.dp))
+                PausedBanner(
+                    text = allRecurringPausedText(allRecurringPaused, todayForPause),
+                    color = TaskColor,
+                    onResume = { RecurringMockup.allPause = null },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppTheme.spaceXLarge),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             // With nothing above it, the divider would double the top bar's own border.
-            if (hasCardsAbove || allPaused != null) HorizontalDivider()
+            if (hasCardsAbove || allPaused != null || allRecurringPaused != null) HorizontalDivider()
 
             // Tasks and habits list.
             Box(

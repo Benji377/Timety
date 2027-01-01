@@ -47,6 +47,9 @@ import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitListTile
 import io.github.benji377.timety.ui.components.habit.PausedHabitRow
+import io.github.benji377.timety.ui.screens.task.HabitMockup
+import io.github.benji377.timety.ui.screens.task.QuietRecurringRow
+import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.ui.components.habit.StackSettingsDialog
 import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -83,7 +86,10 @@ fun HabitListScreen(
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
     val clock = LocalClock.current
-    val habitsWithCompletions by viewModel.habitsWithCompletions.collectAsState()
+    val allHabitsWithCompletions by viewModel.habitsWithCompletions.collectAsState()
+    // MOCKUP (#357): archived habits leave every list but their own section.
+    val (archivedHabits, habitsWithCompletions) = allHabitsWithCompletions.partition { it.habit.id in HabitMockup.archivedOn }
+    val isArchivedExpanded by settingsViewModel.accordionExpanded(AccordionKey.HABITS_ARCHIVED).collectAsState()
     val habitTags by tagViewModel.habitTags.collectAsState()
     val use24HourFormat by settingsViewModel.use24HourFormat.collectAsState()
     val isDueTodayExpanded by settingsViewModel.accordionExpanded(AccordionKey.HABITS_DUE_TODAY)
@@ -364,6 +370,35 @@ fun HabitListScreen(
                                                 hwc = hwc,
                                                 pause = HabitPauses.coveringOn(hwc.pauses, today) ?: return@forEach,
                                                 onTap = { onNavigateToHabitDetail(hwc.habit.id) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (archivedHabits.isNotEmpty() && !reorderMode) {
+                            item {
+                                ExpansionSection(
+                                    title = "${stringResource(R.string.sectionArchived)} (${archivedHabits.size})",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    icon = AppIcons.Archive,
+                                    expanded = isArchivedExpanded,
+                                    onExpandedChange = {
+                                        settingsViewModel.setAccordionExpanded(AccordionKey.HABITS_ARCHIVED, it)
+                                    },
+                                ) {
+                                    Column {
+                                        archivedHabits.forEach { hwc ->
+                                            QuietRecurringRow(
+                                                title = hwc.habit.name,
+                                                icon = AppIcons.Archive,
+                                                trailing = stringResource(
+                                                    R.string.archivedOn,
+                                                    AppDateFormatUtils.formatShortDate(HabitMockup.archivedOn.getValue(hwc.habit.id)),
+                                                ),
+                                                onTap = { onNavigateToHabitDetail(hwc.habit.id) },
+                                                color = Color(hwc.habit.colorValue),
+                                                horizontalPadding = AppTheme.spaceLarge,
                                             )
                                         }
                                     }

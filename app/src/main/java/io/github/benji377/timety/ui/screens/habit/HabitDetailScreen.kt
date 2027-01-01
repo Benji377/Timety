@@ -50,6 +50,9 @@ import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.ColorPickerDialog
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.DetailTopBarActions
+import io.github.benji377.timety.ui.components.common.StateCard
+import io.github.benji377.timety.ui.screens.task.HabitMockup
+import io.github.benji377.timety.ui.screens.task.PauseArchiveRow
 import io.github.benji377.timety.ui.components.common.FieldLabel
 import io.github.benji377.timety.ui.components.common.FormSectionHeader
 import io.github.benji377.timety.ui.components.common.IconPickerDialog
@@ -69,7 +72,6 @@ import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitPauseDialog
 import io.github.benji377.timety.ui.components.habit.HabitPausedCard
 import io.github.benji377.timety.ui.components.habit.HabitTodayCard
-import io.github.benji377.timety.ui.components.habit.PauseHabitButton
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
 import io.github.benji377.timety.ui.theme.AppIcons
@@ -195,6 +197,7 @@ fun HabitDetailScreen(
     val ownPause = habitId?.let { HabitPauses.currentOrNext(pauses, it, today) }
     val shownPause = globalPause ?: ownPause
     val pausedNow = existingWithCompletions?.isPausedOn(today) == true
+    val archivedDay = habitId?.let { HabitMockup.archivedOn[it] }
 
     var stackNameExpanded by remember { mutableStateOf(false) }
     var showNewStackDialog by remember { mutableStateOf(false) }
@@ -287,6 +290,7 @@ fun HabitDetailScreen(
                         onSave = { saveHabit() },
                         // Pinning a stacked habit would pull it out of its stack on Home.
                         isPinned = existingHabit?.takeIf { it.stackName == null }?.let { it.pinnedAt != null },
+                        canEdit = archivedDay == null,
                         onTogglePin = {
                             existingHabit?.let { habitViewModel.setPinned(it.id, it.pinnedAt == null) }
                         },
@@ -327,7 +331,18 @@ fun HabitDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
-            if (!isEditing && shownPause != null) item {
+            if (archivedDay != null && habitId != null) item {
+                StateCard(
+                    headline = stringResource(R.string.archivedOnHeadline, AppDateFormatUtils.formatShortDate(archivedDay)),
+                    detail = stringResource(R.string.archivedDetail),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    action = stringResource(R.string.archiveRestore),
+                    onAction = { HabitMockup.archivedOn.remove(habitId) },
+                    onEdit = null,
+                    icon = AppIcons.Archive,
+                )
+            }
+            if (!isEditing && shownPause != null && archivedDay == null) item {
                 HabitPausedCard(
                     pause = shownPause,
                     today = today,
@@ -559,7 +574,7 @@ fun HabitDetailScreen(
                     )
                 }
                 // Logging, not editing the habit, so it lives in view mode only.
-                val loggable = existingWithCompletions?.takeIf { !isEditing && !pausedNow }
+                val loggable = existingWithCompletions?.takeIf { !isEditing && !pausedNow && archivedDay == null }
                 if (loggable != null && loggable.habit.timesPerDay > 1) {
                     Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
                     HabitTodayCard(
@@ -604,12 +619,19 @@ fun HabitDetailScreen(
                     customLabel = stringResource(R.string.habitDetailReminderAddTime),
                 )
             }
-            if (!isEditing && habitId != null && shownPause == null) item {
+            if (!isEditing && habitId != null && archivedDay == null) item {
                 Spacer(modifier = Modifier.height(AppTheme.spaceLarge))
-                PauseHabitButton(onClick = {
-                    editedPause = null
-                    showPauseDialog = true
-                })
+                PauseArchiveRow(
+                    color = HabitColor,
+                    onPause = if (shownPause == null) {
+                        {
+                            editedPause = null
+                            showPauseDialog = true
+                        }
+                    } else null,
+                    // MOCKUP: the real one also takes it out of its stack and ends its own pause.
+                    onArchive = { HabitMockup.archivedOn[habitId] = today },
+                )
             }
             item { Spacer(modifier = Modifier.height(AppTheme.space3XLarge)) }
         }
