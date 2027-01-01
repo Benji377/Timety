@@ -24,6 +24,9 @@ interface TaskDao {
     @Query("SELECT id FROM tasks")
     fun getAllIds(): List<String>
 
+    @Query("SELECT * FROM tasks")
+    fun getAll(): List<TaskEntity>
+
     @Query("SELECT * FROM tasks WHERE id = :id")
     fun getTaskById(id: String): TaskEntity?
 

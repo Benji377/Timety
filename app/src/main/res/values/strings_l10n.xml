@@ -598,7 +598,7 @@
     <string name="settingsGroupSessions">Sessions</string>
     <string name="settingsPageAboutSummary">Version, support and source code</string>
     <string name="settingsPageAdvancedSummary">Expert options such as the location search API</string>
-    <string name="settingsPageDataBackupSummary">Export and restore backups</string>
+    <string name="settingsPageDataBackupSummary">Export and restore backups, add tasks from a file</string>
     <string name="settingsPageFormsSummary">Choose which inputs the task and habit editors show</string>
     <string name="settingsPageFocusSummary">Daily goal, timer limits and Do Not Disturb</string>
     <string name="settingsPageGeneralSummary">Theme, greeting, language, formats and tags</string>
@@ -664,7 +664,15 @@
     <string name="taskImportPreviewTitle">Add Tasks?</string>
     <string name="taskImportPreviewTasks">Tasks: %1$d</string>
     <string name="taskImportPreviewRecurring">Recurring tasks: %1$d</string>
-    <string name="taskImportPreviewSkipped">Skipped, already in Timety or without a title: %1$d</string>
+    <string name="taskImportPreviewSkipped">Skipped: %1$d</string>
+    <string name="taskImportReasonExists">Already in Timety</string>
+    <string name="taskImportReasonLooksLikeExisting">Looks like a task you already have</string>
+    <string name="taskImportReasonNoTitle">No title</string>
+    <string name="taskImportReasonBadDate">Unreadable date in %1$s</string>
+    <string name="taskImportReasonBadValue">Unknown value in %1$s</string>
+    <string name="taskImportReasonBadItem">Unreadable item</string>
+    <string name="taskImportUntitled">(no title)</string>
+    <string name="taskImportSkippedMore">…and %1$d more</string>
     <string name="taskImportNothingToAdd">This file has no new tasks to add.</string>
     <string name="taskImportAdded">Tasks added: %1$d</string>
     <string name="taskImportFailedTitle">Could not add tasks</string>

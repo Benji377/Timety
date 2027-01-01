@@ -39,6 +39,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -107,12 +108,13 @@ class BackupService(
     /** What adding the tasks in the file at [uri] would do; changes nothing. */
     suspend fun readTaskImport(uri: Uri): Result<TaskImportPlan> = withContext(io) {
         runCatching {
-            planTaskImport(
-                readJson(uri),
-                taskDao.getAllIds().toSet(),
-                recurringTaskDao.getAllIds().toSet(),
-                clock.instant(),
-            )
+            // A file that is only a list is read as a list of tasks.
+            val json = when (val value = readJsonValue(uri)) {
+                is JSONObject -> value
+                is JSONArray -> JSONObject().put("tasks", value)
+                else -> error("This file has no tasks in it.")
+            }
+            planTaskImport(json, taskDao.getAll(), recurringTaskDao.getAll(), clock.instant())
         }
     }
 
@@ -157,15 +159,19 @@ class BackupService(
         }
     }
 
-    private fun readJson(uri: Uri): JSONObject {
+    private fun readJson(uri: Uri): JSONObject =
+        readJsonValue(uri) as? JSONObject ?: error(NOT_JSON)
+
+    /** The file's top-level JSON value: an object, an array, or a bare value. */
+    private fun readJsonValue(uri: Uri): Any {
         val text = context.contentResolver.openInputStream(uri)?.use { input ->
             input.bufferedReader(Charsets.UTF_8).readText()
         } ?: error("Unable to open input stream for $uri")
         // The parser's own message quotes the whole file.
         return try {
-            JSONObject(text)
+            JSONTokener(text).nextValue()
         } catch (_: JSONException) {
-            error("This file is not valid JSON. It may be incomplete or damaged.")
+            error(NOT_JSON)
         }
     }
 
@@ -407,6 +413,7 @@ class BackupService(
         private const val TAG = "BackupService"
         private const val SCHEMA_VERSION = 2
         private const val PAYLOAD_TYPE = "user_data"
+        private const val NOT_JSON = "This file is not valid JSON. It may be incomplete or damaged."
 
         /** Top-level keys that identify a payload (including legacy ones) as a Timety backup. */
         private val KNOWN_DATA_KEYS = listOf(

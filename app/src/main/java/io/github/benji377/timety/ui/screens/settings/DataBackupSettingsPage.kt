@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,9 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.di.appContainer
+import io.github.benji377.timety.services.backup.SkippedImport
+import io.github.benji377.timety.services.backup.TaskImportSkipReason
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.LocalSnackbars
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
@@ -252,7 +260,7 @@ private fun TaskImportDialogs(
                 onDismissRequest = onDismiss,
                 title = { Text(stringResource(R.string.taskImportPreviewTitle)) },
                 text = {
-                    Column {
+                    Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                         if (plan.isEmpty) {
                             Text(stringResource(R.string.taskImportNothingToAdd))
                         } else {
@@ -260,7 +268,15 @@ private fun TaskImportDialogs(
                             Text(stringResource(R.string.taskImportPreviewRecurring, plan.recurringTasks.size))
                         }
                         if (plan.skipped.isNotEmpty()) {
-                            Text(stringResource(R.string.taskImportPreviewSkipped, plan.skipped.size))
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                stringResource(R.string.taskImportPreviewSkipped, plan.skipped.size),
+                                fontWeight = FontWeight.Bold,
+                            )
+                            plan.skipped.take(MAX_SKIPPED_SHOWN).forEach { SkippedImportLine(it) }
+                            if (plan.skipped.size > MAX_SKIPPED_SHOWN) {
+                                Text(stringResource(R.string.taskImportSkippedMore, plan.skipped.size - MAX_SKIPPED_SHOWN))
+                            }
                         }
                     }
                 },
@@ -294,4 +310,30 @@ private fun TaskImportDialogs(
 
         is TaskImportState.Added, null -> Unit
     }
+}
+
+/** How many skipped items the preview lists; a file full of mistakes shows a count for the rest. */
+private const val MAX_SKIPPED_SHOWN = 50
+
+/** One skipped item in the preview: its title and why it is skipped. */
+@Composable
+private fun SkippedImportLine(skipped: SkippedImport) {
+    val field = skipped.field.orEmpty()
+    val reason = when (skipped.reason) {
+        TaskImportSkipReason.ALREADY_EXISTS -> stringResource(R.string.taskImportReasonExists)
+        TaskImportSkipReason.LOOKS_LIKE_EXISTING -> stringResource(R.string.taskImportReasonLooksLikeExisting)
+        TaskImportSkipReason.NO_TITLE -> stringResource(R.string.taskImportReasonNoTitle)
+        TaskImportSkipReason.BAD_DATE -> stringResource(R.string.taskImportReasonBadDate, field)
+        TaskImportSkipReason.BAD_VALUE -> if (skipped.field == null) {
+            stringResource(R.string.taskImportReasonBadItem)
+        } else {
+            stringResource(R.string.taskImportReasonBadValue, field)
+        }
+    }
+    val title = skipped.title.trim().ifEmpty { stringResource(R.string.taskImportUntitled) }
+    Text(
+        "$title: $reason",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }

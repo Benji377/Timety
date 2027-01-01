@@ -56,10 +56,14 @@ internal fun JSONObject.objects(key: String): List<JSONObject> {
  * The enum constant named at [key], or [default]. Legacy backups wrote camelCase names, so the
  * name is read as UPPER_SNAKE_CASE, which leaves current names as they are.
  */
-internal inline fun <reified T : Enum<T>> JSONObject.enumOr(key: String, default: T): T {
-    val name = stringOrNull(key) ?: return default
+internal inline fun <reified T : Enum<T>> JSONObject.enumOr(key: String, default: T): T =
+    enumOrNull<T>(key) ?: default
+
+/** The enum constant named at [key], read as [enumOr] does, or null when missing or unknown. */
+internal inline fun <reified T : Enum<T>> JSONObject.enumOrNull(key: String): T? {
+    val name = stringOrNull(key) ?: return null
     val snake = name.replace(Regex("([a-z])([A-Z]+)"), "$1_$2").uppercase()
-    return enumValues<T>().firstOrNull { it.name == snake } ?: default
+    return enumValues<T>().firstOrNull { it.name == snake }
 }
 
 /** Accepts UTC instants, offset date-times, and local date-times (read in the device's zone). */

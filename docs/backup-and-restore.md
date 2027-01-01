@@ -50,6 +50,6 @@ If you move with Android's own phone-to-phone transfer, by cable or directly bet
 <details>
 <summary>Can I open the backup file myself?</summary>
 
-Yes. It's plain JSON, which any text editor can open and many data tools can import. It's a good way to analyse your data beyond what [Statistics](stats.md) shows. Don't edit a file you plan to restore, though: a mistake can make it unreadable.
+Yes. It's plain JSON, which any text editor can open and many data tools can import. It's a good way to analyse your data beyond what [Statistics](stats.md) shows. Don't edit a file you plan to restore, though: a mistake can make it unreadable. To add tasks from a file without replacing anything, see [Add tasks from a file](tasks/add-tasks-from-a-file.md).
 
 </details>
