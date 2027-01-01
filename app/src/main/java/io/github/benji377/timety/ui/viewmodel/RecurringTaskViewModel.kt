@@ -6,6 +6,7 @@ import io.github.benji377.timety.data.model.tag.TaggedItemType
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 
 /** Exposes recurring tasks with their occurrence logs, and applies reminder side effects. */
 class RecurringTaskViewModel(
@@ -39,6 +41,55 @@ class RecurringTaskViewModel(
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = emptyList()
             )
+
+    /** Every pause, of one task or of all of them. */
+    val pauses: StateFlow<List<RecurringPauseEntity>> = recurringTaskRepository.allPauses
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    /** Adds or edits [pause], then re-arms the reminders of the tasks it applies to. */
+    fun savePause(pause: RecurringPauseEntity) {
+        launchToCompletion {
+            recurringTaskRepository.savePause(pause)
+            refreshRemindersOf(pause.recurringTaskId)
+        }
+    }
+
+    /** Ends [pause] so today is a normal day again, or removes it if it hadn't started. */
+    fun endPause(pause: RecurringPauseEntity) {
+        launchToCompletion {
+            recurringTaskRepository.endPause(pause, LocalDate.now(clock))
+            refreshRemindersOf(pause.recurringTaskId)
+        }
+    }
+
+    // A pause of every task (null) touches each one's reminders.
+    private suspend fun refreshRemindersOf(taskId: String?) {
+        val tasks = taskId?.let { id -> listOfNotNull(recurringTaskRepository.getTaskById(id)) }
+            ?: recurringTaskRepository.getAllTasks()
+        tasks.forEach { reminders.scheduleRecurring(it) }
+    }
+
+    /** Archives [taskId]: out of every list, unpinned, reminders off, its history kept. */
+    fun archive(taskId: String) {
+        launchToCompletion {
+            recurringTaskRepository.archive(taskId, clock.instant())
+            reminders.cancelRecurring(taskId)
+        }
+    }
+
+    /**
+     * Brings [taskId] back from the archive, or an ended task by clearing its end date; see
+     * [RecurringTaskRepository.restore].
+     */
+    fun restore(taskId: String) {
+        launchToCompletion {
+            recurringTaskRepository.restore(taskId, clock.instant())?.let { reminders.scheduleRecurring(it) }
+        }
+    }
 
     /** The recurring task being viewed in the editor, without loading every other one. */
     fun observeTask(id: String): Flow<RecurringTaskWithOccurrences?> =

@@ -868,25 +868,11 @@
     </plurals>
     <string name="habitPauseTitle">暂停习惯</string>
     <string name="habitPauseAllTitle">暂停所有习惯</string>
-    <string name="habitPauseFrom">开始</string>
-    <string name="habitPauseUntilDate">到指定日期</string>
-    <string name="habitPauseLastDay">最后暂停日</string>
-    <string name="habitPauseUntilResumed">直到我手动恢复</string>
-    <string name="habitPauseEndBeforeStart">结束不能早于开始</string>
     <string name="habitPauseInfo">连续记录会保留，提醒会停止。</string>
-    <string name="habitPauseAction">暂停</string>
-    <string name="habitPauseResume">恢复</string>
-    <string name="habitPausedHeadline">已暂停</string>
-    <string name="habitPausedStartsOn">暂停将于 %1$s 开始</string>
     <string name="habitPausedAllHeadline">所有习惯已暂停</string>
-    <string name="habitPausedBackOn">%1$s 恢复</string>
-    <string name="habitPausedNoEnd">直到你手动恢复</string>
-    <string name="habitPausedUntil">至 %1$s</string>
-    <string name="habitPausedNoEndDate">无结束日期</string>
     <string name="habitPausedAllUntil">所有习惯暂停至 %1$s</string>
     <string name="habitPausedAllNoEndDate">所有习惯已暂停，无结束日期</string>
     <string name="habitPausedAllStartsOn">所有习惯自 %1$s 起暂停</string>
-    <string name="habitListSectionPaused">已暂停</string>
     <string name="settingsPauseAllInfo">适用于生病或休假期间</string>
     <string name="settingsResumeAll">恢复所有习惯</string>
     <string name="settingsCancelPauseAll">取消所有习惯的暂停</string>

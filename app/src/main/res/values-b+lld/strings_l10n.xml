@@ -1058,25 +1058,11 @@
     </plurals>
     <string name="habitPauseTitle">Pausé la abitudin</string>
     <string name="habitPauseAllTitle">Pausé duta la abitudins</string>
-    <string name="habitPauseFrom">Da</string>
-    <string name="habitPauseUntilDate">Nchin a na data</string>
-    <string name="habitPauseLastDay">Ultim di de pausa</string>
-    <string name="habitPauseUntilResumed">Zënza data de fin</string>
-    <string name="habitPauseEndBeforeStart">La fin ne possa nia vester dan l scumenciamënt</string>
     <string name="habitPauseInfo">L vën tenì ite i streak y i lezic se fërma.</string>
-    <string name="habitPauseAction">Pausa</string>
-    <string name="habitPauseResume">Fe inant</string>
-    <string name="habitPausedHeadline">Pausà</string>
-    <string name="habitPausedStartsOn">La pausa scumëncia ai %1$s</string>
     <string name="habitPausedAllHeadline">Duta la abitudins ie pausedes</string>
-    <string name="habitPausedBackOn">Scumëncia inò ai %1$s</string>
-    <string name="habitPausedNoEnd">Nchin che te ves inant</string>
-    <string name="habitPausedUntil">nchin a %1$s</string>
-    <string name="habitPausedNoEndDate">Deguna data de fin</string>
     <string name="habitPausedAllUntil">Duta la abitudins pausedes nchin a %1$s</string>
     <string name="habitPausedAllNoEndDate">Duta la abitudins pausedes zënza data de fin</string>
     <string name="habitPausedAllStartsOn">Duta la abitudins pausedes da %1$s</string>
-    <string name="habitListSectionPaused">Pausà</string>
     <string name="settingsPauseAllInfo">Per malatia o feries</string>
     <string name="settingsResumeAll">Fe inant duta la abitudins</string>
     <string name="settingsCancelPauseAll">Anulé la pausa de duta la abitudins</string>

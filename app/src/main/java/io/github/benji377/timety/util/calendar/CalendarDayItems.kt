@@ -10,6 +10,7 @@ import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.habit.isArchivedBy
 import io.github.benji377.timety.util.habit.isPausedOn
 import io.github.benji377.timety.util.task.due
 import java.time.Instant
@@ -40,6 +41,8 @@ data class CalendarDayItems(
             habits: List<HabitWithCompletions>,
             sessions: List<FocusSessionEntity>,
             zone: ZoneId,
+            // Whether a recurring task's next due date counts; see RecurrenceUtils.showsDue.
+            showsDue: (RecurringTaskEntity) -> Boolean = { true },
         ): CalendarDayItems {
             fun Instant.isOnDay() = atZone(zone).toLocalDate() == day
             return CalendarDayItems(
@@ -47,7 +50,7 @@ data class CalendarDayItems(
                 tasks = tasks.filter { it.task.status != TaskStatus.WONT_DO && it.task.due?.date(zone) == day }
                     .sortedByDescending { it.task.priority.ordinal },
                 recurringDue = recurring.map { it.task }
-                    .filter { it.dueDate.isOnDay() }
+                    .filter { it.dueDate.isOnDay() && showsDue(it) }
                     .sortedBy { it.dueDate },
                 recurringDone = recurring.flatMap { item ->
                     item.completed.filter { it.completedAt.isOnDay() }.map { item.task to it }
@@ -60,10 +63,10 @@ data class CalendarDayItems(
 
         /**
          * Monthly flexible habits have no due days, so they show only on days they were done; so
-         * does any habit on a day it was paused.
+         * does any habit on a day it was paused or from the day it was archived.
          */
         private fun isScheduledOn(hwc: HabitWithCompletions, date: LocalDate): Boolean =
-            !hwc.isPausedOn(date) && when (val schedule = hwc.habit.schedule) {
+            !hwc.isPausedOn(date) && !hwc.isArchivedBy(date) && when (val schedule = hwc.habit.schedule) {
                 HabitSchedule.Daily, is HabitSchedule.PerWeek -> true
                 is HabitSchedule.OnWeekdays -> date.dayOfWeek.value in schedule.days
                 is HabitSchedule.PerMonth -> false

@@ -12,9 +12,9 @@ import io.github.benji377.timety.data.repository.HabitRepository
 import io.github.benji377.timety.data.repository.StackRenameResult
 import io.github.benji377.timety.data.repository.TagRepository
 import io.github.benji377.timety.services.Reminders
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.spliceOrder
+import io.github.benji377.timety.util.pause.Pauses
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -60,7 +60,7 @@ class HabitViewModel(
                 HabitWithCompletions(
                     habit = habit,
                     completions = completionsByHabit[habit.id].orEmpty(),
-                    pauses = HabitPauses.applyingTo(pauses, habit.id),
+                    pauses = Pauses.applyingTo(pauses, habit.id),
                 )
             }
         }.flowOn(default).stateIn(
@@ -68,6 +68,40 @@ class HabitViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    /** The habits in use: every list and picker shows these. Stats use [habitsWithCompletions]. */
+    val activeHabits: StateFlow<List<HabitWithCompletions>> = habitsWithCompletions
+        .map { habits -> habits.filter { it.habit.archivedAt == null } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    /** The archived habits, newest archive first, for the Archived section. */
+    val archivedHabits: StateFlow<List<HabitWithCompletions>> = habitsWithCompletions
+        .map { habits -> habits.filter { it.habit.archivedAt != null }.sortedByDescending { it.habit.archivedAt } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    /** Archives [habitId]: out of its stack and every list, reminders off, kept in stats. */
+    fun archive(habitId: String) {
+        launchToCompletion {
+            habitRepository.archiveHabit(habitId, clock.instant())
+            reminders.refreshHabit(habitId)
+        }
+    }
+
+    /** Brings [habitId] back from the archive, with its reminders. */
+    fun restore(habitId: String) {
+        launchToCompletion {
+            habitRepository.restoreHabit(habitId)
+            reminders.refreshHabit(habitId)
+        }
+    }
 
     /** Every pause, of one habit or of all of them. */
     val pauses: StateFlow<List<HabitPauseEntity>> = habitRepository.allPauses

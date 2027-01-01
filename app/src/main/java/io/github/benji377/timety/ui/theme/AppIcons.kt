@@ -331,9 +331,6 @@ object AppIcons {
     val TrackChanges: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_track_changes)
 
-    val Unarchive: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_unarchive)
-
     val UploadFile: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.ic_upload_file)
 

@@ -71,6 +71,7 @@ import io.github.benji377.timety.util.habit.HabitIcons
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** Bottom sheet listing distraction event types; invokes [onEventSelected] when one is tapped. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -153,8 +154,12 @@ fun TargetSelectorBottomSheet(
     val tags by tagViewModel.allTags.collectAsState()
     val taskTags by tagViewModel.taskTags.collectAsState()
     val tasks by taskViewModel.allTasks.collectAsState()
-    val recurringTasks by recurringTaskViewModel.allRecurringTasks.collectAsState()
-    val habitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
+    val allRecurringTasks by recurringTaskViewModel.allRecurringTasks.collectAsState()
+    // Archived habits and recurring tasks can't be picked for a new session.
+    val recurringTasks = remember(allRecurringTasks) {
+        allRecurringTasks.filterNot { it.task.isArchived(ZoneId.systemDefault()) }
+    }
+    val habitsWithCompletions by habitViewModel.activeHabits.collectAsState()
     val unorderedStacks by habitViewModel.unorderedStacks.collectAsState()
     val goals by goalViewModel.goalsWithEntries.collectAsState()
     var tab by remember { mutableStateOf(TargetTab.of(selected?.type)) }

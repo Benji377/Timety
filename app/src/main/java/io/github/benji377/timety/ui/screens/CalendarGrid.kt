@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.focus.FocusSessionEntity
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.model.task.TaskStatus
 import io.github.benji377.timety.data.model.task.TaskWithSubtasks
@@ -63,6 +64,7 @@ internal fun CalendarGrid(
     sessions: List<FocusSessionEntity>,
     habitsWithCompletions: List<HabitWithCompletions>,
     recurringItems: List<RecurringTaskWithOccurrences>,
+    showsDue: (RecurringTaskEntity) -> Boolean,
     onDaySelected: (LocalDate) -> Unit,
     onOpenWeeklyReport: (weekStart: LocalDate) -> Unit,
     onOpenMonthlyReport: () -> Unit,
@@ -75,10 +77,10 @@ internal fun CalendarGrid(
     // Pre-compute sets of dates with activity for O(1) lookup during grid generation.
     // Recurring tasks mark their next due day and every completed occurrence's day; a one-off task
     // closed as "Won't do" marks none.
-    val taskDates = remember(tasks, recurringItems) {
+    val taskDates = remember(tasks, recurringItems, showsDue) {
         val taskDays = tasks.filter { it.task.status != TaskStatus.WONT_DO }.mapNotNull { it.task.due?.date(zone) }
         val recurringDays = recurringItems.flatMap { item ->
-            item.completed.map { it.completedAt } + item.task.dueDate
+            item.completed.map { it.completedAt } + listOfNotNull(item.task.dueDate.takeIf { showsDue(item.task) })
         }.map { it.atZone(zone).toLocalDate() }
         (taskDays + recurringDays).toSet()
     }
@@ -139,13 +141,13 @@ internal fun CalendarGrid(
 
         // Memoized: these scans touch every task/completion/session for all ~6 week rows and
         // would otherwise re-run on every recomposition (e.g. each day tap).
-        val weeklySummaries = remember(weeks, tasks, sessions, habitsWithCompletions, recurringItems) {
+        val weeklySummaries = remember(weeks, tasks, sessions, habitsWithCompletions, recurringItems, showsDue) {
             val plainTasks = tasks.map { it.task }
             val habitCompletions = HabitRates.metCheckIns(habitsWithCompletions, zone)
             weeks.associateWith { week ->
                 PeriodSummary.of(
                     week.first()..ReportPeriod.WEEK.endOf(week.first()),
-                    plainTasks, recurringItems, habitCompletions, sessions, zone
+                    plainTasks, recurringItems, habitCompletions, sessions, zone, showsDue = showsDue,
                 )
             }
         }

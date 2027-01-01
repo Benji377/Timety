@@ -43,14 +43,9 @@ import io.github.benji377.timety.ui.components.common.NeoCard
 import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoTopBar
-import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.common.PausedBanner
+import io.github.benji377.timety.ui.components.common.StyledExpansionTile
 import io.github.benji377.timety.ui.components.habit.AllPausedBanner
-import io.github.benji377.timety.ui.screens.task.HabitMockup
-import io.github.benji377.timety.ui.screens.task.RecurringMockup
-import io.github.benji377.timety.ui.screens.task.allRecurringPausedText
-import io.github.benji377.timety.ui.utils.rememberToday
-import java.time.ZoneId
 import io.github.benji377.timety.ui.components.habit.GroupedHabitsSection
 import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitListTile
@@ -60,6 +55,7 @@ import io.github.benji377.timety.ui.components.task.RecurringTaskListTile
 import io.github.benji377.timety.ui.components.task.TaskListTile
 import io.github.benji377.timety.ui.components.task.rememberRecurringCompleter
 import io.github.benji377.timety.ui.components.task.rememberTaskCompletionToggle
+import io.github.benji377.timety.ui.screens.task.allRecurringPausedText
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.FocusColor
@@ -69,6 +65,7 @@ import io.github.benji377.timety.ui.theme.WarningColor
 import io.github.benji377.timety.ui.theme.forText
 import io.github.benji377.timety.ui.utils.LocalClock
 import io.github.benji377.timety.ui.utils.drawFromStart
+import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
 import io.github.benji377.timety.ui.viewmodel.FocusViewModel
 import io.github.benji377.timety.ui.viewmodel.HabitViewModel
@@ -78,8 +75,8 @@ import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TaskViewModel
 import io.github.benji377.timety.ui.viewmodel.UserViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.task.HomeTaskBuckets
 import io.github.benji377.timety.util.task.HomeTaskItem
 import io.github.benji377.timety.util.task.RecurrenceUtils
@@ -111,9 +108,7 @@ fun HomeScreen(
 ) {
     val clock = LocalClock.current
     val tasks by taskViewModel.allTasks.collectAsState()
-    val allHabitsWithCompletions by habitViewModel.habitsWithCompletions.collectAsState()
-    // MOCKUP (#357): archived habits don't show on Home.
-    val habitsWithCompletions = allHabitsWithCompletions.filter { it.habit.id !in HabitMockup.archivedOn }
+    val habitsWithCompletions by habitViewModel.activeHabits.collectAsState()
     val unorderedStacks by habitViewModel.unorderedStacks.collectAsState()
     val userProfile by userViewModel.userProfile.collectAsState()
     val sessions by focusViewModel.allSessions.collectAsState()
@@ -122,11 +117,12 @@ fun HomeScreen(
     val upcomingWindowDays by settingsViewModel.upcomingTasksHorizon.collectAsState()
     val todayForPause by rememberToday()
     val allRecurringItems by recurringViewModel.allRecurringTasks.collectAsState()
-    // MOCKUP (#357): ended and paused recurring tasks don't show on Home.
-    val recurringItems = allRecurringItems.filter {
-        !RecurringMockup.isArchived(it.task, ZoneId.systemDefault()) && !RecurringMockup.isPausedOn(it.task.id, todayForPause)
+    val recurringPauses by recurringViewModel.pauses.collectAsState()
+    // Archived, ended and paused recurring tasks don't show on Home.
+    val recurringItems = remember(allRecurringItems, recurringPauses, todayForPause) {
+        allRecurringItems.filter { RecurrenceUtils.isActiveOn(it.task, recurringPauses, todayForPause) }
     }
-    val allRecurringPaused = RecurringMockup.allPauseFor(todayForPause)?.takeIf { it.covers(todayForPause) }
+    val allRecurringPaused = Pauses.currentOrNext(recurringPauses, null, todayForPause)?.takeIf { it.covers(todayForPause) }
     val recurringSubtasks = remember(recurringItems) { recurringItems.associate { it.task.id to it.subtasks } }
     val completeRecurring =
         rememberRecurringCompleter(recurringViewModel)
@@ -211,7 +207,7 @@ fun HomeScreen(
         habitsWithCompletions.filter { HabitUtils.isHabitDueToday(it, todayLocalDate) }
     }
     val pauses by habitViewModel.pauses.collectAsState()
-    val allPaused = HabitPauses.currentOrNext(pauses, null, todayLocalDate)?.takeIf { it.covers(todayLocalDate) }
+    val allPaused = Pauses.currentOrNext(pauses, null, todayLocalDate)?.takeIf { it.covers(todayLocalDate) }
 
     // Open pinned tasks of both kinds, oldest pin first; a closed one-off task is never pinned.
     val pinnedRows = remember(tasks, recurringItems, upcomingWindowDays) {
@@ -322,7 +318,7 @@ fun HomeScreen(
                 PausedBanner(
                     text = allRecurringPausedText(allRecurringPaused, todayForPause),
                     color = TaskColor,
-                    onResume = { RecurringMockup.allPause = null },
+                    onResume = { recurringViewModel.endPause(allRecurringPaused) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppTheme.spaceXLarge),

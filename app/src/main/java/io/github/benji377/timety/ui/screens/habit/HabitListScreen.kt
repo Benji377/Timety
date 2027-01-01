@@ -47,11 +47,9 @@ import io.github.benji377.timety.ui.components.habit.HabitCheckInNoteHost
 import io.github.benji377.timety.ui.components.habit.HabitHistorySheet
 import io.github.benji377.timety.ui.components.habit.HabitListTile
 import io.github.benji377.timety.ui.components.habit.PausedHabitRow
-import io.github.benji377.timety.ui.screens.task.HabitMockup
-import io.github.benji377.timety.ui.screens.task.QuietRecurringRow
-import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.ui.components.habit.StackSettingsDialog
 import io.github.benji377.timety.ui.components.habit.rememberHabitCheckIn
+import io.github.benji377.timety.ui.screens.task.QuietRecurringRow
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.HabitColor
@@ -64,13 +62,15 @@ import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
-import io.github.benji377.timety.util.habit.HabitPauses
+import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.StackLock
 import io.github.benji377.timety.util.habit.isPausedOn
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.tag.TagFilter
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
@@ -86,9 +86,8 @@ fun HabitListScreen(
     tagViewModel: TagViewModel = activityScopedViewModel(),
 ) {
     val clock = LocalClock.current
-    val allHabitsWithCompletions by viewModel.habitsWithCompletions.collectAsState()
-    // MOCKUP (#357): archived habits leave every list but their own section.
-    val (archivedHabits, habitsWithCompletions) = allHabitsWithCompletions.partition { it.habit.id in HabitMockup.archivedOn }
+    val habitsWithCompletions by viewModel.activeHabits.collectAsState()
+    val archivedHabits by viewModel.archivedHabits.collectAsState()
     val isArchivedExpanded by settingsViewModel.accordionExpanded(AccordionKey.HABITS_ARCHIVED).collectAsState()
     val habitTags by tagViewModel.habitTags.collectAsState()
     val use24HourFormat by settingsViewModel.use24HourFormat.collectAsState()
@@ -214,7 +213,7 @@ fun HabitListScreen(
                 }
 
                 val bannerDay = LocalDate.now(clock)
-                HabitPauses.currentOrNext(pauses, null, bannerDay)?.takeIf { it.covers(bannerDay) }?.let { pause ->
+                Pauses.currentOrNext(pauses, null, bannerDay)?.takeIf { it.covers(bannerDay) }?.let { pause ->
                     AllPausedBanner(
                         pause = pause,
                         today = bannerDay,
@@ -356,7 +355,7 @@ fun HabitListScreen(
                         if (paused.isNotEmpty()) {
                             item {
                                 ExpansionSection(
-                                    title = "${stringResource(R.string.habitListSectionPaused)} (${paused.size})",
+                                    title = "${stringResource(R.string.sectionPaused)} (${paused.size})",
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     icon = AppIcons.PauseFilled,
                                     expanded = isPausedExpanded,
@@ -368,7 +367,7 @@ fun HabitListScreen(
                                         paused.forEach { hwc ->
                                             PausedHabitRow(
                                                 hwc = hwc,
-                                                pause = HabitPauses.coveringOn(hwc.pauses, today) ?: return@forEach,
+                                                pause = Pauses.coveringOn(hwc.pauses, today) ?: return@forEach,
                                                 onTap = { onNavigateToHabitDetail(hwc.habit.id) },
                                             )
                                         }
@@ -394,7 +393,9 @@ fun HabitListScreen(
                                                 icon = AppIcons.Archive,
                                                 trailing = stringResource(
                                                     R.string.archivedOn,
-                                                    AppDateFormatUtils.formatShortDate(HabitMockup.archivedOn.getValue(hwc.habit.id)),
+                                                    AppDateFormatUtils.formatShortDate(
+                                                        hwc.habit.archivedAt?.atZone(ZoneId.systemDefault())?.toLocalDate() ?: today
+                                                    ),
                                                 ),
                                                 onTap = { onNavigateToHabitDetail(hwc.habit.id) },
                                                 color = Color(hwc.habit.colorValue),

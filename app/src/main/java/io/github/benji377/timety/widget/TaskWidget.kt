@@ -90,7 +90,11 @@ internal suspend fun loadTaskWidgetRows(
     val buckets = HomeTaskBuckets.of(
         oneOff = openTasks,
         task = { it },
-        recurring = appContainer.recurringTaskRepository.getAllTasks(),
+        recurring = appContainer.recurringTaskRepository.let { repository ->
+            val pauses = repository.getAllPauses()
+            // Archived, ended and paused ones don't come due.
+            repository.getAllTasks().filter { RecurrenceUtils.isActiveOn(it, pauses, today, zone) }
+        },
         now = now,
         horizonDays = horizonDays,
         zone = zone,

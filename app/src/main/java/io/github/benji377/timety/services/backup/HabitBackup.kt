@@ -10,11 +10,13 @@ import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.QuickHabitEntity
 import io.github.benji377.timety.data.model.habit.schedule
 import io.github.benji377.timety.data.model.habit.withSchedule
-import io.github.benji377.timety.util.habit.HabitPauses
+import io.github.benji377.timety.data.model.pause.DayPause
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.pause.Pauses
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
 
 // Backup JSON for habits and quick habits.
 
@@ -34,6 +36,7 @@ internal fun HabitWithCompletions.toBackupJson(): JSONObject = JSONObject().appl
     put("stackOrder", orNull(habit.stackOrder))
     put("sortOrder", habit.sortOrder)
     put("pinnedAt", orNull(habit.pinnedAt?.toString()))
+    put("archivedAt", orNull(habit.archivedAt?.toString()))
     put("completions", JSONArray(completions.map { it.completionDate.toString() }))
     // Keyed by completion time, so `completions` stays a plain list older versions can read.
     put("completionNotes", JSONObject().apply {
@@ -44,6 +47,9 @@ internal fun HabitWithCompletions.toBackupJson(): JSONObject = JSONObject().appl
 internal fun habitFromBackup(json: JSONObject, now: Instant): HabitWithCompletions {
     val id = json.stringOrNull("id") ?: newId()
     val frequency = json.enumOr("frequency", HabitFrequency.DAILY)
+    val archivedAt = json.instantOrNull("archivedAt")
+    // An archived habit is in no stack and never pinned.
+    val stackName = json.stringOrNull("stackName")?.trim()?.ifEmpty { null }?.takeIf { archivedAt == null }
     val habit = HabitEntity(
         id = id,
         name = json.stringOrNull("name") ?: "",
@@ -61,11 +67,13 @@ internal fun habitFromBackup(json: JSONObject, now: Instant): HabitWithCompletio
         notes = json.stringOrNull("notes"),
         iconCodePoint = json.intOrNull("iconCodePoint"),
         // Trimmed, so it matches the stack's settings row.
-        stackName = json.stringOrNull("stackName")?.trim()?.ifEmpty { null },
-        stackOrder = json.intOrNull("stackOrder"),
+        stackName = stackName,
+        stackOrder = json.intOrNull("stackOrder")?.takeIf { stackName != null },
         sortOrder = json.optInt("sortOrder", 0),
         // A habit in a stack is never pinned; older backups restore unpinned.
-        pinnedAt = json.instantOrNull("pinnedAt")?.takeIf { json.stringOrNull("stackName").isNullOrBlank() },
+        pinnedAt = json.instantOrNull("pinnedAt")
+            ?.takeIf { json.stringOrNull("stackName").isNullOrBlank() && archivedAt == null },
+        archivedAt = archivedAt,
     ).let { it.withSchedule(it.schedule.clamped()) }
     val notes = json.optJSONObject("completionNotes")
     val completions = json.instantList("completions").map {
@@ -92,26 +100,43 @@ internal fun habitStackFromBackup(json: JSONObject): HabitStackEntity? {
     return HabitStackEntity(name = name, inOrder = json.optBoolean("inOrder", true))
 }
 
-internal fun HabitPauseEntity.toBackupJson(): JSONObject = JSONObject().apply {
+internal fun HabitPauseEntity.toBackupJson(): JSONObject = toBackupJson(HABIT_ID)
+
+/** The habit pauses in [entries] that can be restored; see [pausesFromBackup]. */
+internal fun habitPausesFromBackup(entries: List<JSONObject>, habitIds: Set<String>): List<HabitPauseEntity> =
+    pausesFromBackup(entries, HABIT_ID, habitIds) { id, habitId, firstDay, lastDay ->
+        HabitPauseEntity(id, habitId, firstDay, lastDay)
+    }
+
+private const val HABIT_ID = "habitId"
+
+/** [this] pause as backup JSON, its scope under [scopeKey]: null for a pause of everything. */
+internal fun DayPause<*>.toBackupJson(scopeKey: String): JSONObject = JSONObject().apply {
     put("id", id)
-    put("habitId", orNull(habitId))
+    put(scopeKey, orNull(scopeId))
     put("firstDay", firstDay.toString())
     put("lastDay", orNull(lastDay?.toString()))
 }
 
 /**
  * The pauses in [entries] that can be restored: with a first day, not ending before it, and of
- * every habit or one in [habitIds]. Overlapping pauses of one scope are joined, as the app would.
+ * everything or one item in [scopeIds], read from [scopeKey]. Overlapping pauses of one scope are
+ * joined, as the app would.
  */
-internal fun habitPausesFromBackup(entries: List<JSONObject>, habitIds: Set<String>): List<HabitPauseEntity> {
-    val pauses = mutableListOf<HabitPauseEntity>()
+internal fun <P : DayPause<P>> pausesFromBackup(
+    entries: List<JSONObject>,
+    scopeKey: String,
+    scopeIds: Set<String>,
+    create: (id: String, scopeId: String?, firstDay: LocalDate, lastDay: LocalDate?) -> P,
+): List<P> {
+    val pauses = mutableListOf<P>()
     entries.forEach { json ->
         val firstDay = json.localDateOrNull("firstDay") ?: return@forEach
         val lastDay = json.localDateOrNull("lastDay")
-        val habitId = json.stringOrNull("habitId")
-        if (lastDay?.isBefore(firstDay) == true || (habitId != null && habitId !in habitIds)) return@forEach
-        val pause = HabitPauseEntity(json.stringOrNull("id") ?: newId(), habitId, firstDay, lastDay)
-        val (replaced, merged) = HabitPauses.merge(pause, pauses)
+        val scopeId = json.stringOrNull(scopeKey)
+        if (lastDay?.isBefore(firstDay) == true || (scopeId != null && scopeId !in scopeIds)) return@forEach
+        val pause = create(json.stringOrNull("id") ?: newId(), scopeId, firstDay, lastDay)
+        val (replaced, merged) = Pauses.merge(pause, pauses)
         pauses.removeAll { it.id in replaced }
         pauses += merged
     }

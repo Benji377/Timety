@@ -5,14 +5,16 @@ import android.content.Context
 import android.content.Intent
 import io.github.benji377.timety.R
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
+import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.user.MoodCheckInEntity
 import io.github.benji377.timety.di.AppContainer
 import io.github.benji377.timety.di.appContainer
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.inAppLanguage
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.reminder.EveningSummary
 import io.github.benji377.timety.util.reminder.EveningSummaryBuilder
+import io.github.benji377.timety.util.task.RecurrenceUtils
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -166,20 +168,20 @@ class ReminderReceiver : BroadcastReceiver() {
     private suspend fun todaysCheckIns(container: AppContainer): List<MoodCheckInEntity> =
         container.moodCheckInRepository.getForDay(LocalDate.now(container.clock))
 
-    /** [habitId] with its completions and pauses, or null if the habit no longer exists. */
+    /** [habitId] with its completions and pauses, or null if the habit no longer exists or is archived. */
     private suspend fun storedHabit(context: Context, habitId: String): HabitWithCompletions? {
         val repository = context.appContainer.habitRepository
-        val habit = repository.getHabitById(habitId) ?: return null
+        val habit = repository.getHabitById(habitId)?.takeIf { it.archivedAt == null } ?: return null
         return HabitWithCompletions(habit, repository.getCompletionsForHabit(habitId).first(), repository.getPausesFor(habitId))
     }
 
-    /** Every habit with its completions and pauses. */
+    /** Every habit in use, not archived, with its completions and pauses. */
     private suspend fun storedHabits(container: AppContainer): List<HabitWithCompletions> {
         val repository = container.habitRepository
         val completionsByHabit = repository.allCompletions.first().groupBy { it.habitId }
         val pauses = repository.getAllPauses()
-        return repository.allHabits.first().map {
-            HabitWithCompletions(it, completionsByHabit[it.id].orEmpty(), HabitPauses.applyingTo(pauses, it.id))
+        return repository.allHabits.first().filter { it.archivedAt == null }.map {
+            HabitWithCompletions(it, completionsByHabit[it.id].orEmpty(), Pauses.applyingTo(pauses, it.id))
         }
     }
 
@@ -195,10 +197,17 @@ class ReminderReceiver : BroadcastReceiver() {
         return EveningSummaryBuilder.build(
             habits = storedHabits(container),
             tasks = container.taskRepository.allTasks.first().map { it.task },
-            recurringTasks = container.recurringTaskRepository.allRecurringTasks.first()
-                .map { it.task },
+            recurringTasks = activeRecurringTasks(container),
             now = container.clock.instant(),
         )
+    }
+
+    /** The recurring tasks that can come due today: not archived, ended or paused. */
+    private suspend fun activeRecurringTasks(container: AppContainer): List<RecurringTaskEntity> {
+        val repository = container.recurringTaskRepository
+        val pauses = repository.getAllPauses()
+        val today = LocalDate.now(container.clock)
+        return repository.getAllTasks().filter { RecurrenceUtils.isActiveOn(it, pauses, today) }
     }
 
     private suspend fun motivationBody(context: Context): String {

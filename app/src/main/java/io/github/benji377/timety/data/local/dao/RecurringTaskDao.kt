@@ -10,6 +10,7 @@ import androidx.room.Update
 import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.RecurringCompletionUndo
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
@@ -44,6 +45,33 @@ interface RecurringTaskDao {
 
     @Query("DELETE FROM recurring_tasks")
     fun clearAll(): Int
+
+    /** Archives the task (unpinning it) or, with null, brings it back. */
+    @Query("UPDATE recurring_tasks SET archivedAt = :archivedAt, pinnedAt = NULL WHERE id = :id")
+    fun setArchivedAt(id: String, archivedAt: Instant?)
+
+    // Pauses
+    @Query("SELECT * FROM recurring_pauses")
+    fun getAllPauses(): Flow<List<RecurringPauseEntity>>
+
+    @Query("SELECT * FROM recurring_pauses")
+    fun getPauses(): List<RecurringPauseEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertPause(pause: RecurringPauseEntity)
+
+    @Query("DELETE FROM recurring_pauses WHERE id IN (:ids)")
+    fun deletePauses(ids: List<String>)
+
+    @Query("DELETE FROM recurring_pauses")
+    fun clearPauses()
+
+    /** Deletes [replaced] and inserts [pause], as one unit. */
+    @Transaction
+    fun replacePauses(replaced: List<String>, pause: RecurringPauseEntity?) {
+        if (replaced.isNotEmpty()) deletePauses(replaced)
+        pause?.let(::insertPause)
+    }
 
     /** Sets or clears just the pin, so pinning never writes back a stale copy of the task. */
     @Query("UPDATE recurring_tasks SET pinnedAt = :pinnedAt WHERE id = :id")
@@ -97,16 +125,18 @@ interface RecurringTaskDao {
      * Logs a round of [task] with [status] and moves it on to [nextDueDate], as one unit. Null,
      * changing nothing, when the task is gone or no longer due when [task] says: a second tap from
      * a list that hasn't caught up must not log the round twice. A completed round records and
-     * unticks the checklist.
+     * unticks the checklist. [current] turns the stored task into the one the lists show, with
+     * its rounds moved past pauses.
      */
     @Transaction
     fun logRound(
         task: RecurringTaskEntity,
         status: OccurrenceStatus,
         now: Instant,
+        current: (RecurringTaskEntity) -> RecurringTaskEntity,
         nextDueDate: (RecurringTaskEntity) -> Instant,
     ): RecurringCompletionUndo? {
-        val stored = getById(task.id)?.takeIf { it.dueDate == task.dueDate } ?: return null
+        val stored = getById(task.id)?.let(current)?.takeIf { it.dueDate == task.dueDate } ?: return null
         val subtasks = if (status == OccurrenceStatus.COMPLETED) getSubtasks(stored.id) else emptyList()
         val occurrenceId = insertOccurrence(
             RecurringOccurrenceEntity(

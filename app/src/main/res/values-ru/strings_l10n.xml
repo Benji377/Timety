@@ -982,25 +982,11 @@
     </plurals>
     <string name="habitPauseTitle">Приостановить привычку</string>
     <string name="habitPauseAllTitle">Приостановить все привычки</string>
-    <string name="habitPauseFrom">С</string>
-    <string name="habitPauseUntilDate">До даты</string>
-    <string name="habitPauseLastDay">Последний день паузы</string>
-    <string name="habitPauseUntilResumed">Пока не возобновлю</string>
-    <string name="habitPauseEndBeforeStart">Конец не может быть раньше начала</string>
     <string name="habitPauseInfo">Серии сохраняются, напоминания отключаются.</string>
-    <string name="habitPauseAction">Приостановить</string>
-    <string name="habitPauseResume">Возобновить</string>
-    <string name="habitPausedHeadline">На паузе</string>
-    <string name="habitPausedStartsOn">Пауза начнётся %1$s</string>
     <string name="habitPausedAllHeadline">Все привычки на паузе</string>
-    <string name="habitPausedBackOn">Возобновится %1$s</string>
-    <string name="habitPausedNoEnd">Пока вы не возобновите</string>
-    <string name="habitPausedUntil">до %1$s</string>
-    <string name="habitPausedNoEndDate">Без даты окончания</string>
     <string name="habitPausedAllUntil">Все привычки на паузе до %1$s</string>
     <string name="habitPausedAllNoEndDate">Все привычки на паузе без даты окончания</string>
     <string name="habitPausedAllStartsOn">Все привычки на паузе с %1$s</string>
-    <string name="habitListSectionPaused">На паузе</string>
     <string name="settingsPauseAllInfo">На время болезни или отпуска</string>
     <string name="settingsResumeAll">Возобновить все привычки</string>
     <string name="settingsCancelPauseAll">Отменить паузу всех привычек</string>

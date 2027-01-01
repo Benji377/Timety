@@ -21,27 +21,32 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.ui.components.common.NeoAlertDialog
 import io.github.benji377.timety.ui.components.common.NeoButton
 import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.NeoSlider
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.PauseDatesDialog
-import io.github.benji377.timety.ui.screens.task.MockPause
-import io.github.benji377.timety.ui.screens.task.RecurringMockup
 import io.github.benji377.timety.ui.screens.task.allRecurringPausedText
-import io.github.benji377.timety.ui.utils.rememberToday
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.TaskColor
+import io.github.benji377.timety.ui.utils.rememberToday
+import io.github.benji377.timety.ui.viewmodel.AppViewModelProvider
+import io.github.benji377.timety.ui.viewmodel.RecurringTaskViewModel
 import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
+import io.github.benji377.timety.util.pause.Pauses
+import java.util.UUID
 
 /** Task settings: the Home upcoming-task window, recurring auto-skip, and pausing every recurring task. */
 @Composable
 internal fun TasksSettings(
     settingsViewModel: SettingsViewModel = activityScopedViewModel(),
+    recurringViewModel: RecurringTaskViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val upcomingTasksHorizon by settingsViewModel.upcomingTasksHorizon.collectAsState()
     val autoSkipHours by settingsViewModel.recurringAutoSkipHours.collectAsState()
@@ -52,7 +57,8 @@ internal fun TasksSettings(
     var showAutoSkipDialog by rememberSaveable { mutableStateOf(false) }
     val today by rememberToday()
     // The pause of every recurring task that is running or still to come; ended ones are history.
-    val allPaused = RecurringMockup.allPauseFor(today)
+    val pauses by recurringViewModel.pauses.collectAsState()
+    val allPaused = Pauses.currentOrNext(pauses, null, today)
     var showPauseAll by remember { mutableStateOf(false) }
     if (showPauseAll) {
         PauseDatesDialog(
@@ -62,7 +68,14 @@ internal fun TasksSettings(
             initialFirstDay = null,
             initialLastDay = null,
             onSave = { first, last ->
-                RecurringMockup.allPause = MockPause(first, last)
+                recurringViewModel.savePause(
+                    RecurringPauseEntity(
+                        id = UUID.randomUUID().toString(),
+                        recurringTaskId = null,
+                        firstDay = first,
+                        lastDay = last,
+                    )
+                )
                 showPauseAll = false
             },
             onDismiss = { showPauseAll = false },
@@ -126,7 +139,7 @@ internal fun TasksSettings(
             icon = AppIcons.PlayArrowFilled,
             iconTint = TaskColor,
             trailing = SettingsTrailing.NONE,
-            onClick = { RecurringMockup.allPause = null },
+            onClick = { recurringViewModel.endPause(allPaused) },
         )
     }
 }

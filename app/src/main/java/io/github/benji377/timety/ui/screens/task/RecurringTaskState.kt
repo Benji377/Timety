@@ -21,52 +21,58 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.benji377.timety.R
+import io.github.benji377.timety.data.model.pause.DayPause
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
-import io.github.benji377.timety.ui.components.common.QuietActionButton
 import io.github.benji377.timety.ui.components.common.NeoListTile
+import io.github.benji377.timety.ui.components.common.QuietActionButton
 import io.github.benji377.timety.ui.components.common.StateCard
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.TaskColor
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.pause.Pauses
 import java.time.LocalDate
 import java.time.ZoneId
 
 private fun shortDate(date: LocalDate) = AppDateFormatUtils.formatShortDate(date)
 
 /**
- * The card at the top of a recurring task's page: archived by hand, ended (archived by itself),
- * paused by itself, or paused with every recurring task. Nothing shows while it repeats as usual.
+ * The card at the top of a recurring task's page: archived by the user, ended (archived by
+ * itself), paused by itself, or paused with every recurring task. Nothing shows while it repeats
+ * as usual. [pauses] may be every recurring task pause.
  */
 @Composable
 internal fun RecurringStateCard(
     task: RecurringTaskEntity,
+    pauses: List<RecurringPauseEntity>,
     today: LocalDate,
     zone: ZoneId,
-    onEditPause: () -> Unit,
-    onRestart: () -> Unit,
+    onRestore: () -> Unit,
+    onEditPause: (RecurringPauseEntity) -> Unit,
+    onEndPause: (RecurringPauseEntity) -> Unit,
 ) {
-    val end = RecurringMockup.endDays[task.id]
-    val archivedDay = RecurringMockup.archivedOn[task.id]
-    val own = RecurringMockup.ownPause(task.id, today)
-    val all = RecurringMockup.allPauseFor(today)?.takeIf { it.covers(today) }
+    val archivedAt = task.archivedAt
+    val end = task.endDay
+    val own = Pauses.currentOrNext(pauses, task.id, today)
+    val all = Pauses.currentOrNext(pauses, null, today)?.takeIf { it.covers(today) }
     when {
-        archivedDay != null -> StateCard(
-            headline = stringResource(R.string.archivedOnHeadline, shortDate(archivedDay)),
+        archivedAt != null -> StateCard(
+            headline = stringResource(R.string.archivedOnHeadline, shortDate(archivedAt.atZone(zone).toLocalDate())),
             detail = stringResource(R.string.archivedDetail),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             action = stringResource(R.string.archiveRestore),
-            onAction = { RecurringMockup.archivedOn.remove(task.id) },
+            onAction = onRestore,
             onEdit = null,
             icon = AppIcons.Archive,
         )
 
-        end != null && RecurringMockup.isEnded(task, zone) -> StateCard(
+        end != null && task.isEnded(zone) -> StateCard(
             headline = stringResource(R.string.recurringTaskEndedHeadline, shortDate(end)),
             detail = stringResource(R.string.recurringTaskEndedDetail),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             action = stringResource(R.string.archiveRestore),
-            onAction = onRestart,
+            onAction = onRestore,
             onEdit = null,
             icon = AppIcons.FlagFilled,
         )
@@ -75,35 +81,40 @@ internal fun RecurringStateCard(
             val starts = own.firstDay.isAfter(today)
             StateCard(
                 headline = if (starts) {
-                    stringResource(R.string.habitPausedStartsOn, shortDate(own.firstDay))
+                    stringResource(R.string.pausedStartsOn, shortDate(own.firstDay))
                 } else {
-                    stringResource(R.string.habitPausedHeadline)
+                    stringResource(R.string.pausedHeadline)
                 },
-                detail = own.lastDay?.let { stringResource(R.string.habitPausedBackOn, shortDate(it.plusDays(1))) }
-                    ?: stringResource(R.string.habitPausedNoEnd),
+                detail = backText(own),
                 color = TaskColor,
-                action = stringResource(if (starts) R.string.commonLabelCancel else R.string.habitPauseResume),
-                onAction = { RecurringMockup.pauses.remove(task.id) },
-                onEdit = onEditPause,
+                action = stringResource(if (starts) R.string.commonLabelCancel else R.string.pauseResume),
+                onAction = { onEndPause(own) },
+                onEdit = { onEditPause(own) },
             )
         }
 
         all != null -> StateCard(
             headline = stringResource(R.string.recurringTaskPausedAllHeadline),
-            detail = all.lastDay?.let { stringResource(R.string.habitPausedBackOn, shortDate(it.plusDays(1))) }
-                ?: stringResource(R.string.habitPausedNoEnd),
+            detail = backText(all),
             color = TaskColor,
-            action = stringResource(R.string.habitPauseResume),
-            onAction = { RecurringMockup.allPause = null },
+            action = stringResource(R.string.pauseResume),
+            onAction = { onEndPause(all) },
             onEdit = null,
         )
     }
 }
 
+/** "Back on Jan 8", or "Until you resume it" for a pause without an end. */
+@Composable
+@ReadOnlyComposable
+private fun backText(pause: DayPause<*>): String =
+    pause.lastDay?.let { stringResource(R.string.pausedBackOn, shortDate(it.plusDays(1))) }
+        ?: stringResource(R.string.pausedNoEnd)
+
 /** "All recurring tasks paused until Jan 3", for a pause of every recurring task, running or to come. */
 @Composable
 @ReadOnlyComposable
-internal fun allRecurringPausedText(pause: MockPause, today: LocalDate): String = when {
+internal fun allRecurringPausedText(pause: RecurringPauseEntity, today: LocalDate): String = when {
     pause.firstDay.isAfter(today) -> stringResource(R.string.recurringTaskPausedAllStartsOn, shortDate(pause.firstDay))
     pause.lastDay != null -> stringResource(R.string.recurringTaskPausedAllUntil, shortDate(pause.lastDay))
     else -> stringResource(R.string.recurringTaskPausedAllNoEndDate)
@@ -117,7 +128,7 @@ internal fun allRecurringPausedText(pause: MockPause, today: LocalDate): String 
 internal fun PauseArchiveRow(color: Color, onPause: (() -> Unit)?, onArchive: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceSmall)) {
         if (onPause != null) QuietActionButton(
-            text = stringResource(R.string.habitPauseAction),
+            text = stringResource(R.string.pauseAction),
             icon = AppIcons.PauseFilled,
             tint = color,
             onClick = onPause,

@@ -5,6 +5,7 @@ import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
@@ -107,6 +108,8 @@ internal fun RecurringTaskWithOccurrences.toBackupJson(): JSONObject = JSONObjec
     put("windowUnit", orNull(task.windowUnit?.name))
     put("createdAt", task.createdAt.toString())
     put("pinnedAt", orNull(task.pinnedAt?.toString()))
+    put("endDay", orNull(task.endDay?.toString()))
+    put("archivedAt", orNull(task.archivedAt?.toString()))
     // Objects since checklists; older backups hold bare completedAt strings.
     put("occurrences", JSONArray(log.sortedBy { it.completedAt }.map { occurrence ->
         JSONObject().apply {
@@ -152,7 +155,10 @@ internal fun recurringTaskFromBackup(json: JSONObject, now: Instant): RecurringT
         windowAmount = windowAmount,
         windowUnit = windowUnit.takeIf { windowAmount != null },
         createdAt = json.instantOrNull("createdAt") ?: now,
-        pinnedAt = json.instantOrNull("pinnedAt"),
+        // An archived task is never pinned.
+        pinnedAt = json.instantOrNull("pinnedAt")?.takeIf { json.instantOrNull("archivedAt") == null },
+        endDay = json.localDateOrNull("endDay"),
+        archivedAt = json.instantOrNull("archivedAt"),
     )
     val occurrences = occurrencesFromBackup(json, id)
     val subtasks = json.objects("subtasks").mapIndexed { index, subtask ->
@@ -199,3 +205,13 @@ private fun subtaskToBackupJson(id: String, title: String, isCompleted: Boolean)
     put("title", title)
     put("isCompleted", isCompleted)
 }
+
+private const val RECURRING_TASK_ID = "recurringTaskId"
+
+internal fun RecurringPauseEntity.toBackupJson(): JSONObject = toBackupJson(RECURRING_TASK_ID)
+
+/** The recurring task pauses in [entries] that can be restored; see [pausesFromBackup]. */
+internal fun recurringPausesFromBackup(entries: List<JSONObject>, taskIds: Set<String>): List<RecurringPauseEntity> =
+    pausesFromBackup(entries, RECURRING_TASK_ID, taskIds) { id, taskId, firstDay, lastDay ->
+        RecurringPauseEntity(id, taskId, firstDay, lastDay)
+    }

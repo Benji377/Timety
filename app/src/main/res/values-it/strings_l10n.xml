@@ -906,25 +906,11 @@
     </plurals>
     <string name="habitPauseTitle">Metti in pausa l\'abitudine</string>
     <string name="habitPauseAllTitle">Metti in pausa tutte le abitudini</string>
-    <string name="habitPauseFrom">Da</string>
-    <string name="habitPauseUntilDate">Fino a una data</string>
-    <string name="habitPauseLastDay">Ultimo giorno di pausa</string>
-    <string name="habitPauseUntilResumed">Finché non riprendo</string>
-    <string name="habitPauseEndBeforeStart">La fine non può precedere l\'inizio</string>
     <string name="habitPauseInfo">Le serie restano e i promemoria si fermano.</string>
-    <string name="habitPauseAction">Pausa</string>
-    <string name="habitPauseResume">Riprendi</string>
-    <string name="habitPausedHeadline">In pausa</string>
-    <string name="habitPausedStartsOn">La pausa inizia il %1$s</string>
     <string name="habitPausedAllHeadline">Tutte le abitudini sono in pausa</string>
-    <string name="habitPausedBackOn">Si riprende il %1$s</string>
-    <string name="habitPausedNoEnd">Finché non riprendi</string>
-    <string name="habitPausedUntil">fino al %1$s</string>
-    <string name="habitPausedNoEndDate">Nessuna data di fine</string>
     <string name="habitPausedAllUntil">Tutte le abitudini in pausa fino al %1$s</string>
     <string name="habitPausedAllNoEndDate">Tutte le abitudini in pausa senza data di fine</string>
     <string name="habitPausedAllStartsOn">Tutte le abitudini in pausa dal %1$s</string>
-    <string name="habitListSectionPaused">In pausa</string>
     <string name="settingsPauseAllInfo">Per malattia o vacanze</string>
     <string name="settingsResumeAll">Riprendi tutte le abitudini</string>
     <string name="settingsCancelPauseAll">Annulla la pausa di tutte le abitudini</string>

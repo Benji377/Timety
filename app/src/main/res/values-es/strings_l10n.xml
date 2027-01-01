@@ -906,25 +906,11 @@
     </plurals>
     <string name="habitPauseTitle">Pausar hábito</string>
     <string name="habitPauseAllTitle">Pausar todos los hábitos</string>
-    <string name="habitPauseFrom">Desde</string>
-    <string name="habitPauseUntilDate">Hasta una fecha</string>
-    <string name="habitPauseLastDay">Último día en pausa</string>
-    <string name="habitPauseUntilResumed">Hasta que yo reanude</string>
-    <string name="habitPauseEndBeforeStart">El final no puede ser anterior al inicio</string>
     <string name="habitPauseInfo">Las rachas se mantienen y los recordatorios se detienen.</string>
-    <string name="habitPauseAction">Pausar</string>
-    <string name="habitPauseResume">Reanudar</string>
-    <string name="habitPausedHeadline">En pausa</string>
-    <string name="habitPausedStartsOn">La pausa empieza el %1$s</string>
     <string name="habitPausedAllHeadline">Todos los hábitos están en pausa</string>
-    <string name="habitPausedBackOn">Vuelve el %1$s</string>
-    <string name="habitPausedNoEnd">Hasta que reanudes</string>
-    <string name="habitPausedUntil">hasta el %1$s</string>
-    <string name="habitPausedNoEndDate">Sin fecha de fin</string>
     <string name="habitPausedAllUntil">Todos los hábitos en pausa hasta el %1$s</string>
     <string name="habitPausedAllNoEndDate">Todos los hábitos en pausa sin fecha de fin</string>
     <string name="habitPausedAllStartsOn">Todos los hábitos en pausa desde el %1$s</string>
-    <string name="habitListSectionPaused">En pausa</string>
     <string name="settingsPauseAllInfo">Por enfermedad o vacaciones</string>
     <string name="settingsResumeAll">Reanudar todos los hábitos</string>
     <string name="settingsCancelPauseAll">Cancelar la pausa de todos los hábitos</string>

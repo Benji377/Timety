@@ -30,6 +30,7 @@ import io.github.benji377.timety.data.model.tag.SessionTagEntity
 import io.github.benji377.timety.data.model.tag.TagEntity
 import io.github.benji377.timety.data.model.tag.TaskTagEntity
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.SubtaskEntity
@@ -44,6 +45,7 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
         RecurringTaskEntity::class,
         RecurringOccurrenceEntity::class,
         RecurringSubtaskEntity::class,
+        RecurringPauseEntity::class,
         FocusModeEntity::class,
         SessionPhaseEntity::class,
         FocusSessionEntity::class,
@@ -64,7 +66,7 @@ import io.github.benji377.timety.data.model.user.UserProfileEntity
         GoalTagEntity::class,
         SessionTagEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 /** Room database for Timety, exposing DAOs for tasks, habits, focus sessions, and the user profile. */

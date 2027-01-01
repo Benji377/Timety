@@ -12,8 +12,8 @@ import io.github.benji377.timety.data.repository.RecurringTaskRepository
 import io.github.benji377.timety.data.repository.SettingsRepository
 import io.github.benji377.timety.data.repository.TaskRepository
 import io.github.benji377.timety.util.datetime.AppDateUtils
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.reminder.MoodSchedule
 import io.github.benji377.timety.util.task.due
 import io.github.benji377.timety.widget.MidnightWidgetRefresh
@@ -41,13 +41,21 @@ class SystemReminders(
 
     override suspend fun cancelTask(taskId: String) = scheduler().cancelTaskReminders(taskId)
 
-    override suspend fun scheduleRecurring(task: RecurringTaskEntity) =
-        scheduler().scheduleRecurringTaskReminders(task)
+    // Archived, ended and open-ended paused tasks get none; a dated pause has moved the round already.
+    override suspend fun scheduleRecurring(task: RecurringTaskEntity) {
+        val remindable = recurringTaskRepository.remindable(task)
+        if (remindable == null) cancelRecurring(task.id) else scheduler().scheduleRecurringTaskReminders(remindable)
+    }
 
     override suspend fun cancelRecurring(id: String) = scheduler().cancelRecurringTaskReminders(id)
 
     override suspend fun refreshHabit(habitId: String) {
         val habit = habitRepository.getHabitById(habitId) ?: return
+        if (habit.archivedAt != null) {
+            cancelHabit(habitId)
+            scheduler().dismissHabitNotifications(habitId)
+            return
+        }
         val hwc = HabitWithCompletions(
             habit,
             habitRepository.getCompletionsForHabit(habitId).first(),
@@ -114,6 +122,7 @@ class SystemReminders(
                 // Under the completion lock, so a completion can't advance it in between.
                 recurringTaskRepository.completionMutex.withLock {
                     recurringTaskRepository.getTaskById(snapshot.id)
+                        ?.let { recurringTaskRepository.remindable(it) }
                         ?.let(scheduler::scheduleRecurringTaskReminders)
                 }
             }
@@ -131,14 +140,14 @@ class SystemReminders(
         // Habit and quick-habit reminders check their item again when they fire, so a stale
         // snapshot here can't show a reminder that no longer applies.
         habits
-            .filter { HabitUtils.parseReminderTimes(it.reminderTimes).isNotEmpty() }
+            .filter { it.archivedAt == null && HabitUtils.parseReminderTimes(it.reminderTimes).isNotEmpty() }
             .forEach { habit ->
                 armSafely("habit ${habit.id}") {
                     scheduler.scheduleHabitReminder(
                         HabitWithCompletions(
                             habit,
                             recentCompletions[habit.id].orEmpty(),
-                            HabitPauses.applyingTo(pauses, habit.id),
+                            Pauses.applyingTo(pauses, habit.id),
                         )
                     )
                 }

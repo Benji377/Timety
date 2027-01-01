@@ -50,9 +50,6 @@ import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.ColorPickerDialog
 import io.github.benji377.timety.ui.components.common.ConfirmationDialog
 import io.github.benji377.timety.ui.components.common.DetailTopBarActions
-import io.github.benji377.timety.ui.components.common.StateCard
-import io.github.benji377.timety.ui.screens.task.HabitMockup
-import io.github.benji377.timety.ui.screens.task.PauseArchiveRow
 import io.github.benji377.timety.ui.components.common.FieldLabel
 import io.github.benji377.timety.ui.components.common.FormSectionHeader
 import io.github.benji377.timety.ui.components.common.IconPickerDialog
@@ -63,6 +60,7 @@ import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.NeoSlider
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.components.common.StateCard
 import io.github.benji377.timety.ui.components.common.TagPicker
 import io.github.benji377.timety.ui.components.common.TextInputDialog
 import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
@@ -74,6 +72,7 @@ import io.github.benji377.timety.ui.components.habit.HabitPausedCard
 import io.github.benji377.timety.ui.components.habit.HabitTodayCard
 import io.github.benji377.timety.ui.components.task.ReminderEntry
 import io.github.benji377.timety.ui.components.task.ReminderField
+import io.github.benji377.timety.ui.screens.task.PauseArchiveRow
 import io.github.benji377.timety.ui.theme.AppIcons
 import io.github.benji377.timety.ui.theme.AppTheme
 import io.github.benji377.timety.ui.theme.ErrorColor
@@ -92,12 +91,13 @@ import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitPlacement
 import io.github.benji377.timety.util.habit.HabitUtils
 import io.github.benji377.timety.util.habit.isPausedOn
+import io.github.benji377.timety.util.pause.Pauses
 import kotlinx.coroutines.launch
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 
 /**
@@ -193,11 +193,11 @@ fun HabitDetailScreen(
     val pauses by habitViewModel.pauses.collectAsState()
     val today by rememberToday()
     // A pause of every habit shows while it runs; the habit's own also while still to come.
-    val globalPause = HabitPauses.currentOrNext(pauses, null, today)?.takeIf { it.covers(today) }
-    val ownPause = habitId?.let { HabitPauses.currentOrNext(pauses, it, today) }
+    val globalPause = Pauses.currentOrNext(pauses, null, today)?.takeIf { it.covers(today) }
+    val ownPause = habitId?.let { Pauses.currentOrNext(pauses, it, today) }
     val shownPause = globalPause ?: ownPause
     val pausedNow = existingWithCompletions?.isPausedOn(today) == true
-    val archivedDay = habitId?.let { HabitMockup.archivedOn[it] }
+    val archivedDay = existingHabit?.archivedAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
 
     var stackNameExpanded by remember { mutableStateOf(false) }
     var showNewStackDialog by remember { mutableStateOf(false) }
@@ -331,13 +331,13 @@ fun HabitDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
-            if (archivedDay != null && habitId != null) item {
+            if (archivedDay != null) item {
                 StateCard(
                     headline = stringResource(R.string.archivedOnHeadline, AppDateFormatUtils.formatShortDate(archivedDay)),
                     detail = stringResource(R.string.archivedDetail),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     action = stringResource(R.string.archiveRestore),
-                    onAction = { HabitMockup.archivedOn.remove(habitId) },
+                    onAction = { habitViewModel.restore(habitId) },
                     onEdit = null,
                     icon = AppIcons.Archive,
                 )
@@ -629,8 +629,7 @@ fun HabitDetailScreen(
                             showPauseDialog = true
                         }
                     } else null,
-                    // MOCKUP: the real one also takes it out of its stack and ends its own pause.
-                    onArchive = { HabitMockup.archivedOn[habitId] = today },
+                    onArchive = { habitViewModel.archive(habitId) },
                 )
             }
             item { Spacer(modifier = Modifier.height(AppTheme.space3XLarge)) }

@@ -21,6 +21,7 @@ import io.github.benji377.timety.services.backup.moodCheckInsFromBackup
 import io.github.benji377.timety.services.backup.objects
 import io.github.benji377.timety.services.backup.profileFromBackup
 import io.github.benji377.timety.services.backup.quickHabitFromBackup
+import io.github.benji377.timety.services.backup.recurringPausesFromBackup
 import io.github.benji377.timety.services.backup.recurringTaskFromBackup
 import io.github.benji377.timety.services.backup.sessionFromBackup
 import io.github.benji377.timety.services.backup.sessionToBackupJson
@@ -201,6 +202,7 @@ class BackupService(
             }))
             put("habitStacks", JSONArray(habitDao.getStacks().map { it.toBackupJson() }))
             put("habitPauses", JSONArray(habitDao.getPauses().map { it.toBackupJson() }))
+            put("recurringPauses", JSONArray(recurringTaskDao.getPauses().map { it.toBackupJson() }))
             put("quickHabits", JSONArray(quickHabitDao.getAll().first().map { it.toBackupJson() }))
             val goalTags = tagIdsByItem(TaggedItemType.GOAL)
             put("goals", JSONArray(goalDao.getAllGoalsWithEntries().first().map {
@@ -251,6 +253,7 @@ class BackupService(
             subtasks.forEach(taskDao::insertSubtask)
         }
 
+        recurringTaskDao.clearPauses() // pauses of every recurring task have no task to go with
         recurringTaskDao.clearAll()
         val recurringJson = LinkedHashMap<String, JSONObject>()
         json.objects("recurringTasks").forEach { item ->
@@ -260,6 +263,8 @@ class BackupService(
             occurrences.forEach(recurringTaskDao::insertOccurrence)
             subtasks.forEach(recurringTaskDao::insertSubtask)
         }
+        // Older backups have no pauses.
+        recurringPausesFromBackup(json.objects("recurringPauses"), recurringJson.keys).forEach(recurringTaskDao::insertPause)
 
         val habitJson = restoreHabits(json, now)
 

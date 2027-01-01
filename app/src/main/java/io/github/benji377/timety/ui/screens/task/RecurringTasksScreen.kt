@@ -35,11 +35,11 @@ import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
 import io.github.benji377.timety.data.repository.AccordionKey
 import io.github.benji377.timety.ui.components.common.BackNavigationIcon
 import io.github.benji377.timety.ui.components.common.ExpansionSection
-import io.github.benji377.timety.ui.components.common.PausedBanner
 import io.github.benji377.timety.ui.components.common.NeoFab
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoListTile
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.components.common.PausedBanner
 import io.github.benji377.timety.ui.components.common.PinnedMarker
 import io.github.benji377.timety.ui.components.common.TagChips
 import io.github.benji377.timety.ui.components.common.TagFilterRow
@@ -62,6 +62,7 @@ import io.github.benji377.timety.ui.viewmodel.SettingsViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.tag.TagFilter
 import io.github.benji377.timety.util.task.RecurrenceUtils
 import io.github.benji377.timety.util.task.RecurringStatus
@@ -96,10 +97,11 @@ fun RecurringTasksScreen(
     val horizonDays by settingsViewModel.upcomingTasksHorizon.collectAsState()
     val today by rememberToday()
     val zone = ZoneId.systemDefault()
+    val pauses by viewModel.pauses.collectAsState()
     // Archived first, so an archived task that is also paused counts as archived.
-    val (archivedTasks, notArchived) = visibleTasks.partition { RecurringMockup.isArchived(it.task, zone) }
-    val (pausedTasks, activeTasks) = notArchived.partition { RecurringMockup.isPausedOn(it.task.id, today) }
-    val allPause = RecurringMockup.allPauseFor(today)?.takeIf { it.covers(today) }
+    val (archivedTasks, notArchived) = visibleTasks.partition { it.task.isArchived(zone) }
+    val (activeTasks, pausedTasks) = notArchived.partition { RecurrenceUtils.isActiveOn(it.task, pauses, today, zone) }
+    val allPause = Pauses.currentOrNext(pauses, null, today)?.takeIf { it.covers(today) }
     val isPausedExpanded by settingsViewModel.accordionExpanded(AccordionKey.RECURRING_PAUSED).collectAsState()
     val isArchivedExpanded by settingsViewModel.accordionExpanded(AccordionKey.RECURRING_ARCHIVED).collectAsState()
     val snackbars = rememberSnackbars()
@@ -150,7 +152,7 @@ fun RecurringTasksScreen(
                     PausedBanner(
                         text = allRecurringPausedText(allPause, today),
                         color = TaskColor,
-                        onResume = { RecurringMockup.allPause = null },
+                        onResume = { viewModel.endPause(allPause) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = AppTheme.spaceSmall, vertical = AppTheme.spaceSmall),
@@ -189,7 +191,7 @@ fun RecurringTasksScreen(
                 }
                 if (pausedTasks.isNotEmpty()) item(key = "paused") {
                     ExpansionSection(
-                        title = "${stringResource(R.string.habitListSectionPaused)} (${pausedTasks.size})",
+                        title = "${stringResource(R.string.sectionPaused)} (${pausedTasks.size})",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         icon = AppIcons.PauseFilled,
                         expanded = isPausedExpanded,
@@ -197,14 +199,13 @@ fun RecurringTasksScreen(
                     ) {
                         Column {
                             pausedTasks.forEach { item ->
-                                val lastDay = RecurringMockup.pauses[item.task.id]?.takeIf { it.covers(today) }?.lastDay
-                                    ?: allPause?.lastDay
+                                val pause = Pauses.coveringOn(Pauses.applyingTo(pauses, item.task.id), today)
                                 QuietRecurringRow(
                                     title = item.task.title,
                                     icon = AppIcons.PauseFilled,
-                                    trailing = lastDay?.let {
-                                        stringResource(R.string.habitPausedUntil, AppDateFormatUtils.formatShortDate(it))
-                                    } ?: stringResource(R.string.habitPausedNoEndDate),
+                                    trailing = pause?.lastDay?.let {
+                                        stringResource(R.string.pausedUntil, AppDateFormatUtils.formatShortDate(it))
+                                    } ?: stringResource(R.string.pausedNoEndDate),
                                     onTap = { onNavigateToDetail(item.task.id) },
                                 )
                             }
@@ -221,17 +222,20 @@ fun RecurringTasksScreen(
                     ) {
                         Column {
                             archivedTasks.forEach { item ->
-                                val archivedDay = RecurringMockup.archivedOn[item.task.id]
+                                val archivedAt = item.task.archivedAt
                                 QuietRecurringRow(
                                     title = item.task.title,
-                                    icon = if (archivedDay == null) AppIcons.FlagFilled else AppIcons.Archive,
+                                    icon = if (archivedAt == null) AppIcons.FlagFilled else AppIcons.Archive,
                                     // Ended ones say so; the reason helps tell them apart.
-                                    trailing = if (archivedDay != null) {
-                                        stringResource(R.string.archivedOn, AppDateFormatUtils.formatShortDate(archivedDay))
+                                    trailing = if (archivedAt != null) {
+                                        stringResource(
+                                            R.string.archivedOn,
+                                            AppDateFormatUtils.formatShortDate(archivedAt.atZone(zone).toLocalDate()),
+                                        )
                                     } else {
                                         stringResource(
                                             R.string.recurringTaskEndedOn,
-                                            AppDateFormatUtils.formatShortDate(RecurringMockup.endDays.getValue(item.task.id)),
+                                            item.task.endDay?.let(AppDateFormatUtils::formatShortDate).orEmpty(),
                                         )
                                     },
                                     onTap = { onNavigateToDetail(item.task.id) },
@@ -293,7 +297,7 @@ private fun RecurringTaskCard(
                     )
                     if (item.task.pinnedAt != null) PinnedMarker()
                 }
-                val endDay = RecurringMockup.endDays[item.task.id]
+                val endDay = item.task.endDay
                 Text(
                     text = if (endDay == null) {
                         recurrenceCadenceLabel(item.task)

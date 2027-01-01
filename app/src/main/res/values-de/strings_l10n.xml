@@ -906,25 +906,11 @@
     </plurals>
     <string name="habitPauseTitle">Gewohnheit pausieren</string>
     <string name="habitPauseAllTitle">Alle Gewohnheiten pausieren</string>
-    <string name="habitPauseFrom">Von</string>
-    <string name="habitPauseUntilDate">Bis zu einem Datum</string>
-    <string name="habitPauseLastDay">Letzter pausierter Tag</string>
-    <string name="habitPauseUntilResumed">Bis ich sie fortsetze</string>
-    <string name="habitPauseEndBeforeStart">Das Ende kann nicht vor dem Beginn liegen</string>
     <string name="habitPauseInfo">Serien bleiben erhalten, Erinnerungen werden ausgesetzt.</string>
-    <string name="habitPauseAction">Pausieren</string>
-    <string name="habitPauseResume">Fortsetzen</string>
-    <string name="habitPausedHeadline">Pausiert</string>
-    <string name="habitPausedStartsOn">Pause beginnt am %1$s</string>
     <string name="habitPausedAllHeadline">Alle Gewohnheiten sind pausiert</string>
-    <string name="habitPausedBackOn">Zurück am %1$s</string>
-    <string name="habitPausedNoEnd">Bis du sie fortsetzt</string>
-    <string name="habitPausedUntil">bis %1$s</string>
-    <string name="habitPausedNoEndDate">Kein Enddatum</string>
     <string name="habitPausedAllUntil">Alle Gewohnheiten pausiert bis %1$s</string>
     <string name="habitPausedAllNoEndDate">Alle Gewohnheiten ohne Enddatum pausiert</string>
     <string name="habitPausedAllStartsOn">Alle Gewohnheiten pausiert ab %1$s</string>
-    <string name="habitListSectionPaused">Pausiert</string>
     <string name="settingsPauseAllInfo">Bei Krankheit oder im Urlaub</string>
     <string name="settingsResumeAll">Alle Gewohnheiten fortsetzen</string>
     <string name="settingsCancelPauseAll">Pause aller Gewohnheiten abbrechen</string>

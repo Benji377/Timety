@@ -136,8 +136,12 @@ class FocusViewModel(
                 ) { tags, tasks, habits, recurring ->
                     tags to buildMap {
                         put(FocusTargetType.TASK, tasks.mapTo(HashSet()) { it.task.id })
-                        put(FocusTargetType.HABIT, habits.mapTo(HashSet()) { it.id })
-                        put(FocusTargetType.RECURRING_TASK, recurring.mapTo(HashSet()) { it.task.id })
+                        // Archived ones can't be picked, so a selected one is cleared too.
+                        put(FocusTargetType.HABIT, habits.filter { it.archivedAt == null }.mapTo(HashSet()) { it.id })
+                        put(
+                            FocusTargetType.RECURRING_TASK,
+                            recurring.filterNot { it.task.isArchived(ZoneId.systemDefault()) }.mapTo(HashSet()) { it.task.id },
+                        )
                     }
                 },
                 sessionActive,

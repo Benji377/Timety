@@ -49,6 +49,7 @@ import io.github.benji377.timety.data.model.task.OccurrenceStatus
 import io.github.benji377.timety.data.model.task.Priority
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
 import io.github.benji377.timety.data.model.task.RecurringOccurrenceEntity
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringSubtaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskWithOccurrences
@@ -67,11 +68,11 @@ import io.github.benji377.timety.ui.components.common.NeoDateTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoIconButton
 import io.github.benji377.timety.ui.components.common.NeoOutlinedTextField
 import io.github.benji377.timety.ui.components.common.NeoPickerField
-import io.github.benji377.timety.ui.components.common.PauseDatesDialog
 import io.github.benji377.timety.ui.components.common.NeoSegmentedSelector
 import io.github.benji377.timety.ui.components.common.NeoTextButton
 import io.github.benji377.timety.ui.components.common.NeoTimePickerDialog
 import io.github.benji377.timety.ui.components.common.NeoTopBar
+import io.github.benji377.timety.ui.components.common.PauseDatesDialog
 import io.github.benji377.timety.ui.components.common.WeekdayToggleRow
 import io.github.benji377.timety.ui.components.common.rememberSnackbars
 import io.github.benji377.timety.ui.components.task.ReminderEntry
@@ -101,6 +102,7 @@ import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
 import io.github.benji377.timety.util.habit.HabitUtils
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.task.Due
 import io.github.benji377.timety.util.task.MonthlyChoice
 import io.github.benji377.timety.util.task.RecurrenceUtils
@@ -187,10 +189,13 @@ fun RecurringTaskDetailScreen(
     }
     var windowError by rememberSaveable(formTask) { mutableStateOf(false) }
     // The last day it repeats on; null = never ends.
-    var endDay by rememberSaveable(formTask) { mutableStateOf(recurringTaskId?.let { RecurringMockup.endDays[it] }) }
+    var endDay by rememberSaveable(formTask) { mutableStateOf(existingTask?.endDay) }
     var endError by rememberSaveable(formTask) { mutableStateOf(false) }
     val today by rememberToday()
+    val pauses by viewModel.pauses.collectAsState()
+    // The pause dialog's own state: shown, and the pause it changes (null for a new one).
     var pauseDialogOpen by remember { mutableStateOf(false) }
+    var editedPause by remember { mutableStateOf<RecurringPauseEntity?>(null) }
 
     // Settings > Forms: an input shows when it's on or the task has a value for it, checked against
     // the task as it was when editing began, so clearing a field mid-edit doesn't hide it. View
@@ -282,6 +287,7 @@ fun RecurringTaskDetailScreen(
             windowUnit = windowUnit,
             createdAt = existingTask?.createdAt ?: clock.instant(),
             pinnedAt = existingTask?.pinnedAt,
+            endDay = endDay,
         ).withRule(
             unit = unit,
             interval = interval,
@@ -291,9 +297,6 @@ fun RecurringTaskDetailScreen(
             // Kept while the due date is unchanged: it may be one clamped to a short month.
             keptMonthlyDay = existingTask?.monthlyDay?.takeIf { existingTask.dueDate == due },
         )
-        endDay.let { end ->
-            if (end == null) RecurringMockup.endDays.remove(taskToSave.id) else RecurringMockup.endDays[taskToSave.id] = end
-        }
         if (isNew) {
             viewModel.addTask(taskToSave, subtasks.map { it.copy(recurringTaskId = taskToSave.id) }, pickedTagIds.orEmpty())
             onNavigateBack()
@@ -303,7 +306,7 @@ fun RecurringTaskDetailScreen(
         }
     }
 
-    val isArchived = existingTask != null && RecurringMockup.isArchived(existingTask, zone)
+    val isArchived = existingTask?.isArchived(zone) == true
 
     val appBarTitle = when {
         isNew -> stringResource(R.string.recurringTaskTitleNew)
@@ -341,17 +344,19 @@ fun RecurringTaskDetailScreen(
                 .padding(paddingValues)
                 .padding(horizontal = AppTheme.spaceLarge, vertical = AppTheme.spaceSmall)
         ) {
-            // Why it isn't coming due: ended, or paused by itself or with every recurring task.
+            // Why it isn't coming due: archived, ended, or paused by itself or with every recurring task.
             if (!isNew && !isEditing && existingTask != null) item {
                 RecurringStateCard(
                     task = existingTask,
+                    pauses = pauses,
                     today = today,
                     zone = zone,
-                    onEditPause = { pauseDialogOpen = true },
-                    onRestart = {
-                        endDay = null
-                        isEditing = true
+                    onRestore = { viewModel.restore(existingTask.id) },
+                    onEditPause = {
+                        editedPause = it
+                        pauseDialogOpen = true
                     },
+                    onEndPause = { viewModel.endPause(it) },
                 )
             }
 
@@ -690,7 +695,8 @@ fun RecurringTaskDetailScreen(
 
             // Completion history: view mode only, like a habit's past-occurrence log.
             if (!isNew && !isEditing && existing != null) {
-                val paused = RecurringMockup.isPausedOn(existing.task.id, today)
+                val paused = Pauses.applyingTo(pauses, existing.task.id).any { it.covers(today) }
+                // Nothing is due while it is paused or archived, so there is nothing to complete.
                 if (!isArchived && !paused) item {
                     Spacer(Modifier.height(AppTheme.spaceXLarge))
                     Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spaceMedium)) {
@@ -720,13 +726,13 @@ fun RecurringTaskDetailScreen(
                     Spacer(Modifier.height(AppTheme.spaceSmall))
                     PauseArchiveRow(
                         color = TaskColor,
-                        onPause = if (RecurringMockup.ownPause(existing.task.id, today) == null) {
-                            { pauseDialogOpen = true }
+                        onPause = if (Pauses.currentOrNext(pauses, existing.task.id, today) == null) {
+                            {
+                                editedPause = null
+                                pauseDialogOpen = true
+                            }
                         } else null,
-                        onArchive = {
-                            RecurringMockup.archivedOn[existing.task.id] = today
-                            RecurringMockup.pauses.remove(existing.task.id)
-                        },
+                        onArchive = { viewModel.archive(existing.task.id) },
                     )
                 }
                 item {
@@ -804,7 +810,7 @@ fun RecurringTaskDetailScreen(
     )
 
     if (pauseDialogOpen && recurringTaskId != null) {
-        val initial = RecurringMockup.ownPause(recurringTaskId, today)
+        val initial = editedPause
         PauseDatesDialog(
             title = stringResource(R.string.recurringTaskPauseTitle),
             info = stringResource(R.string.recurringTaskPauseInfo),
@@ -812,7 +818,14 @@ fun RecurringTaskDetailScreen(
             initialFirstDay = initial?.firstDay,
             initialLastDay = initial?.lastDay,
             onSave = { first, last ->
-                RecurringMockup.pauses[recurringTaskId] = MockPause(first, last)
+                viewModel.savePause(
+                    RecurringPauseEntity(
+                        id = initial?.id ?: UUID.randomUUID().toString(),
+                        recurringTaskId = recurringTaskId,
+                        firstDay = first,
+                        lastDay = last,
+                    )
+                )
                 pauseDialogOpen = false
             },
             onDismiss = { pauseDialogOpen = false },

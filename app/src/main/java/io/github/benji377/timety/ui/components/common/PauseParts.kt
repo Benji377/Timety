@@ -69,26 +69,26 @@ fun PauseDatesDialog(
                     } else {
                         AppDateFormatUtils.formatShortDate(firstDay)
                     },
-                    label = stringResource(R.string.habitPauseFrom),
+                    label = stringResource(R.string.pauseFrom),
                     onClick = { picking = PauseDateField.FIRST_DAY },
                     leadingIcon = { Icon(AppIcons.CalendarTodayFilled, null) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.size(AppTheme.spaceMedium))
-                PauseRadioRow(stringResource(R.string.habitPauseUntilDate), selected = hasEnd) { hasEnd = true }
+                PauseRadioRow(stringResource(R.string.pauseUntilDate), selected = hasEnd) { hasEnd = true }
                 if (hasEnd) {
                     NeoPickerField(
                         value = AppDateFormatUtils.formatShortDate(lastDay),
-                        label = stringResource(R.string.habitPauseLastDay),
+                        label = stringResource(R.string.pauseLastDay),
                         onClick = { picking = PauseDateField.LAST_DAY },
                         leadingIcon = { Icon(AppIcons.CalendarTodayFilled, null) },
-                        errorText = if (endBeforeStart) stringResource(R.string.habitPauseEndBeforeStart) else null,
+                        errorText = if (endBeforeStart) stringResource(R.string.pauseEndBeforeStart) else null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 48.dp),
                     )
                 }
-                PauseRadioRow(stringResource(R.string.habitPauseUntilResumed), selected = !hasEnd) { hasEnd = false }
+                PauseRadioRow(stringResource(R.string.pauseUntilResumed), selected = !hasEnd) { hasEnd = false }
                 Spacer(Modifier.size(AppTheme.spaceSmall))
                 Text(
                     info,
@@ -99,7 +99,7 @@ fun PauseDatesDialog(
         },
         confirmButton = {
             NeoButton(enabled = !endBeforeStart, onClick = { onSave(firstDay, lastDay.takeIf { hasEnd }) }) {
-                Text(stringResource(if (isNew) R.string.habitPauseAction else R.string.commonLabelSave))
+                Text(stringResource(if (isNew) R.string.pauseAction else R.string.commonLabelSave))
             }
         },
         dismissButton = { NeoTextButton(onClick = onDismiss, text = stringResource(R.string.commonLabelCancel)) },
@@ -166,7 +166,7 @@ fun PausedBanner(text: String, color: Color, onResume: () -> Unit, modifier: Mod
             Icon(AppIcons.PauseFilled, null, tint = color)
             Spacer(Modifier.width(AppTheme.spaceMedium))
             Text(text, modifier = Modifier.weight(1f), fontWeight = AppTheme.fwBold)
-            NeoTextButton(onClick = onResume, text = stringResource(R.string.habitPauseResume), color = color)
+            NeoTextButton(onClick = onResume, text = stringResource(R.string.pauseResume), color = color)
         }
     }
 }

@@ -2,12 +2,15 @@ package io.github.benji377.timety.util.task
 
 import io.github.benji377.timety.data.model.task.MonthlyMode
 import io.github.benji377.timety.data.model.task.RecurrenceUnit
+import io.github.benji377.timety.data.model.task.RecurringPauseEntity
 import io.github.benji377.timety.data.model.task.RecurringTaskEntity
 import io.github.benji377.timety.data.model.task.TaskWindowUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -312,5 +315,35 @@ class RecurrenceUtilsTest {
         val t = task(at(2026, 7, 9, h = 0), RecurrenceUnit.DAY).copy(hasDueTime = false)
         assertEquals(RecurringStatus.DUE_TODAY, RecurrenceUtils.statusOf(t, at(2026, 7, 9, 22), 7, zone))
         assertEquals(RecurringStatus.OVERDUE, RecurrenceUtils.statusOf(t, at(2026, 7, 10, 1), 7, zone))
+    }
+
+    // End date, pauses and archive (#357).
+
+    @Test
+    fun aTask_endsOnceItsNextRoundFallsAfterItsLastDay() {
+        val t = task(at(2026, 7, 9), RecurrenceUnit.DAY).copy(endDay = LocalDate.of(2026, 7, 9))
+        assertFalse(t.isEnded(zone))
+        val after = t.copy(dueDate = RecurrenceUtils.nextDueDate(t, at(2026, 7, 9, 12), zone))
+        assertTrue(after.isEnded(zone))
+        assertTrue(after.isArchived(zone))
+        assertFalse(t.copy(endDay = null).isArchived(zone))
+    }
+
+    @Test
+    fun afterPauses_movesARoundInADatedPauseToTheFirstOneAfterIt_andLeavesAnOpenPauseAlone() {
+        // Weekly on Thursdays; paused from Jul 8 to Jul 20 covers the 9th and the 16th.
+        val t = task(at(2026, 7, 9), RecurrenceUnit.WEEK)
+        val dated = RecurringPauseEntity("p", t.id, LocalDate.of(2026, 7, 8), LocalDate.of(2026, 7, 20))
+        assertEquals(at(2026, 7, 23), RecurrenceUtils.afterPauses(t, listOf(dated), zone).dueDate)
+        // Back to back pauses are walked past together.
+        val next = RecurringPauseEntity("q", null, LocalDate.of(2026, 7, 21), LocalDate.of(2026, 7, 24))
+        assertEquals(at(2026, 7, 30), RecurrenceUtils.afterPauses(t, listOf(dated, next), zone).dueDate)
+        val open = RecurringPauseEntity("o", t.id, LocalDate.of(2026, 7, 1), null)
+        assertEquals(t.dueDate, RecurrenceUtils.afterPauses(t, listOf(open), zone).dueDate)
+        assertFalse(RecurrenceUtils.showsDue(t, listOf(open), zone))
+        assertFalse(RecurrenceUtils.isActiveOn(t, listOf(open), LocalDate.of(2026, 7, 9), zone))
+        // Another task's pause doesn't count.
+        val other = open.copy(recurringTaskId = "t2")
+        assertTrue(RecurrenceUtils.showsDue(t, listOf(other), zone))
     }
 }

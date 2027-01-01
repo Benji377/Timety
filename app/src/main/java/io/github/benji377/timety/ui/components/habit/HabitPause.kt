@@ -95,16 +95,16 @@ fun HabitPausedCard(
     val starts = pause.firstDay.isAfter(today)
     val headline = when {
         pause.habitId == null -> stringResource(R.string.habitPausedAllHeadline)
-        starts -> stringResource(R.string.habitPausedStartsOn, shortDate(pause.firstDay))
-        else -> stringResource(R.string.habitPausedHeadline)
+        starts -> stringResource(R.string.pausedStartsOn, shortDate(pause.firstDay))
+        else -> stringResource(R.string.pausedHeadline)
     }
-    val detail = pause.lastDay?.let { stringResource(R.string.habitPausedBackOn, shortDate(it.plusDays(1))) }
-        ?: stringResource(R.string.habitPausedNoEnd)
+    val detail = pause.lastDay?.let { stringResource(R.string.pausedBackOn, shortDate(it.plusDays(1))) }
+        ?: stringResource(R.string.pausedNoEnd)
     StateCard(
         headline = headline,
         detail = detail,
         color = HabitColor,
-        action = stringResource(if (starts) R.string.commonLabelCancel else R.string.habitPauseResume),
+        action = stringResource(if (starts) R.string.commonLabelCancel else R.string.pauseResume),
         onAction = onResume,
         onEdit = onEdit,
     )
@@ -139,8 +139,8 @@ fun PausedHabitRow(hwc: HabitWithCompletions, pause: HabitPauseEntity, onTap: ()
                 fontWeight = AppTheme.fwBold,
             )
             Text(
-                pause.lastDay?.let { stringResource(R.string.habitPausedUntil, shortDate(it)) }
-                    ?: stringResource(R.string.habitPausedNoEndDate),
+                pause.lastDay?.let { stringResource(R.string.pausedUntil, shortDate(it)) }
+                    ?: stringResource(R.string.pausedNoEndDate),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

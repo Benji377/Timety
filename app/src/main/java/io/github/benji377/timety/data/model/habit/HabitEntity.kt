@@ -49,6 +49,12 @@ data class HabitEntity(
      * pinned. A habit in a stack is never pinned. Several pinned habits show oldest pin first.
      */
     val pinnedAt: Instant? = null,
+    /**
+     * When the user archived it; null = in use. An archived habit can't be changed or checked in,
+     * has no reminders, and shows only in the Archived section and in stats. It is never pinned
+     * or stacked.
+     */
+    val archivedAt: Instant? = null,
 )
 
 /**

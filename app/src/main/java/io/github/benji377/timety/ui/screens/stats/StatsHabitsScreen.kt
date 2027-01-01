@@ -15,9 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +32,7 @@ import io.github.benji377.timety.data.model.habit.HabitPauseEntity
 import io.github.benji377.timety.data.model.habit.HabitSchedule
 import io.github.benji377.timety.data.model.habit.HabitWithCompletions
 import io.github.benji377.timety.data.model.habit.schedule
+import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.ui.components.common.NeoProgressBar
 import io.github.benji377.timety.ui.components.stats.PeriodBar
 import io.github.benji377.timety.ui.components.stats.PeriodBarChart
@@ -50,16 +53,13 @@ import io.github.benji377.timety.ui.viewmodel.HabitViewModel
 import io.github.benji377.timety.ui.viewmodel.TagViewModel
 import io.github.benji377.timety.ui.viewmodel.activityScopedViewModel
 import io.github.benji377.timety.util.datetime.AppDateFormatUtils
-import io.github.benji377.timety.util.habit.HabitPauses
 import io.github.benji377.timety.util.habit.HabitRate
 import io.github.benji377.timety.util.habit.HabitRates
 import io.github.benji377.timety.util.habit.HabitStreaks
+import io.github.benji377.timety.util.pause.Pauses
 import io.github.benji377.timety.util.stats.PeriodBuckets
-import io.github.benji377.timety.util.tag.TagFilter
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalContext
-import io.github.benji377.timety.di.appContainer
 import io.github.benji377.timety.util.stats.ReportPeriod
+import io.github.benji377.timety.util.tag.TagFilter
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
@@ -165,7 +165,7 @@ fun StatsHabitsScreen(
                         HabitRates.of(item.habit, days, range, today, zone, item.pauses),
                         streaks.first,
                         streaks.second,
-                        HabitPauses.overlapping(item.pauses.filter { it.habitId != null }, range, today),
+                        Pauses.overlapping(item.pauses.filter { it.habitId != null }, range, today),
                     )
                 }.sortedWith(compareByDescending<HabitRow> { it.rate.percent ?: -1 }.thenBy { it.habit.name.lowercase() }),
                 previousRate = HabitRates.total(
@@ -186,7 +186,7 @@ fun StatsHabitsScreen(
     val rows = shown.rows
     val buckets = shown.buckets
     val rate = HabitRates.total(rows.map { it.rate })
-    val shownAllPauses = HabitPauses.overlapping(allPauses, shown.range, today)
+    val shownAllPauses = Pauses.overlapping(allPauses, shown.range, today)
     val bars = buckets.indices.map { index ->
         val count = shown.bucketCheckIns[index]
         PeriodBar(
@@ -197,7 +197,7 @@ fun StatsHabitsScreen(
                 pluralStringResource(R.plurals.statsCheckIns, count, count),
             ),
             values = listOf(count),
-            paused = HabitPauses.coversAll(allPauses, buckets[index], today),
+            paused = Pauses.coversAll(allPauses, buckets[index], today),
         )
     }
     val currentPercent = rate.percent
@@ -306,7 +306,7 @@ private fun HabitStatsRow(row: HabitRow, today: LocalDate, onClick: () -> Unit) 
 @ReadOnlyComposable
 private fun pauseSummary(pauses: List<HabitPauseEntity>, today: LocalDate, ofAllHabits: Boolean): String? {
     val single = pauses.singleOrNull()
-    val days = pauses.sumOf { HabitPauses.lengthInDays(it, today) }
+    val days = pauses.sumOf { Pauses.lengthInDays(it, today) }
     val daysText = pluralStringResource(R.plurals.statsPausedDays, days, days)
     return when {
         pauses.isEmpty() -> null
